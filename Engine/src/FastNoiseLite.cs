@@ -54,7 +54,7 @@ using FNLfloat = System.Single;
 
 //using FNLfloat = System.Double;
 
-namespace GlimmerWorks.engine;
+namespace GlimmerWorks.Engine;
 
 public class FastNoiseLite
 {
@@ -774,7 +774,7 @@ public class FastNoiseLite
     [MethodImpl(INLINE)]
     private static float FastSqrt(float f)
     {
-        return (float)Math.Sqrt(f);
+        return (float)System.Math.Sqrt(f);
     }
 
     [MethodImpl(INLINE)]

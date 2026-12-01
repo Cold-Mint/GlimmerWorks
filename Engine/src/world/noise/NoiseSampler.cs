@@ -1,5 +1,4 @@
 using GlimmerWorks.Engine.Mods.Resources;
-using GlimmerWorks.engine;
 
 namespace GlimmerWorks.Engine.World.Noise;
 
@@ -17,33 +16,22 @@ public sealed class NoiseSampler
     }
 
     /// <summary>
-    /// <para>Raw noise value in [-1, 1].</para>
-    /// <para>原始噪声值，范围 [-1, 1]。</para>
-    /// </summary>
-    public float Sample(float x, float y) => _noise.GetNoise(x, y);
-
-    /// <summary>
     /// <para>Normalized noise value in [0, 1].</para>
     /// <para>归一化噪声值，范围 [0, 1]。</para>
     /// </summary>
-    public float SampleNormalized(float x, float y) => (Sample(x, y) + 1.0F) * 0.5F;
+    public float SampleNormalized(float x, float y) => (_noise.GetNoise(x, y) + 1.0F) * 0.5F;
 
     /// <summary>
     /// <para>Create a sampler from a noise resource. A missing resource falls back to default noise.</para>
     /// <para>由噪声资源创建采样器；资源缺失时使用默认噪声。</para>
     /// </summary>
-    public static NoiseSampler Create(NoiseResource? resource, long worldSeed)
+    public static NoiseSampler Create(NoiseResource resource, long worldSeed)
     {
-        if (resource is null)
-        {
-            return CreateDefault(worldSeed, 0);
-        }
-
         var noise = new FastNoiseLite(ToSeed(worldSeed, resource.SeedOffset));
         noise.SetFrequency(resource.Frequency);
         noise.SetNoiseType(ParseNoiseType(resource.NoiseType));
         noise.SetFractalType(ParseFractalType(resource.FractalType));
-        noise.SetFractalOctaves(Math.Max(1, resource.Octaves));
+        noise.SetFractalOctaves(System.Math.Max(1, resource.Octaves));
         noise.SetFractalLacunarity(resource.Lacunarity);
         noise.SetFractalGain(resource.Gain);
         noise.SetFractalWeightedStrength(resource.WeightedStrength);
@@ -54,19 +42,6 @@ public sealed class NoiseSampler
         return new NoiseSampler(noise);
     }
 
-    /// <summary>
-    /// <para>Create a deterministic fallback sampler.</para>
-    /// <para>创建确定性的默认采样器。</para>
-    /// </summary>
-    public static NoiseSampler CreateDefault(long worldSeed, int salt, float frequency = 0.01F, int octaves = 3)
-    {
-        var noise = new FastNoiseLite(ToSeed(worldSeed, salt));
-        noise.SetFrequency(frequency);
-        noise.SetNoiseType(FastNoiseLite.NoiseType.OpenSimplex2);
-        noise.SetFractalType(FastNoiseLite.FractalType.FBm);
-        noise.SetFractalOctaves(Math.Max(1, octaves));
-        return new NoiseSampler(noise);
-    }
 
     private static int ToSeed(long worldSeed, int offset) => unchecked((int)(worldSeed + offset));
 

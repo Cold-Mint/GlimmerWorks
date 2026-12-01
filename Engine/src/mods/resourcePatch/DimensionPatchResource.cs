@@ -39,10 +39,10 @@ public class DimensionPatchResource : Resource, IResourcePatch
     public override void BeforeRegister(string selfPackId)
     {
         base.BeforeRegister(selfPackId);
-        Dimension.SetPackId(selfPackId);
+        Dimension.RequesterPackId = selfPackId;
         foreach (var appendBiome in AppendBiomes)
         {
-            appendBiome.SetPackId(selfPackId);
+            appendBiome.RequesterPackId = selfPackId;
         }
     }
 }

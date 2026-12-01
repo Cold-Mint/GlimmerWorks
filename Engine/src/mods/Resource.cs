@@ -11,9 +11,15 @@ namespace GlimmerWorks.Engine.Mods;
 /// </summary>
 public class Resource
 {
+    /// <summary>
+    /// <para>Default resource id. It is replaced with the resource name parsed from the file name.</para>
+    /// <para>默认资源 ID，会被替换为从文件名解析出的资源名。</para>
+    /// </summary>
+    public const string ResourceIdPlaceholder = "{_resourceName}";
+
     [UsedImplicitly]
     [TomlPropertyName("resource_id")]
-    public string ResourceId { get; init; } = string.Empty;
+    public string ResourceId { get; set; } = ResourceIdPlaceholder;
 
     public string PackId { get; set; } = string.Empty;
     public VirtualPath? VirtualPath { get; set; }
@@ -35,7 +41,7 @@ public class Resource
 
     public virtual void BeforeRegister(string selfPackId)
     {
-        DisplayName.SetPackId(selfPackId);
+        DisplayName.RequesterPackId = selfPackId;
     }
 
     public bool Filter(AppContext appContext, string keyString)

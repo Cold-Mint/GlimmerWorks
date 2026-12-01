@@ -1,6 +1,7 @@
 using FontStashSharp;
 using FontStashSharp.RichText;
 using GlimmerWorks.Engine.Mods.Resources;
+using GlimmerWorks.Engine.World;
 using GlimmerWorks.Game.Ui.Theme;
 using GlimmerWorks.Game.Widgets;
 using Myra.Events;
@@ -208,11 +209,50 @@ public class CreateWorldScene(GameAppContext appContext) : BaseScene(appContext)
             return;
         }
 
+        var settings = new WorldSettings
+        {
+            WorldName = _worldNameBox.Text ?? string.Empty,
+            Seed = ParseSeed(_seedBox.Text)
+        };
+
         AppContext.SceneStack.AddTask(
             new SceneStackTask
             {
-                Type = StackType.Replace, Scene = new GameScene(AppContext),
+                Type = StackType.Replace,
+                Scene = new GameScene(AppContext, startingDimension: _startingDimension, settings)
             });
+    }
+
+    /// <summary>
+    /// <para>ParseSeed</para>
+    /// <para>把种子输入框的文本转换为世界种子</para>
+    /// </summary>
+    /// <param name="value">
+    ///<para>value</para>
+    ///<para>种子文本</para>
+    /// </param>
+    /// <returns></returns>
+    private static int ParseSeed(string? value)
+    {
+        var text = value?.Trim();
+        if (string.IsNullOrEmpty(text))
+        {
+            return 0;
+        }
+
+        if (int.TryParse(text, out var seed))
+        {
+            return seed;
+        }
+
+        // 非数字种子使用稳定哈希，保证相同文本生成相同的世界
+        var hash = 0;
+        foreach (var character in text)
+        {
+            hash = unchecked(hash * 31 + character);
+        }
+
+        return hash;
     }
 
     /// <summary>
@@ -262,6 +302,6 @@ public class CreateWorldScene(GameAppContext appContext) : BaseScene(appContext)
     /// <returns></returns>
     private static string GenerateRandomSeed()
     {
-        return Random.Shared.NextInt64().ToString();
+        return Random.Shared.Next().ToString();
     }
 }

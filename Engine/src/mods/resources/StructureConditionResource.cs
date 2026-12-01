@@ -69,7 +69,7 @@ public class StructureConditionResource : Resource
         base.BeforeRegister(selfPackId);
         foreach (var biome in Biomes)
         {
-            biome.SetPackId(selfPackId);
+            biome.RequesterPackId = selfPackId;
         }
     }
 }

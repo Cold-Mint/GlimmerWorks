@@ -8,7 +8,7 @@ public class UnSetTemplateCommand : ITemplateCommand
 {
     public void Execute(AppContext appContext, Stack<VariableMap> variableMapStack, string[] args, StringBuilder buffer,
         Stack<bool> conditionStack,
-        string requesterPackId)
+        string requesterPackId, SystemEnvironmentVariable environment)
     {
         if (variableMapStack.Count <= 0)
         {

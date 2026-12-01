@@ -5,9 +5,9 @@ namespace GlimmerWorks.Engine.Mods;
 
 public class ResourceRef
 {
-    public static readonly string CorePackId = "@core";
+    public static readonly string CoreDataPackId = "@core";
 
-    public string RequesterPackId { get; private set; } = string.Empty;
+    public string RequesterPackId { get; set; } = string.Empty;
 
     [UsedImplicitly]
     [TomlPropertyName("target_pack_id")]
@@ -46,14 +46,13 @@ public class ResourceRef
             return null;
         }
 
-        ResourceRef resourceRef = new()
+        return new ResourceRef
         {
+            RequesterPackId = requesterPackId,
             ResourceType = array[0],
             TargetPackId = array[1],
             ResourceId = array[2]
         };
-        resourceRef.SetPackId(requesterPackId);
-        return resourceRef;
     }
 
     /// <summary>
@@ -62,8 +61,8 @@ public class ResourceRef
     /// </summary>
     /// <param name="resourceType"></param>
     /// <param name="targetPackId">
-    ///<para>The pack that owns the resource. "@self" means the requester pack.</para>
-    ///<para>资源所在的资产包 ID。"@self" 表示请求者所在的资产包。</para>
+    ///<para>The pack that owns the resource.</para>
+    ///<para>资源所在的资产包 ID。</para>
     /// </param>
     /// <param name="resourceId"></param>
     /// <returns></returns>
@@ -71,27 +70,12 @@ public class ResourceRef
         string targetPackId,
         string resourceId)
     {
-        ResourceRef resourceRef = new()
+        return new ResourceRef
         {
+            RequesterPackId = CoreDataPackId,
             ResourceType = resourceType,
             TargetPackId = targetPackId,
             ResourceId = resourceId
         };
-        resourceRef.SetPackId(CorePackId);
-        return resourceRef;
-    }
-
-    /// <summary>
-    /// <para>SetPackId</para>
-    /// <para>设置包Id</para>
-    /// </summary>
-    /// <param name="packId"></param>
-    public void SetPackId(string packId)
-    {
-        RequesterPackId = packId;
-        if (string.IsNullOrEmpty(TargetPackId) || TargetPackId == "@self")
-        {
-            TargetPackId = packId;
-        }
     }
 }

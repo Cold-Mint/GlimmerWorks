@@ -160,31 +160,31 @@ public class StructureResource : Resource
         base.BeforeRegister(selfPackId);
         foreach (var condition in Conditions)
         {
-            condition.SetPackId(selfPackId);
+            condition.RequesterPackId = selfPackId;
         }
 
         foreach (var tile in Tiles)
         {
-            tile.Tile.SetPackId(selfPackId);
+            tile.Tile.RequesterPackId = selfPackId;
         }
 
         foreach (var data in Data)
         {
-            data.SetPackId(selfPackId);
+            data.RequesterPackId = selfPackId;
         }
 
-        SetPackId(TrunkTile, selfPackId);
-        SetPackId(LeavesTile, selfPackId);
+        SetRequesterPackId(TrunkTile, selfPackId);
+        SetRequesterPackId(LeavesTile, selfPackId);
     }
 
-    private static void SetPackId(ResourceRef resourceRef, string selfPackId)
+    private static void SetRequesterPackId(ResourceRef resourceRef, string selfPackId)
     {
         if (string.IsNullOrEmpty(resourceRef.ResourceType) && string.IsNullOrEmpty(resourceRef.ResourceId))
         {
             return;
         }
 
-        resourceRef.SetPackId(selfPackId);
+        resourceRef.RequesterPackId = selfPackId;
     }
 }
 

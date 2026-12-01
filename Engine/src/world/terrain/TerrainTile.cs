@@ -1,9 +1,9 @@
-using GlimmerWorks.Engine.Mods;
+using GlimmerWorks.Engine.Mods.Resources;
 
 namespace GlimmerWorks.Engine.World.Terrain;
 
 public struct TerrainTile()
 {
-    public TerrainType TerrainType { get; set; } = TerrainType.None;
-    public ResourceRef? BiomeResourceRef { get; set; } = null;
+    public TerrainType TerrainType { get; set; } = TerrainType.Air;
+    public BiomeResource? BiomeResource { get; set; } = null;
 }

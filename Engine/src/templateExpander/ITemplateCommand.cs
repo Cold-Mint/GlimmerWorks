@@ -6,7 +6,7 @@ namespace GlimmerWorks.Engine.TemplateExpander;
 public interface ITemplateCommand
 {
     public void Execute(AppContext appContext, Stack<VariableMap> variableMapStack, string[] args, StringBuilder buffer,
-        Stack<bool> conditionStack, string requesterPackId);
+        Stack<bool> conditionStack, string requesterPackId, SystemEnvironmentVariable environment);
 
     /// <summary>
     /// <para>GetCommandName</para>

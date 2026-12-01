@@ -13,7 +13,7 @@ public abstract class GameSystem : ISystem
 
     public virtual IReadOnlyList<Type> DependentComponents { get; } = [];
 
-    public void OnDraw(Renderer2D renderer)
+    public virtual void OnDraw(Renderer2D renderer)
     {
         
     }

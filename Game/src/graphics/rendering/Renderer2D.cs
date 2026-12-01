@@ -339,7 +339,7 @@ public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu
             return false;
         }
 
-        var pipelineRef = ResourceRef.Create(ResourceType.Pipeline, ResourceRef.CorePackId, "ui");
+        var pipelineRef = ResourceRef.Create(ResourceType.Pipeline, ResourceRef.CoreDataPackId, "ui");
         var pipelineResult = appContext.AssetsPackManager.FindAsset<GraphicsPipeline>(appContext, pipelineRef);
         if (!pipelineResult.Exist || pipelineResult.Result == null)
         {

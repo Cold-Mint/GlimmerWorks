@@ -10,7 +10,7 @@ public class InsertTemplateCommand : ITemplateCommand
 {
     public void Execute(AppContext appContext, Stack<VariableMap> variableMapStack, string[] args, StringBuilder buffer,
         Stack<bool> conditionStack,
-        string requesterPackId)
+        string requesterPackId, SystemEnvironmentVariable environment)
     {
         if (string.IsNullOrWhiteSpace(requesterPackId))
         {
@@ -19,7 +19,7 @@ public class InsertTemplateCommand : ITemplateCommand
 
         foreach (var arg in args)
         {
-            var resourceRef = ResourceRef.FromString(arg, requesterPackId);
+            var resourceRef = ResourceRef.FromString(environment.Apply(arg), requesterPackId);
             if (resourceRef == null)
             {
                 continue;

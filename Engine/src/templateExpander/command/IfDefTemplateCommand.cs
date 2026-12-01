@@ -8,7 +8,7 @@ public class IfDefTemplateCommand : ITemplateCommand
 {
     public void Execute(AppContext appContext, Stack<VariableMap> variableMapStack, string[] args, StringBuilder buffer,
         Stack<bool> conditionStack,
-        string requesterPackId)
+        string requesterPackId, SystemEnvironmentVariable environment)
     {
         if (variableMapStack.Count > 0)
         {
@@ -16,13 +16,15 @@ public class IfDefTemplateCommand : ITemplateCommand
             var result = true;
             for (var i = 0; i < args.Length; i++)
             {
-                if (top.ContainsKey(args[i]))
+                if (SystemEnvironmentVariable.ContainsKey(args[i]) || top.ContainsKey(args[i]))
                 {
                     continue;
                 }
+
                 result = false;
                 break;
             }
+
             conditionStack.Push(result);
         }
     }

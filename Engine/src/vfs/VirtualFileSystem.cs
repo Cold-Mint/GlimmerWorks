@@ -1,5 +1,6 @@
 using GlimmerWorks.Engine.Mods;
 using GlimmerWorks.Engine.Mods.Resources;
+using GlimmerWorks.Engine.TemplateExpander;
 using MemoryPack;
 using Tomlyn;
 
@@ -230,6 +231,10 @@ public class VirtualFileSystem
         if (obj is Resource resources)
         {
             resources.VirtualPath = path;
+            if (resources.ResourceId == Resource.ResourceIdPlaceholder)
+            {
+                resources.ResourceId = SystemEnvironmentVariable.GetResourceName(path);
+            }
         }
 
         if (obj is StringSetResource stringFileResources)

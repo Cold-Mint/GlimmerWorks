@@ -111,58 +111,7 @@ public class BiomeResource : Resource
     [UsedImplicitly]
     [TomlPropertyName("strictness_surface_proximity")]
     public float StrictnessSurfaceProximity { get; set; } = 1.0F;
+    
 
-    /// <summary>
-    /// <para>Dimensions containing this biome. Empty means the biome belongs to no dimension.</para>
-    /// <para>所属维度列表。为空表示不属于任何维度。</para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("dimensions")]
-    public List<ResourceRef> Dimensions { get; set; } = [];
 
-    /// <summary>
-    /// <para>Decorators applied, in list order, to chunks containing this biome.</para>
-    /// <para>装饰器列表。按列表顺序应用。</para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("decorators")]
-    public List<ResourceRef> Decorators { get; set; } = [];
-
-    /// <summary>
-    /// <para>Stable identifier of this biome.</para>
-    /// <para>群系的稳定标识。</para>
-    /// </summary>
-    public string Id => $"{PackId}:{ResourceId}";
-
-    /// <summary>
-    /// <para>Whether the biome belongs to the given dimension resource reference.</para>
-    /// <para>判断群系是否属于给定维度。</para>
-    /// </summary>
-    public bool BelongsTo(ResourceRef dimension)
-    {
-        foreach (var candidate in Dimensions)
-        {
-            if (candidate.TargetPackId == dimension.TargetPackId &&
-                candidate.ResourceId == dimension.ResourceId)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    public override void BeforeRegister(string selfPackId)
-    {
-        base.BeforeRegister(selfPackId);
-        foreach (var dimension in Dimensions)
-        {
-            dimension.SetPackId(selfPackId);
-        }
-
-        foreach (var decorator in Decorators)
-        {
-            decorator.SetPackId(selfPackId);
-        }
-    }
 }

@@ -25,7 +25,7 @@ public abstract class BaseAssetsParser<T>
 
     /// <summary>
     /// <para>Parser</para>
-    /// <para>解析资产（包含请求该资产的资产包 ID，用于解析 @self 之类的相对引用）。</para>
+    /// <para>解析资产（包含请求该资产的资产包 ID，用于展开模板变量等相对引用）。</para>
     /// </summary>
     /// <param name="appContext">
     ///<para>appContext</para>

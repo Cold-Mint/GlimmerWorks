@@ -1,3 +1,5 @@
+using GlimmerWorks.Engine.Math;
+using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Engine.World;
 using GlimmerWorks.Game.Ecs;
 using GlimmerWorks.Game.Ecs.Components;
@@ -6,13 +8,16 @@ using SDL3;
 
 namespace GlimmerWorks.Game.Scene;
 
-public class GameScene(GameAppContext appContext) : BaseScene(appContext)
+public class GameScene(GameAppContext appContext, DimensionResource startingDimension, WorldSettings settings)
+    : BaseScene(appContext)
 {
     private readonly WorldContext _worldContext = new();
 
     public override void OnCreate()
     {
         base.OnCreate();
+        _worldContext.DimensionRuntime.GenerateTerrain(AppContext, startingDimension, new TerrainVertexVector(0, 0),
+            settings);
         _worldContext.EntityManager.CreateEntity(new CameraComponent());
     }
 

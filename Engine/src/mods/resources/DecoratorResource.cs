@@ -165,14 +165,14 @@ public class DecoratorResource : Resource
     {
         base.BeforeRegister(selfPackId);
         ApplyTypeDefaults();
-        SetPackId(Tile, selfPackId);
-        SetPackId(Ore, selfPackId);
-        SetPackId(ChestTile, selfPackId);
-        SetPackId(Noise, selfPackId);
+        SetRequesterPackId(Tile, selfPackId);
+        SetRequesterPackId(Ore, selfPackId);
+        SetRequesterPackId(ChestTile, selfPackId);
+        SetRequesterPackId(Noise, selfPackId);
         foreach (var rule in Rules)
         {
-            SetPackId(rule.SourceTile, selfPackId);
-            SetPackId(rule.TargetTile, selfPackId);
+            SetRequesterPackId(rule.SourceTile, selfPackId);
+            SetRequesterPackId(rule.TargetTile, selfPackId);
         }
     }
 
@@ -210,14 +210,14 @@ public class DecoratorResource : Resource
         }
     }
 
-    private static void SetPackId(ResourceRef resourceRef, string selfPackId)
+    private static void SetRequesterPackId(ResourceRef resourceRef, string selfPackId)
     {
         if (string.IsNullOrEmpty(resourceRef.ResourceType) && string.IsNullOrEmpty(resourceRef.ResourceId))
         {
             return;
         }
 
-        resourceRef.SetPackId(selfPackId);
+        resourceRef.RequesterPackId = selfPackId;
     }
 }
 

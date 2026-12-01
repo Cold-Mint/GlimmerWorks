@@ -8,7 +8,7 @@ public class ScopeTemplateCommand : ITemplateCommand
 {
     public void Execute(AppContext appContext, Stack<VariableMap> variableMapStack, string[] args, StringBuilder buffer,
         Stack<bool> conditionStack,
-        string requesterPackId)
+        string requesterPackId, SystemEnvironmentVariable environment)
     {
         if (args.Length == 0 || string.IsNullOrWhiteSpace(args[0]))
         {

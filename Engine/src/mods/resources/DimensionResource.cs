@@ -21,45 +21,20 @@ public class DimensionResource : Resource
     public bool AllowAsStarting { get; set; }
 
     /// <summary>
-    /// <para>Minimum world X coordinate (inclusive).</para>
-    /// <para>世界最小 X 坐标（包含）。</para>
+    /// <para>The percentage of the lowest point of the mountain range</para>
+    /// <para>山脉最低点的百分比</para>
     /// </summary>
     [UsedImplicitly]
-    [TomlPropertyName("min_x")]
-    public int MinX { get; set; } = -600000;
-
-    /// <summary>
-    /// <para>Maximum world X coordinate (inclusive).</para>
-    /// <para>世界最大 X 坐标（包含）。</para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("max_x")]
-    public int MaxX { get; set; } = 600000;
-
-    /// <summary>
-    /// <para>Minimum world Y coordinate (inclusive).</para>
-    /// <para>世界最小 Y 坐标（包含）。同时用于海拔归一化。</para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("min_y")]
-    public int MinY { get; set; }
-
-    /// <summary>
-    /// <para>Maximum world Y coordinate (inclusive).</para>
-    /// <para>世界最大 Y 坐标（包含）。</para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("max_y")]
-    public int MaxY { get; set; } = 320;
+    [TomlPropertyName("min_peak_ratio")]
+    public float MinPeakRatio { get; set; }
     
-
     /// <summary>
-    /// <para>Sky region height. Used by sky light and spawn helpers.</para>
-    /// <para>天空区域高度。</para>
+    /// <para>The percentage of the highest point of the mountain range</para>
+    /// <para>山脉最高点的百分比</para>
     /// </summary>
     [UsedImplicitly]
-    [TomlPropertyName("sky_height")]
-    public int SkyHeight { get; set; } = 16;
+    [TomlPropertyName("max_peak_ratio")]
+    public float MaxPeakRatio { get; set; }
 
     /// <summary>
     /// <para>Continental height noise. Sampled once per column to produce the surface height.</para>
@@ -108,30 +83,19 @@ public class DimensionResource : Resource
     [UsedImplicitly]
     [TomlPropertyName("biomes")]
     public List<ResourceRef> Biomes { get; set; } = [];
-    
+
 
     public override void BeforeRegister(string selfPackId)
     {
         base.BeforeRegister(selfPackId);
-        SetPackId(ElevationNoise, selfPackId);
-        SetPackId(HumidityNoise, selfPackId);
-        SetPackId(TemperatureNoise, selfPackId);
-        SetPackId(WeirdnessNoise, selfPackId);
-        SetPackId(ErosionNoise, selfPackId);
+        ElevationNoise.RequesterPackId = selfPackId;
+        HumidityNoise.RequesterPackId = selfPackId;
+        TemperatureNoise.RequesterPackId = selfPackId;
+        WeirdnessNoise.RequesterPackId = selfPackId;
+        ErosionNoise.RequesterPackId = selfPackId;
         foreach (var biome in Biomes)
         {
-            biome.SetPackId(selfPackId);
+            biome.RequesterPackId = selfPackId;
         }
-    }
-
-    private static void SetPackId(ResourceRef resourceRef, string selfPackId)
-    {
-        // An untouched default reference has no resource type or id. Do not mark it as valid.
-        if (string.IsNullOrEmpty(resourceRef.ResourceType) && string.IsNullOrEmpty(resourceRef.ResourceId))
-        {
-            return;
-        }
-
-        resourceRef.SetPackId(selfPackId);
     }
 }

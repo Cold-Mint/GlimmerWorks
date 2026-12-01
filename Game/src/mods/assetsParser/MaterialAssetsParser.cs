@@ -77,7 +77,7 @@ public class MaterialAssetsParser : BaseAssetsParser<Material>
             return default;
         }
 
-        reference.SetPackId(requesterPackId);
+        reference.RequesterPackId = requesterPackId;
         if (string.IsNullOrWhiteSpace(reference.ResourceType))
         {
             reference.ResourceType = defaultResourceType;

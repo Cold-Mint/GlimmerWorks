@@ -38,7 +38,7 @@ public class LootTableResource : Resource
         base.BeforeRegister(selfPackId);
         foreach (var entry in Entries)
         {
-            entry.Item.SetPackId(selfPackId);
+            entry.Item.RequesterPackId = selfPackId;
         }
     }
 }

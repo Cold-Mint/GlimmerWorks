@@ -64,9 +64,9 @@ public class GameAppContext : AppContext
         if (AssetsPackManager.PackCount > 0)
         {
             var vertexResult = AssetsPackManager.FindAsset<CompiledShader>(this,
-                ResourceRef.Create(ResourceType.VertShader, ResourceRef.CorePackId, "ui"));
+                ResourceRef.Create(ResourceType.VertShader, ResourceRef.CoreDataPackId, "ui"));
             var fragmentResult = AssetsPackManager.FindAsset<CompiledShader>(this,
-                ResourceRef.Create(ResourceType.FragShader, ResourceRef.CorePackId, "ui"));
+                ResourceRef.Create(ResourceType.FragShader, ResourceRef.CoreDataPackId, "ui"));
             vertexShader = vertexResult.Exist ? vertexResult.Result : null;
             fragmentShader = fragmentResult.Exist ? fragmentResult.Result : null;
         }

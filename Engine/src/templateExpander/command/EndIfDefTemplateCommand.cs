@@ -8,7 +8,7 @@ public class EndIfDefTemplateCommand : ITemplateCommand
 {
     public void Execute(AppContext appContext, Stack<VariableMap> variableMapStack, string[] args, StringBuilder buffer,
         Stack<bool> conditionStack,
-        string requesterPackId)
+        string requesterPackId, SystemEnvironmentVariable environment)
     {
         if (conditionStack.Count > 0)
         {

@@ -12,7 +12,7 @@ public sealed class PipelineDefinition
 {
     [UsedImplicitly]
     [TomlPropertyName("blend_mode")]
-    public int BlendMode { get; set; }
+    public BlendMode BlendMode { get; set; }
 
     [UsedImplicitly]
     [TomlPropertyName("vertex_shader")]

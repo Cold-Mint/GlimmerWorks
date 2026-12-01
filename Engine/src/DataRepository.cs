@@ -90,7 +90,7 @@ public class DataRepository
         }
 
         _packDependencies[targetPackId] = dependencies
-            .Where(static dependency => !string.IsNullOrWhiteSpace(dependency) && dependency != "@self")
+            .Where(static dependency => !string.IsNullOrWhiteSpace(dependency))
             .Distinct(StringComparer.Ordinal)
             .ToHashSet(StringComparer.Ordinal);
     }
@@ -149,7 +149,8 @@ public class DataRepository
     /// <returns></returns>
     public bool Register(Resource resource)
     {
-        if (string.IsNullOrWhiteSpace(resource.PackId) || string.IsNullOrWhiteSpace(resource.ResourceId))
+        if (string.IsNullOrWhiteSpace(resource.PackId) || string.IsNullOrWhiteSpace(resource.ResourceId) ||
+            resource.ResourceId == Resource.ResourceIdPlaceholder)
         {
             return false;
         }

@@ -60,7 +60,7 @@ public class PipelineAssetsParser : BaseAssetsParser<GraphicsPipeline>
 
         var pipeline = new GraphicsPipeline
         {
-            BlendMode = (BlendMode)definition.BlendMode,
+            BlendMode = definition.BlendMode,
             VertexShader = vertexShader,
             FragmentShader = fragmentShader
         };
@@ -68,7 +68,7 @@ public class PipelineAssetsParser : BaseAssetsParser<GraphicsPipeline>
         if (definition.VertexLayout is { } layoutReference &&
             !string.IsNullOrWhiteSpace(layoutReference.ResourceId))
         {
-            layoutReference.SetPackId(requesterPackId);
+            layoutReference.RequesterPackId = requesterPackId;
             layoutReference.ResourceType = ResourceType.VertexLayout;
             var layoutResult =
                 appContext.AssetsPackManager.FindAsset<VertexLayout>(appContext, layoutReference);
@@ -122,7 +122,7 @@ public class PipelineAssetsParser : BaseAssetsParser<GraphicsPipeline>
             return null;
         }
 
-        reference.SetPackId(requesterPackId);
+        reference.RequesterPackId = requesterPackId;
         // The shader type is implied by the field it is assigned to.
         // 着色器类型由它所在的字段决定。
         reference.ResourceType = resourceType;
@@ -141,7 +141,7 @@ public class PipelineAssetsParser : BaseAssetsParser<GraphicsPipeline>
     {
         foreach (var reference in references)
         {
-            reference.SetPackId(requesterPackId);
+            reference.RequesterPackId = requesterPackId;
             reference.ResourceType = ResourceType.UniformBlock;
             var result = appContext.AssetsPackManager.FindAsset<UniformBlock>(appContext, reference);
             if (!result.Exist || result.Result == null)

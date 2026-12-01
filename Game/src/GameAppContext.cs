@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using GlimmerWorks.Engine.Extensions;
 using GlimmerWorks.Engine.Log;
 using GlimmerWorks.Engine.Mods;
 using GlimmerWorks.Engine.Vfs;
@@ -122,6 +123,64 @@ public class GameAppContext : AppContext
         ChangeLanguage(string.IsNullOrWhiteSpace(GameConfig.Language)
             ? CultureInfo.CurrentUICulture.Name
             : GameConfig.Language);
+    }
+
+    /// <summary>
+    /// <para>Load the built-in packs in read-only mode. This only runs once at startup.</para>
+    /// <para>以只读方式加载内置包。该操作只在启动阶段执行一次。</para>
+    /// </summary>
+    public void LoadBuiltInPacks()
+    {
+        LoadBuiltInPacksAsync().GetAwaiter().GetResult();
+    }
+
+    private async Task LoadBuiltInPacksAsync()
+    {
+        var dataPackCount = await DataPackManager.ScanAndLoad(this,
+            new VirtualPath(GameConfig.BuiltInDataPackPath.SplitPath()), LogBuiltInPackMessage,
+            append: false, readOnly: true);
+        if (dataPackCount < 0)
+        {
+            LogCat.Error("Built-in data pack scan failed.");
+        }
+        else
+        {
+            LogCat.Info($"Loaded {dataPackCount} built-in data packs.");
+        }
+
+        var assetsPackCount = await AssetsPackManager.ScanAndLoad(this,
+            new VirtualPath(GameConfig.BuiltInAssetsPackPath.SplitPath()), LogBuiltInPackMessage,
+            append: false, readOnly: true);
+        if (assetsPackCount < 0)
+        {
+            LogCat.Error("Built-in asset pack scan failed.");
+        }
+        else
+        {
+            LogCat.Info($"Loaded {assetsPackCount} built-in asset packs.");
+        }
+    }
+
+    private void LogBuiltInPackMessage(PackMessage packMessage)
+    {
+        var message = Localizer[packMessage.Name, packMessage.Args].Value;
+        if (packMessage.Path != null)
+        {
+            message = Localizer["In {0}: {1}", packMessage.Path.Path, message].Value;
+        }
+
+        switch (packMessage.Level)
+        {
+            case LogLevels.Info:
+                LogCat.Info(message);
+                break;
+            case LogLevels.Warn:
+                LogCat.Warn(message);
+                break;
+            case LogLevels.Error:
+                LogCat.Error(message);
+                break;
+        }
     }
 
     /// <summary>

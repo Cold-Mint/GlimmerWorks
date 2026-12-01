@@ -15,6 +15,13 @@ public class EngineConfig
     [TomlPropertyName("data_pack_path")]
     public string DataPackPath { get; set; } = "mods/data_packs";
 
+    [UsedImplicitly]
+    [TomlPropertyName("built_in_data_pack_path")]
+    public string BuiltInDataPackPath { get; set; } = "assets/built_in_mods/data_packs";
+
+    [UsedImplicitly]
+    [TomlPropertyName("built_in_assets_pack_path")]
+    public string BuiltInAssetsPackPath { get; set; } = "assets/built_in_mods/assets_pack";
 
     [UsedImplicitly]
     [TomlPropertyName("cache_path")]

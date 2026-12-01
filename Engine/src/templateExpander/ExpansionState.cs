@@ -290,7 +290,28 @@ internal sealed class ExpansionState
 
     private static bool IsVariableKey(string key)
     {
-        return key.Length > 0 && key.All(c => char.IsAsciiLetterOrDigit(c) || c == '_');
+        if (string.IsNullOrEmpty(key))
+        {
+            return false;
+        }
+
+        // "@" is reserved for system variables and can only appear as the first character.
+        // "@" 保留给系统变量，且只能出现在首字符。
+        var start = key[0] == '@' ? 1 : 0;
+        if (start >= key.Length)
+        {
+            return false;
+        }
+
+        for (var i = start; i < key.Length; i++)
+        {
+            if (!char.IsAsciiLetterOrDigit(key[i]) && key[i] != '_')
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static string[] ParseArguments(string argsStr)

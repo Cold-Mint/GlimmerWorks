@@ -7,6 +7,27 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
     </PropertyGroup>
+
+    <PropertyGroup>
+        <AssetsDirectory>assets</AssetsDirectory>
+        <RepositoryRoot>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/..'))</RepositoryRoot>
+    </PropertyGroup>
+
+    <Target Name="PrepareAssets" BeforeTargets="PrepareForBuild">
+        <Exec Command="git submodule update --init --remote &quot;Engine/$(AssetsDirectory)/built_in_mods/data_packs/glimmerworks&quot; &quot;Engine/$(AssetsDirectory)/built_in_mods/assets_pack/glimmerworks_res&quot;"
+              WorkingDirectory="$(RepositoryRoot)"/>
+        <ItemGroup>
+            <AssetFile Include="$(AssetsDirectory)/**/*"
+                       Exclude="$(AssetsDirectory)/**/.git/**/*;$(AssetsDirectory)/**/.git"/>
+            <AssetFile>
+                <Link>assets/%(RecursiveDir)%(Filename)%(Extension)</Link>
+                <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+                <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+            </AssetFile>
+            <None Include="@(AssetFile)"/>
+        </ItemGroup>
+    </Target>
+
     <ItemGroup>
         <PackageReference Include="Arch" Version="2.1.0" />
         <PackageReference Include="Blake3" Version="3.0.2" />

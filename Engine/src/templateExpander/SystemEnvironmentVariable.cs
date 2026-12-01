@@ -9,22 +9,28 @@ namespace GlimmerWorks.Engine.TemplateExpander;
 public class SystemEnvironmentVariable(string fileName, string packId)
 {
     /// <summary>
+    /// <para>System variables are prefixed with "@" to distinguish them from user variables.</para>
+    /// <para>系统变量以 "@" 开头，以便与用户变量区分。</para>
+    /// </summary>
+    private const string SystemVariablePrefix = "@";
+
+    /// <summary>
     /// <para>Variable that expands to the name of the template file.</para>
     /// <para>展开为模板文件名的变量。</para>
     /// </summary>
-    private const string FileNameKey = "_fileName";
+    private const string FileNameKey = $"{SystemVariablePrefix}fileName";
 
     /// <summary>
     /// <para>Variable that expands to the requester pack id.</para>
     /// <para>展开为请求者资产包 ID 的变量。</para>
     /// </summary>
-    private const string PackIdKey = "_packId";
+    private const string PackIdKey = $"{SystemVariablePrefix}packId";
 
     /// <summary>
     /// <para>Variable that expands to the resource name parsed from the file name.</para>
     /// <para>展开为从文件名中解析出的资源名的变量。</para>
     /// </summary>
-    private const string ResourceNameKey = "_resourceName";
+    private const string ResourceNameKey = $"{SystemVariablePrefix}resourceName";
 
     /// <summary>
     /// <para>Name of the template file being expanded, including its extension.</para>

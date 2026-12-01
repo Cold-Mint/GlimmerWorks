@@ -59,11 +59,20 @@ public abstract class PackManager<TAppContext, TPack> where TAppContext : AppCon
     /// <param name="appContext"></param>
     /// <param name="virtualPath"></param>
     /// <param name="onMessage"></param>
+    /// <param name="append">
+    ///<para>Keep the already loaded packs and add the scanned packs after them.</para>
+    ///<para>是否追加到已加载的包之后，而不是清空后重新加载。</para>
+    /// </param>
+    /// <param name="readOnly">
+    ///<para>Mark the scanned packs as read-only (built-in packs).</para>
+    ///<para>是否将扫描到的包标记为只读包（内置包）。</para>
+    /// </param>
     /// <returns>
-    ///<para>The scanned quantity, if it is -1, indicates that the scanning process failed.</para>
-    ///<para>扫描后的数量，如果为-1，那么表示扫描失败。</para>
+    ///<para>The number of newly loaded packs, if it is -1, indicates that the scanning process failed.</para>
+    ///<para>新加载的包数量，如果为-1，那么表示扫描失败。</para>
     /// </returns>
-    public async Task<int> ScanAndLoad(TAppContext appContext, VirtualPath virtualPath, Action<PackMessage> onMessage)
+    public async Task<int> ScanAndLoad(TAppContext appContext, VirtualPath virtualPath, Action<PackMessage> onMessage,
+        bool append = false, bool readOnly = false)
     {
         if (_scaning)
         {
@@ -73,52 +82,70 @@ public abstract class PackManager<TAppContext, TPack> where TAppContext : AppCon
         return await Task.Run(() =>
         {
             _scaning = true;
-            _packs.Clear();
-            _idToVirtualPath.Clear();
-            _packDictionary.Clear();
-            var fileEntryList = appContext.VirtualFileSystem.List(virtualPath);
-            if (fileEntryList == null)
+            try
             {
-                return 0;
-            }
-
-            foreach (var fileEntry in fileEntryList)
-            {
-                if (!fileEntry.IsDirectory)
+                if (!append)
                 {
-                    continue;
+                    _packs.Clear();
+                    _idToVirtualPath.Clear();
+                    _packDictionary.Clear();
                 }
 
-                var path = fileEntry.Path;
-                if (path == null)
+                var fileEntryList = appContext.VirtualFileSystem.List(virtualPath);
+                if (fileEntryList == null)
                 {
-                    continue;
+                    return 0;
                 }
 
-                var packManifest = ReadAndCheckManifest(appContext, path, onMessage);
-                if (packManifest == null)
+                List<TPack> loadedPacks = [];
+                foreach (var fileEntry in fileEntryList)
                 {
-                    continue;
+                    if (!fileEntry.IsDirectory)
+                    {
+                        continue;
+                    }
+
+                    var path = fileEntry.Path;
+                    if (path == null)
+                    {
+                        continue;
+                    }
+
+                    var packManifest = ReadAndCheckManifest(appContext, path, onMessage);
+                    if (packManifest == null)
+                    {
+                        continue;
+                    }
+
+                    var pack = CreatePack(path, packManifest);
+                    pack.IsReadOnly = readOnly;
+                    if (readOnly)
+                    {
+                        appContext.MarkPackReadOnly(packManifest.Id);
+                    }
+
+                    pack.LoadAllTemplate(appContext, onMessage);
+                    _packDictionary[packManifest.Id] = pack;
+                    _idToVirtualPath[packManifest.Id] = path;
+                    _packs.Add(pack);
+                    loadedPacks.Add(pack);
                 }
 
-                var pack = CreatePack(path, packManifest);
-                pack.LoadAllTemplate(appContext, onMessage);
-                _packDictionary[packManifest.Id] = pack;
-                _idToVirtualPath[packManifest.Id] = path;
-                _packs.Add(pack);
+                foreach (var basePack in loadedPacks)
+                {
+                    basePack.RegisterResourceType(appContext, basePack.ResourceTypeDictionary);
+                    basePack.Load(appContext, onMessage);
+                }
+
+                //Apply patch resources.
+                //应用补丁资源。
+                appContext.DataRepository.ApplyPatch();
+                return loadedPacks.Count;
             }
-
-            foreach (var basePack in _packs)
+            finally
             {
-                basePack.RegisterResourceType(appContext, basePack.ResourceTypeDictionary);
-                basePack.Load(appContext, onMessage);
+                _scaning = false;
             }
-
-            //Apply patch resources.
-            //应用补丁资源。
-            appContext.DataRepository.ApplyPatch();
-            _scaning = false;
-            return _packs.Count;
         });
     }
 
@@ -144,6 +171,7 @@ public abstract class PackManager<TAppContext, TPack> where TAppContext : AppCon
     /// <param name="onMessage"></param>
     /// <param name="appContext"></param>
     /// <param name="path"></param>
+    /// <param name="readOnly"></param>
     /// <returns></returns>
     private PackManifest? ReadAndCheckManifest(TAppContext appContext, VirtualPath path,
         Action<PackMessage> onMessage)

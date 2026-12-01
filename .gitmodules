@@ -8,3 +8,13 @@
 	url = https://github.com/Cold-Mint/GlimmerworksAssets.git
 	branch = master
 	shallow = true
+[submodule "Engine/assets/built_in_mods/data_packs/glimmerworks"]
+	path = Engine/assets/built_in_mods/data_packs/glimmerworks
+	url = https://github.com/Cold-Mint/GlimmerWorksBuiltInData.git
+	branch = main
+	shallow = true
+[submodule "Engine/assets/built_in_mods/assets_pack/glimmerworks_res"]
+	path = Engine/assets/built_in_mods/assets_pack/glimmerworks_res
+	url = https://github.com/Cold-Mint/GlimmerWorksBuiltInAssets.git
+	branch = main
+	shallow = true

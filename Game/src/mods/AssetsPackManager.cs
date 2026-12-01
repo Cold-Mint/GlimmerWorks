@@ -187,6 +187,14 @@ public class AssetsPackManager : PackManager<GameAppContext, AssetsPack>, ICompa
             return 1;
         }
 
+        // Read-only (built-in) packs are the fallback layer, so user packs are searched first
+        // and can override built-in assets.
+        // 只读（内置）包作为兜底层，因此优先搜索用户包，使用户包可以覆盖内置资产。
+        if (x.IsReadOnly != y.IsReadOnly)
+        {
+            return x.IsReadOnly ? 1 : -1;
+        }
+
         var ix = Order.IndexOf(x.Manifest.Id);
         var iy = Order.IndexOf(y.Manifest.Id);
         if (ix < 0)

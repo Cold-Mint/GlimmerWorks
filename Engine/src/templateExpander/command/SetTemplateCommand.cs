@@ -1,4 +1,5 @@
 using System.Text;
+using GlimmerWorks.Engine.Log;
 using JetBrains.Annotations;
 
 namespace GlimmerWorks.Engine.TemplateExpander.Command;
@@ -21,6 +22,14 @@ public class SetTemplateCommand : ITemplateCommand
         for (var i = 0; i + 1 < args.Length; i += 2)
         {
             var key = args[i];
+            if (key.StartsWith('@'))
+            {
+                // The "@" prefix is reserved for system variables.
+                // "@" 前缀保留给系统变量。
+                LogCat.Warn($"Template variable '{key}' is reserved for system variables and cannot be set.");
+                continue;
+            }
+
             var value = args[i + 1];
             variableMap.SetValue(key, value);
         }

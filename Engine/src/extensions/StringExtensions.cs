@@ -13,7 +13,7 @@ public static partial class StringExtensions
 
     /// <summary>
     /// <para>IsSnakeCase</para>
-    /// <para>判断字符串是否为蛇形命名法</para>
+    /// <para>判断字符串是否为蛇形命名法。允许一个可选的 "@" 前缀，例如 "@core"。</para>
     /// </summary>
     /// <param name="str"></param>
     /// <returns></returns>
@@ -24,18 +24,32 @@ public static partial class StringExtensions
             return false;
         }
 
-        if (str[0] == '_' || str[^1] == '_')
+        // A single leading "@" is allowed for reserved pack IDs such as "@core".
+        // 允许一个 "@" 前缀，用于 "@core" 这类保留包 ID。
+        var body = str[0] == '@' ? str[1..] : str;
+        return IsSnakeCaseBody(body);
+    }
+
+    /// <summary>
+    /// <para>Check the part after the optional "@" prefix.</para>
+    /// <para>校验可选 "@" 前缀之后的主体部分。</para>
+    /// </summary>
+    /// <param name="body"></param>
+    /// <returns></returns>
+    private static bool IsSnakeCaseBody(string body)
+    {
+        if (body.Length == 0)
         {
             return false;
         }
 
-        if (char.IsDigit(str[0]))
+        if (body[0] == '_' || body[^1] == '_' || char.IsDigit(body[0]))
         {
             return false;
         }
 
-        bool prevUnderscore = false;
-        foreach (char c in str)
+        var prevUnderscore = false;
+        foreach (var c in body)
         {
             if (c == '_')
             {
@@ -47,18 +61,23 @@ public static partial class StringExtensions
                 }
 
                 prevUnderscore = true;
+                continue;
             }
-            else if (c is >= 'a' and <= 'z' or >= '0' and <= '9')
-            {
-                prevUnderscore = false;
-            }
-            else
+
+            if (!IsSnakeCaseChar(c))
             {
                 return false;
             }
+
+            prevUnderscore = false;
         }
 
         return true;
+    }
+
+    private static bool IsSnakeCaseChar(char c)
+    {
+        return c is >= 'a' and <= 'z' or >= '0' and <= '9';
     }
     
     /// <summary>
@@ -74,14 +93,32 @@ public static partial class StringExtensions
             StringSplitOptions.None);
     }
 
+    /// <summary>
+    /// <para>Convert the string to snake_case. A leading "@" is preserved, e.g. "@core".</para>
+    /// <para>将字符串转换为蛇形命名法。保留开头的 "@"，例如 "@core"。</para>
+    /// </summary>
+    /// <param name="str"></param>
+    /// <returns></returns>
     public static string ToSnakeCase(this string str)
     {
         if (string.IsNullOrEmpty(str))
             return str;
 
+        var prefix = string.Empty;
+        var body = str;
+        if (body[0] == '@')
+        {
+            prefix = "@";
+            body = body[1..];
+            if (body.Length == 0)
+            {
+                return prefix;
+            }
+        }
+
         //Illegal characters → Underline
         //1.非法字符 → 下划线
-        var s = NonAlphanumericRegex.Replace(str, "_");
+        var s = NonAlphanumericRegex.Replace(body, "_");
 
         //2. Convexity boundary → Underline
         //2.驼峰边界 → 下划线
@@ -91,6 +128,6 @@ public static partial class StringExtensions
         //3.小写 + 折叠 __ + 去前后 _
         s = s.ToLowerInvariant();
         s = RepeatedUnderscoreRegex.Replace(s, "_");
-        return s.Trim('_');
+        return prefix + s.Trim('_');
     }
 }

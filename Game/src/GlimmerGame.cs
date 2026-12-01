@@ -31,6 +31,11 @@ public class GlimmerGame
 
     public void Start()
     {
+        // Built-in packs are the base layer: they must be available before the UI and
+        // before the user packs, so load them once before initializing graphics.
+        // 内置包是基础层：必须在 UI 和用户包之前可用，因此在初始化图形前只加载一次。
+        _appContext.LoadBuiltInPacks();
+
         if (!InitializeGraphics())
         {
             return;

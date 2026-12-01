@@ -2,7 +2,6 @@ using System.Reflection;
 using GlimmerWorks.Engine.Attributes;
 using GlimmerWorks.Engine.Log;
 using GlimmerWorks.Engine.Mods;
-using GlimmerWorks.Engine.Mods.Resources;
 
 namespace GlimmerWorks.Engine;
 

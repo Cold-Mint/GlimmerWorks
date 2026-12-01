@@ -87,15 +87,16 @@ public class SplashScene(GameAppContext appContext) : BaseScene(appContext)
     {
         var dataPackCount =
             await AppContext.DataPackManager.ScanAndLoad(AppContext,
-                new VirtualPath(AppContext.GameConfig.DataPackPath.SplitPath()), OnPackMessage);
+                new VirtualPath(AppContext.GameConfig.DataPackPath.SplitPath()), OnPackMessage,
+                append: true);
         if (dataPackCount < 0)
         {
             LogCat.Error("Data pack scan failed.");
             return;
         }
         OnPackMessage(
-            new PackMessage(AppContext.Localizer["Loaded {0} data packs", dataPackCount].Value));
-        if (dataPackCount == 0)
+            new PackMessage(AppContext.Localizer["Loaded {0} data packs", AppContext.DataPackManager.PackCount].Value));
+        if (AppContext.DataPackManager.PackCount == 0)
         {
             LogCat.Error("No data packs found.");
             return;
@@ -114,7 +115,8 @@ public class SplashScene(GameAppContext appContext) : BaseScene(appContext)
 
         var assetsPackCount =
             await AppContext.AssetsPackManager.ScanAndLoad(AppContext,
-                new VirtualPath(AppContext.GameConfig.AssetsPackPath.SplitPath()), OnPackMessage);
+                new VirtualPath(AppContext.GameConfig.AssetsPackPath.SplitPath()), OnPackMessage,
+                append: true);
         if (assetsPackCount < 0)
         {
             LogCat.Error("Asset pack scan failed.");
@@ -122,8 +124,9 @@ public class SplashScene(GameAppContext appContext) : BaseScene(appContext)
         }
 
         OnPackMessage(
-            new PackMessage(AppContext.Localizer["Loaded {0} asset packs", assetsPackCount].Value));
-        if (assetsPackCount == 0)
+            new PackMessage(
+                AppContext.Localizer["Loaded {0} asset packs", AppContext.AssetsPackManager.PackCount].Value));
+        if (AppContext.AssetsPackManager.PackCount == 0)
         {
             LogCat.Error("No asset packs found.");
             return;

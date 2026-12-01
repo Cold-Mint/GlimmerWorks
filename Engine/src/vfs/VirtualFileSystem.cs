@@ -203,13 +203,7 @@ public class VirtualFileSystem
             var requesterPackId = tomlContext.RequesterPackId;
             if (appContext != null && requesterPackId != null)
             {
-                var newText = appContext.TomlTemplateExpander.Expand(appContext, path, requesterPackId);
-                if (newText != text)
-                {
-                    appContext.VirtualFileSystem.WriteText(new VirtualPath($"{path.Path}.expand"), newText);
-                }
-
-                parseText = newText;
+                parseText = appContext.TomlTemplateExpander.Expand(appContext, path, requesterPackId);
             }
         }
 

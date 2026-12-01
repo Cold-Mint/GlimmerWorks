@@ -15,7 +15,7 @@ public class Resource
     /// <para>Default resource id. It is replaced with the resource name parsed from the file name.</para>
     /// <para>默认资源 ID，会被替换为从文件名解析出的资源名。</para>
     /// </summary>
-    public const string ResourceIdPlaceholder = "{_resourceName}";
+    public const string ResourceIdPlaceholder = "{@resourceName}";
 
     [UsedImplicitly]
     [TomlPropertyName("resource_id")]

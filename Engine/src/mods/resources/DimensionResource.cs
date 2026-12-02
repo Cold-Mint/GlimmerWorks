@@ -1,4 +1,6 @@
 ﻿using GlimmerWorks.Engine.Attributes;
+using GlimmerWorks.Engine.World;
+using GlimmerWorks.Engine.World.Terrain;
 using JetBrains.Annotations;
 using Tomlyn.Serialization;
 
@@ -84,6 +86,83 @@ public class DimensionResource : Resource
     [TomlPropertyName("biomes")]
     public List<ResourceRef> Biomes { get; set; } = [];
 
+    private const string TileResourceType = "tile";
+
+    /// <summary>
+    /// <para>Dimension-level default tiles. The dimension data may override any entry.</para>
+    /// <para>维度级默认瓦片。维度数据可以覆盖任意一项。</para>
+    /// </summary>
+    private static readonly TileOverRide[] DefaultTileOverrides =
+    [
+        CreateDefaultTile("air_wall", TileLayerType.BackGroud, TerrainType.Air),
+        CreateDefaultTile("air_decoration", TileLayerType.BackgroundDecoration, TerrainType.Air),
+        CreateDefaultTile("air", TileLayerType.Ground, TerrainType.Air),
+
+        CreateDefaultTile("void_wall", TileLayerType.BackGroud, TerrainType.BedRock),
+        CreateDefaultTile("void_decoration", TileLayerType.BackgroundDecoration, TerrainType.BedRock),
+        CreateDefaultTile("bedrock", TileLayerType.Ground, TerrainType.BedRock)
+    ];
+
+    /// <summary>
+    /// <para>Tile overrides declared by the dimension. They take precedence over the defaults.</para>
+    /// <para>维度声明的瓦片覆盖项，优先于默认值。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("tile_over_ride")]
+    public List<TileOverRide> TileOverRide { get; set; } = [];
+
+    /// <summary>
+    /// <para>Get the tile reference for a terrain type and layer. Missing entries fall back to the void tiles.</para>
+    /// <para>根据地形类型和图层获取瓦片引用。找不到时回退到虚空瓦片。</para>
+    /// </summary>
+    /// <param name="terrainType"></param>
+    /// <param name="tileLayerType"></param>
+    /// <returns></returns>
+    public ResourceRef GetTileRef(TerrainType terrainType, TileLayerType tileLayerType)
+    {
+        var overRide = TileOverRide.FirstOrDefault(
+                           candidate => candidate.TerrainType == terrainType &&
+                                        candidate.TileLayerType == tileLayerType)
+                       ?? DefaultTileOverrides.FirstOrDefault(
+                           candidate => candidate.TerrainType == terrainType &&
+                                        candidate.TileLayerType == tileLayerType);
+
+        return overRide != null
+            ? overRide.ResourceRef.Clone()
+            : GetVoidTileRef(tileLayerType);
+    }
+
+    /// <summary>
+    /// <para>Get the void tile reference for a layer.</para>
+    /// <para>获取指定图层的虚空瓦片引用。</para>
+    /// </summary>
+    /// <param name="tileLayerType"></param>
+    /// <returns></returns>
+    public ResourceRef GetVoidTileRef(TileLayerType tileLayerType)
+    {
+        return ResourceRef.Create(TileResourceType, ResourceRef.CoreDataPackId, GetVoidTileId(tileLayerType));
+    }
+
+    private static TileOverRide CreateDefaultTile(string resourceId, TileLayerType tileLayerType,
+        TerrainType terrainType)
+    {
+        return new TileOverRide
+        {
+            ResourceRef = ResourceRef.Create(TileResourceType, ResourceRef.CoreDataPackId, resourceId),
+            TileLayerType = tileLayerType,
+            TerrainType = terrainType
+        };
+    }
+
+    private static string GetVoidTileId(TileLayerType tileLayerType)
+    {
+        return tileLayerType switch
+        {
+            TileLayerType.BackGroud => "void_wall",
+            TileLayerType.BackgroundDecoration => "void_decoration",
+            _ => "void"
+        };
+    }
 
     public override void BeforeRegister(string selfPackId)
     {
@@ -96,6 +175,17 @@ public class DimensionResource : Resource
         foreach (var biome in Biomes)
         {
             biome.RequesterPackId = selfPackId;
+        }
+
+        foreach (var tileOverRide in TileOverRide)
+        {
+            // Keep explicit requester IDs (the built-in defaults use @core), but fill in
+            // references declared by a data pack.
+            // 保留显式的请求包 ID（内置默认值使用 @core），但为数据包声明的引用补全。
+            if (string.IsNullOrEmpty(tileOverRide.ResourceRef.RequesterPackId))
+            {
+                tileOverRide.ResourceRef.RequesterPackId = selfPackId;
+            }
         }
     }
 }

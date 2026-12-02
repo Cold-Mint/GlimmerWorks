@@ -21,6 +21,8 @@ public class SystemScheduler
     /// </summary>
     private readonly List<ISystem> _activatedSystemList = new();
 
+    private WorldContext? _worldContext;
+
     public IReadOnlyList<ISystem> GetActivatedSystemList()
     {
         return _activatedSystemList;
@@ -62,7 +64,56 @@ public class SystemScheduler
             }
         }
 
+        SortSystems(_disabledSystemList);
         LogCat.Info($"System registration completed, total: {_disabledSystemList.Count}");
+    }
+
+    /// <summary>
+    /// <para>Attach</para>
+    /// <para>把世界上下文注入所有已注册的系统。</para>
+    /// </summary>
+    public void Attach(WorldContext worldContext)
+    {
+        if (ReferenceEquals(_worldContext, worldContext))
+        {
+            return;
+        }
+
+        if (_worldContext != null)
+        {
+            DetachAll();
+        }
+
+        _worldContext = worldContext;
+
+        foreach (var system in _disabledSystemList)
+        {
+            system.OnAttach(worldContext);
+        }
+
+        foreach (var system in _activatedSystemList)
+        {
+            system.OnAttach(worldContext);
+        }
+    }
+
+    /// <summary>
+    /// <para>DetachAll</para>
+    /// <para>通知所有系统世界上下文即将失效。</para>
+    /// </summary>
+    public void DetachAll()
+    {
+        foreach (var system in _disabledSystemList)
+        {
+            system.OnDetach();
+        }
+
+        foreach (var system in _activatedSystemList)
+        {
+            system.OnDetach();
+        }
+
+        _worldContext = null;
     }
 
     /// <summary>
@@ -136,7 +187,14 @@ public class SystemScheduler
     /// </summary>
     public void NeedActivate(WorldContext worldContext)
     {
+        if (!ReferenceEquals(_worldContext, worldContext))
+        {
+            Attach(worldContext);
+        }
+
         var entityManager = worldContext.EntityManager;
+        var changed = false;
+
         // Use an index loop instead of foreach because items are removed while iterating.
         // 遍历过程中会移除元素，所以使用索引循环而不是 foreach。
         for (var i = 0; i < _disabledSystemList.Count;)
@@ -150,6 +208,7 @@ public class SystemScheduler
 
             _disabledSystemList.RemoveAt(i);
             _activatedSystemList.Add(system);
+            changed = true;
             LogCat.Info($"Activate system: {GetSystemName(system)}");
             system.OnActivateStatusChanged(true);
         }
@@ -165,9 +224,34 @@ public class SystemScheduler
 
             _activatedSystemList.RemoveAt(i);
             _disabledSystemList.Add(system);
+            changed = true;
             LogCat.Info($"Disable system: {GetSystemName(system)}");
             system.OnActivateStatusChanged(false);
         }
+
+        if (changed)
+        {
+            SortSystems(_disabledSystemList);
+            SortSystems(_activatedSystemList);
+        }
+    }
+
+    /// <summary>
+    /// <para>Sort systems by <see cref="ISystem.Order"/> and then by full type name.</para>
+    /// <para>按系统顺序和类型全名排序，保证 Tick、Draw 与 Input 的执行顺序稳定。</para>
+    /// </summary>
+    private static void SortSystems(List<ISystem> systems)
+    {
+        systems.Sort(static (left, right) =>
+        {
+            var order = left.Order.CompareTo(right.Order);
+            if (order != 0)
+            {
+                return order;
+            }
+
+            return string.Compare(left.GetType().FullName, right.GetType().FullName, StringComparison.Ordinal);
+        });
     }
 
     /// <summary>

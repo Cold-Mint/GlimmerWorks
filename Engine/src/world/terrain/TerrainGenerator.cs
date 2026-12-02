@@ -73,6 +73,10 @@ public class TerrainGenerator
                 {
                     terrainType = TerrainType.BedRock;
                 }
+                else if (matchingBiomeRequest.TileVector?.Y <= matchingBiomeRequest.SurfaceHeight)
+                {
+                    terrainType = TerrainType.Solid;
+                }
 
                 BiomeResource? biomeResource = null;
                 if (matchingBiomeRequest.TileVector?.Y <= matchingBiomeRequest.SurfaceHeight)

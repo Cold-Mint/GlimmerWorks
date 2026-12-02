@@ -7,13 +7,14 @@ using GlimmerWorks.Game.Graphics.Pipeline;
 using GlimmerWorks.Game.Graphics.Uniform;
 using GlimmerWorks.Game.Graphics.Vertex;
 using GlimmerWorks.Game.Scene;
+using GlimmerWorks.Game.Ui;
 using SDL3;
 
 namespace GlimmerWorks.Game.Graphics.Rendering;
 
 public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu)
 {
-    private const int MaxVertices = 65536;
+    private const int MaxVertices = 262144;
     private const int MaxVertexStride = VertexLayout.MaxStride;
 
     private readonly byte[] _uiVertexData = new byte[MaxVertices * MaxVertexStride];
@@ -35,6 +36,9 @@ public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu
 
     private SceneFrameContext _frameContext;
     private Color _clearColor;
+    private Vector2 _cameraPosition;
+    private float _cameraZoom = 1.0F;
+    private float _interpolationAlpha;
     private int _uiVertexCount;
     private int _materialVertexCount;
     private int _materialVertexByteCount;
@@ -55,6 +59,9 @@ public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu
 
         _frameContext = frame;
         _clearColor = clearColor;
+        _cameraPosition = default;
+        _cameraZoom = 1.0F;
+        _interpolationAlpha = frame.InterpolationAlpha;
         _uiVertexCount = 0;
         _materialVertexCount = 0;
         _materialVertexByteCount = 0;
@@ -69,6 +76,73 @@ public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu
         RuntimeUniformState.TimeSeconds =
             (float)(Stopwatch.GetTimestamp() % (Stopwatch.Frequency * 3600L)) / Stopwatch.Frequency;
         EnsureInitialized();
+    }
+
+    /// <summary>
+    /// <para>The current frame size in pixels.</para>
+    /// <para>当前帧的像素尺寸。</para>
+    /// </summary>
+    public Vector2 ViewSize => new(_frameContext.Width, _frameContext.Height);
+
+    /// <summary>
+    /// <para>Interpolation factor between the previous and current simulation tick.</para>
+    /// <para>上一 Tick 与当前 Tick 之间的渲染插值系数。</para>
+    /// </summary>
+    public float InterpolationAlpha => _interpolationAlpha;
+
+    /// <summary>
+    /// <para>The world-space camera center used by world drawing methods.</para>
+    /// <para>世界绘制方法使用的相机中心（世界坐标）。</para>
+    /// </summary>
+    public Vector2 CameraPosition => _cameraPosition;
+
+    /// <summary>
+    /// <para>The current camera zoom.</para>
+    /// <para>当前相机缩放。</para>
+    /// </summary>
+    public float CameraZoom => _cameraZoom;
+
+    /// <summary>
+    /// <para>Set the camera used by <see cref="WorldToScreen(WorldRect)"/> and the world draw helpers.</para>
+    /// <para>设置 <see cref="WorldToScreen(WorldRect)"/> 与世界绘制辅助方法使用的相机。</para>
+    /// </summary>
+    public void SetCamera(Vector2 worldCenter, float zoom)
+    {
+        _cameraPosition = worldCenter;
+        _cameraZoom = zoom > 0.0001F ? zoom : 1.0F;
+    }
+
+    /// <summary>
+    /// <para>Convert a world-space rectangle to screen pixels.</para>
+    /// <para>把世界空间矩形转换为屏幕像素矩形。</para>
+    /// </summary>
+    public RectF WorldToScreen(WorldRect worldRect)
+    {
+        var view = ViewSize;
+        var left = (worldRect.Left - _cameraPosition.X) * _cameraZoom + view.X * 0.5F;
+        // World Y points up, screen Y points down.
+        // 世界坐标 Y 向上，屏幕坐标 Y 向下。
+        var top = view.Y * 0.5F - (worldRect.Top - _cameraPosition.Y) * _cameraZoom;
+        return new RectF(left, top, worldRect.Width * _cameraZoom, worldRect.Height * _cameraZoom);
+    }
+
+    /// <summary>
+    /// <para>Draw a material into a world-space rectangle.</para>
+    /// <para>把材质绘制到世界空间矩形中。</para>
+    /// </summary>
+    public void DrawMaterialWorld(Material? material, WorldRect destination, Color? tint = null,
+        RectF? source = null)
+    {
+        DrawMaterial(material, WorldToScreen(destination), tint, source);
+    }
+
+    /// <summary>
+    /// <para>Fill a world-space rectangle using a solid color.</para>
+    /// <para>用纯色填充世界空间矩形。</para>
+    /// </summary>
+    public void FillWorldRectangle(WorldRect rect, Color color)
+    {
+        FillRectangle(WorldToScreen(rect), color);
     }
 
     /// <summary>
@@ -343,12 +417,26 @@ public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu
         var pipelineResult = appContext.AssetsPackManager.FindAsset<GraphicsPipeline>(appContext, pipelineRef);
         if (!pipelineResult.Exist || pipelineResult.Result == null)
         {
-            _uiPipelineLoadFailed = true;
-            LogCat.Debug("Renderer2D: the 'ui' pipeline is not available yet.");
-            return false;
+            // The asset pack does not have to provide a UI pipeline. Fall back to the
+            // built-in shaders so primitive drawing still works (for example the
+            // temporary player rectangle).
+            // 资产包不一定要提供 UI 管线；回退到内置着色器，保证图元绘制可用
+            // （例如玩家的临时矩形）。
+            _uiPipeline = CreateFallbackUiPipeline();
+            if (_uiPipeline == null)
+            {
+                _uiPipelineLoadFailed = true;
+                LogCat.Error("Renderer2D: failed to create the fallback UI pipeline.");
+                return false;
+            }
+
+            LogCat.Debug("Renderer2D: using the built-in fallback UI pipeline.");
+        }
+        else
+        {
+            _uiPipeline = pipelineResult.Result;
         }
 
-        _uiPipeline = pipelineResult.Result;
         if (_uiPipeline.VertexLayout == null)
         {
             // Backward compatibility: pipelines without an explicit layout use the built-in UI format.
@@ -365,6 +453,47 @@ public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu
         }
 
         return !_uiPipelineLoadFailed;
+    }
+
+    /// <summary>
+    /// <para>Create the built-in UI pipeline used when the asset packs do not provide one.</para>
+    /// <para>创建内置 UI 管线，用于资产包没有提供 UI 管线的情况。</para>
+    /// </summary>
+    private static GraphicsPipeline? CreateFallbackUiPipeline()
+    {
+        var vertexShader = ShaderCompiler.Compile(true, "builtin_ui.vert",
+            System.Text.Encoding.UTF8.GetBytes(BuiltInUiShaders.Vertex));
+        var fragmentShader = ShaderCompiler.Compile(false, "builtin_ui.frag",
+            System.Text.Encoding.UTF8.GetBytes(BuiltInUiShaders.Fragment));
+        if (vertexShader == null || fragmentShader == null)
+        {
+            return null;
+        }
+
+        var pipeline = new GraphicsPipeline
+        {
+            BlendMode = BlendMode.Alpha,
+            VertexShader = vertexShader,
+            FragmentShader = fragmentShader,
+            VertexLayout = VertexLayout.PositionTextureColor
+        };
+
+        var projectionBlock = new UniformBlock
+        {
+            Name = "ProjectionUniform",
+            Members =
+            {
+                new UniformMember
+                {
+                    Name = "u_viewSize",
+                    Type = "vec2",
+                    Source = "@runtime.view_size"
+                }
+            }
+        };
+        projectionBlock.PrepareLayout();
+        pipeline.VertexUniformBlocks.Add(projectionBlock);
+        return pipeline;
     }
 
     private void PrepareMaterialResources()

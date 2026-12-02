@@ -47,4 +47,17 @@ public class TileResource : Resource
     [UsedImplicitly]
     [TomlPropertyName("tile_layer_type")]
     public TileLayerType TileLayerType { get; set; } = TileLayerType.BackGroud;
+
+    /// <inheritdoc />
+    public override void BeforeRegister(string selfPackId)
+    {
+        base.BeforeRegister(selfPackId);
+        foreach (var material in MaterialList)
+        {
+            if (string.IsNullOrEmpty(material.RequesterPackId))
+            {
+                material.RequesterPackId = selfPackId;
+            }
+        }
+    }
 }

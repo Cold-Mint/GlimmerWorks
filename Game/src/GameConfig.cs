@@ -1,4 +1,5 @@
 using GlimmerWorks.Engine;
+using GlimmerWorks.Engine.Attributes;
 using JetBrains.Annotations;
 using Tomlyn.Serialization;
 
@@ -21,7 +22,14 @@ public sealed class GameConfig : EngineConfig
     /// </summary>
     [UsedImplicitly]
     [TomlPropertyName("language")]
+    [Preference(PreferenceEditor.InputText, Group = "General", Order = 10, RestartRequired = true)]
     public string Language { get; set; } = string.Empty;
+
+    [UsedImplicitly]
+    [TomlPropertyName("camera_zoom")]
+    [Preference(PreferenceEditor.Number, Group = "General", Order = 20,
+        Min = 0.5, Max = 4.0, Step = 0.1)]
+    public float CameraZoom { get; set; } = 1.0F;
 
     [UsedImplicitly]
     [TomlPropertyName("links")]
@@ -29,6 +37,7 @@ public sealed class GameConfig : EngineConfig
 
     [UsedImplicitly]
     [TomlPropertyName("window")]
+    [Preference(PreferenceEditor.Group, Order = 20)]
     public WindowConfig Window { get; set; } = new();
 
     [UsedImplicitly]
@@ -37,7 +46,51 @@ public sealed class GameConfig : EngineConfig
 
     [UsedImplicitly]
     [TomlPropertyName("assets_pack_path")]
+    [Preference(PreferenceEditor.InputText, Group = "Paths", Order = 104, RestartRequired = true)]
     public string AssetsPackPath { get; set; } = "mods/assets_pack";
+
+    [UsedImplicitly]
+    [TomlPropertyName("debug")]
+    [Preference(PreferenceEditor.Group, Order = 200)]
+    public DebugConfig Debug { get; set; } = new();
+}
+
+/// <summary>
+/// <para>Debug panel options. The panel itself is toggled with F3.</para>
+/// <para>调试面板选项。面板本身通过 F3 开关。</para>
+/// </summary>
+[UsedImplicitly]
+public sealed class DebugConfig
+{
+    [UsedImplicitly]
+    [TomlPropertyName("enabled")]
+    [Preference(PreferenceEditor.Switch, Group = "Debug", Order = 209, DisplayName = "Debug Mode")]
+    public bool Enabled { get; set; }
+
+    [UsedImplicitly]
+    [TomlPropertyName("show_frame_rate")]
+    [Preference(PreferenceEditor.Switch, Group = "Debug", Order = 210)]
+    public bool ShowFrameRate { get; set; } = true;
+
+    [UsedImplicitly]
+    [TomlPropertyName("show_player_position")]
+    [Preference(PreferenceEditor.Switch, Group = "Debug", Order = 211)]
+    public bool ShowPlayerPosition { get; set; } = true;
+
+    [UsedImplicitly]
+    [TomlPropertyName("show_chunk_loading_map")]
+    [Preference(PreferenceEditor.Switch, Group = "Debug", Order = 212)]
+    public bool ShowChunkLoadingMap { get; set; }
+
+    [UsedImplicitly]
+    [TomlPropertyName("show_chunk_bounds")]
+    [Preference(PreferenceEditor.Switch, Group = "Debug", Order = 213)]
+    public bool ShowChunkBounds { get; set; }
+
+    [UsedImplicitly]
+    [TomlPropertyName("show_terrain_bounds")]
+    [Preference(PreferenceEditor.Switch, Group = "Debug", Order = 214)]
+    public bool ShowTerrainBounds { get; set; }
 }
 
 [UsedImplicitly]
@@ -61,10 +114,14 @@ public sealed class WindowConfig
 {
     [UsedImplicitly]
     [TomlPropertyName("width")]
+    [Preference(PreferenceEditor.Number, Group = "Window", Order = 20,
+        Min = 640, Max = 7680, RestartRequired = true)]
     public int Width { get; set; } = 1920;
 
     [UsedImplicitly]
     [TomlPropertyName("height")]
+    [Preference(PreferenceEditor.Number, Group = "Window", Order = 21,
+        Min = 360, Max = 4320, RestartRequired = true)]
     public int Height { get; set; } = 1080;
 
     /// <summary>
@@ -73,6 +130,8 @@ public sealed class WindowConfig
     /// </summary>
     [UsedImplicitly]
     [TomlPropertyName("frame_rate")]
+    [Preference(PreferenceEditor.Number, Group = "Window", Order = 22,
+        Min = 1, Max = 1000)]
     public int FrameRate { get; set; } = 60;
 
     /// <summary>
@@ -81,5 +140,7 @@ public sealed class WindowConfig
     /// </summary>
     [UsedImplicitly]
     [TomlPropertyName("vsync")]
+    [Preference(PreferenceEditor.Switch, Group = "Window", Order = 23,
+        RestartRequired = true)]
     public bool VSync { get; set; } = true;
 }

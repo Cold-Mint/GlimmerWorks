@@ -1,4 +1,6 @@
 using GlimmerWorks.Engine.World.Ecs;
+using ArchEntity = Arch.Core.Entity;
+using ArchQueryDescription = Arch.Core.QueryDescription;
 using ArchWorld = Arch.Core.World;
 
 namespace GlimmerWorks.Engine.World;
@@ -54,6 +56,124 @@ public sealed class EntityManager : IDisposable
     {
         ThrowIfDisposed();
         return _componentCounts.GetValueOrDefault(type);
+    }
+
+    /// <summary>
+    /// <para>Collect every entity that has the component <typeparamref name="T1"/>.</para>
+    /// <para>收集所有挂载了 <typeparamref name="T1"/> 组件的实体。</para>
+    /// </summary>
+    /// <remarks>
+    /// <para>Do not add, remove or destroy components while the result is being used; those operations cause structural changes.</para>
+    /// <para>使用查询结果期间不要增删组件或销毁实体，这些操作会改变实体结构。</para>
+    /// </remarks>
+    public void Query<T1>(List<Entity> results) where T1 : struct, IComponent
+    {
+        ThrowIfDisposed();
+        results.Clear();
+        var description = new ArchQueryDescription().WithAll<T1>();
+        _world.Query(in description, (ArchEntity entity) => results.Add(new Entity(entity)));
+    }
+
+    /// <summary>
+    /// <para>Collect every entity that has both components.</para>
+    /// <para>收集同时挂载了两个组件的实体。</para>
+    /// </summary>
+    public void Query<T1, T2>(List<Entity> results) where T1 : struct, IComponent where T2 : struct, IComponent
+    {
+        ThrowIfDisposed();
+        results.Clear();
+        var description = new ArchQueryDescription().WithAll<T1>().WithAll<T2>();
+        _world.Query(in description, (ArchEntity entity) => results.Add(new Entity(entity)));
+    }
+
+    /// <summary>
+    /// <para>Collect every entity that has all three components.</para>
+    /// <para>收集同时挂载了三个组件的实体。</para>
+    /// </summary>
+    public void Query<T1, T2, T3>(List<Entity> results)
+        where T1 : struct, IComponent
+        where T2 : struct, IComponent
+        where T3 : struct, IComponent
+    {
+        ThrowIfDisposed();
+        results.Clear();
+        var description = new ArchQueryDescription()
+            .WithAll<T1>()
+            .WithAll<T2>()
+            .WithAll<T3>();
+        _world.Query(in description, (ArchEntity entity) => results.Add(new Entity(entity)));
+    }
+
+    /// <summary>
+    /// <para>Collect every entity that has all four components.</para>
+    /// <para>收集同时挂载了四个组件的实体。</para>
+    /// </summary>
+    public void Query<T1, T2, T3, T4>(List<Entity> results)
+        where T1 : struct, IComponent
+        where T2 : struct, IComponent
+        where T3 : struct, IComponent
+        where T4 : struct, IComponent
+    {
+        ThrowIfDisposed();
+        results.Clear();
+        var description = new ArchQueryDescription()
+            .WithAll<T1>()
+            .WithAll<T2>()
+            .WithAll<T3>()
+            .WithAll<T4>();
+        _world.Query(in description, (ArchEntity entity) => results.Add(new Entity(entity)));
+    }
+
+    /// <summary>
+    /// <para>Try to get the first entity that has the component <typeparamref name="T1"/>.</para>
+    /// <para>尝试获取第一个挂载了 <typeparamref name="T1"/> 组件的实体。</para>
+    /// </summary>
+    public bool TryGetFirst<T1>(out Entity entity) where T1 : struct, IComponent
+    {
+        ThrowIfDisposed();
+        var description = new ArchQueryDescription().WithAll<T1>();
+        var found = default(ArchEntity);
+        var hasFound = false;
+        _world.Query(in description, (ArchEntity candidate) =>
+        {
+            if (hasFound)
+            {
+                return;
+            }
+
+            found = candidate;
+            hasFound = true;
+        });
+
+        entity = hasFound ? new Entity(found) : default;
+        return hasFound;
+    }
+
+    /// <summary>
+    /// <para>Try to get the first entity that has both components.</para>
+    /// <para>尝试获取第一个同时挂载了两个组件的实体。</para>
+    /// </summary>
+    public bool TryGetFirst<T1, T2>(out Entity entity)
+        where T1 : struct, IComponent
+        where T2 : struct, IComponent
+    {
+        ThrowIfDisposed();
+        var description = new ArchQueryDescription().WithAll<T1>().WithAll<T2>();
+        var found = default(ArchEntity);
+        var hasFound = false;
+        _world.Query(in description, (ArchEntity candidate) =>
+        {
+            if (hasFound)
+            {
+                return;
+            }
+
+            found = candidate;
+            hasFound = true;
+        });
+
+        entity = hasFound ? new Entity(found) : default;
+        return hasFound;
     }
 
     /// <summary>

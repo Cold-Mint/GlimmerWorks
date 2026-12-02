@@ -28,6 +28,7 @@ public class MainScene(GameAppContext appContext) : BaseScene(appContext)
         var startButton = new FilledButton(AppContext.Theme, AppContext.Localizer["Start Game"].Value);
         startButton.Click += StartButtonOnClick;
         buttonStack.Widgets.Add(startButton);
+        // TEMP: settings button disabled for UI diagnosis.
         var exitButton = new OutlinedButton(AppContext.Theme, AppContext.Localizer["Exit Game"].Value);
         exitButton.Click += ExitButtonOnClick;
         buttonStack.Widgets.Add(exitButton);
@@ -112,5 +113,11 @@ public class MainScene(GameAppContext appContext) : BaseScene(appContext)
     {
         AppContext.SceneStack.AddTask(
             new SceneStackTask { Type = StackType.Push, Scene = new CreateWorldScene(AppContext) });
+    }
+
+    private void SettingsButtonOnClick(object sender, MyraEventArgs e)
+    {
+        AppContext.SceneStack.AddTask(
+            new SceneStackTask { Type = StackType.Push, Scene = new SettingsScene(AppContext) });
     }
 }

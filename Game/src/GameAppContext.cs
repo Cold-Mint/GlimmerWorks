@@ -6,6 +6,7 @@ using GlimmerWorks.Engine.Vfs;
 using GlimmerWorks.Game.Graphics;
 using GlimmerWorks.Game.Graphics.Pipeline;
 using GlimmerWorks.Game.Graphics.Uniform;
+using GlimmerWorks.Game.Configuration;
 using GlimmerWorks.Game.Graphics.Vertex;
 using GlimmerWorks.Game.Mods;
 using GlimmerWorks.Game.Scene;
@@ -34,6 +35,8 @@ public class GameAppContext : AppContext
     public LocalizationManager LocalizationManager { get; } = new();
     public IStringLocalizer Localizer => LocalizationManager;
     public GameTheme Theme { get; } = new();
+
+    private readonly List<IDisposable> _deferredDisposables = [];
 
 
     /// <summary>
@@ -99,11 +102,10 @@ public class GameAppContext : AppContext
 
     public GameAppContext()
     {
-        VirtualFileSystem.AddFileSystemProvider(new LocalFileSystemProvider(System.AppContext.BaseDirectory));
-        // Cover the game configuration.
-        // 覆盖游戏配置。
-        var gameConfig =
-            VirtualFileSystem.ReadToml<GameConfig>(new VirtualPath(AssetsDirectory, "config.toml"));
+        // User settings override the default config file.
+        // 用户设置优先于默认配置文件。
+        var configPath = UserConfigStore.GetConfigPath(this);
+        var gameConfig = configPath == null ? null : VirtualFileSystem.ReadToml<GameConfig>(configPath);
         if (gameConfig != null)
         {
             GameConfig = gameConfig;
@@ -123,6 +125,53 @@ public class GameAppContext : AppContext
         ChangeLanguage(string.IsNullOrWhiteSpace(GameConfig.Language)
             ? CultureInfo.CurrentUICulture.Name
             : GameConfig.Language);
+    }
+
+    /// <summary>
+    /// <para>Apply settings that can take effect without restarting.</para>
+    /// <para>应用无需重启即可生效的设置。</para>
+    /// </summary>
+    public void ApplyPreferenceChanges()
+    {
+        LogCat.LogLevelMask = GameConfig.LogLevelMask;
+    }
+
+    /// <summary>
+    /// <para>Write the current configuration to runtime/config.toml.</para>
+    /// <para>把当前配置写入 runtime/config.toml。</para>
+    /// </summary>
+    public bool SavePreferences()
+    {
+        var saved = UserConfigStore.Save(this, GameConfig);
+        if (saved)
+        {
+            ApplyPreferenceChanges();
+        }
+
+        return saved;
+    }
+
+    /// <summary>
+    /// <para>Dispose resources after the tick thread has stopped.</para>
+    /// <para>延迟释放资源，确保 Tick 线程停止后再执行。</para>
+    /// </summary>
+    public void DeferDispose(IDisposable disposable)
+    {
+        _deferredDisposables.Add(disposable);
+    }
+
+    /// <summary>
+    /// <para>Dispose all deferred resources.</para>
+    /// <para>释放所有延迟资源。</para>
+    /// </summary>
+    public void DisposeDeferred()
+    {
+        for (var i = _deferredDisposables.Count - 1; i >= 0; i--)
+        {
+            _deferredDisposables[i].Dispose();
+        }
+
+        _deferredDisposables.Clear();
     }
 
     /// <summary>

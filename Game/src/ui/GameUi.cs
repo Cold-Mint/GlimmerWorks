@@ -43,10 +43,12 @@ internal sealed class MyraGameUi : IDisposable
 
     public void SetRoot(Widget? widget)
     {
-        if (!ReferenceEquals(Desktop.Root, widget))
+        if (ReferenceEquals(Desktop.Root, widget))
         {
-            Desktop.Root = widget;
+            return;
         }
+
+        Desktop.Root = widget;
     }
 
     /// <summary>

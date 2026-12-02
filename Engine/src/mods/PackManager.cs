@@ -171,7 +171,6 @@ public abstract class PackManager<TAppContext, TPack> where TAppContext : AppCon
     /// <param name="onMessage"></param>
     /// <param name="appContext"></param>
     /// <param name="path"></param>
-    /// <param name="readOnly"></param>
     /// <returns></returns>
     private PackManifest? ReadAndCheckManifest(TAppContext appContext, VirtualPath path,
         Action<PackMessage> onMessage)

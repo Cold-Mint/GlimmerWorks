@@ -9,4 +9,5 @@ public readonly record struct SceneFrameContext(
     IntPtr SwapchainTexture,
     uint Width,
     uint Height,
-    SDL.GPUTextureFormat SwapchainFormat);
+    SDL.GPUTextureFormat SwapchainFormat,
+    float InterpolationAlpha);

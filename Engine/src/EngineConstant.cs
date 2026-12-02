@@ -25,6 +25,12 @@ public static class EngineConstant
     public const uint TicksPerSecond = 25;
 
     /// <summary>
+    /// <para>Pixel size of one tile in world space.</para>
+    /// <para>一个瓦片在世界空间中的像素尺寸。</para>
+    /// </summary>
+    public const int TilePixelSize = 16;
+
+    /// <summary>
     /// <para>Tiles along one edge of a chunk.</para>
     /// <para>一个区块的边长（瓦片数）。</para>
     /// </summary>

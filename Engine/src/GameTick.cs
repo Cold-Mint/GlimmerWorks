@@ -7,6 +7,7 @@ public class GameTick
     private readonly Thread _tickThread;
     private volatile bool _running;
     private readonly double _targetFrameMs;
+    private long _lastTickStartTimestamp;
     public Action<long, long>? OnTick { get; set; }
 
     public GameTick()
@@ -31,6 +32,34 @@ public class GameTick
         _tickThread.Join();
     }
 
+    /// <summary>
+    /// <para>
+    /// Fraction of the current tick interval that has elapsed since the last tick started.
+    /// The render thread uses it to interpolate between previous and current simulation state.
+    /// </para>
+    /// <para>
+    /// 距离上一次 Tick 开始已经过去的时间占 Tick 间隔的比例。
+    /// 渲染线程用它在上一次和当前模拟状态之间插值。
+    /// </para>
+    /// </summary>
+    public float GetInterpolationAlpha()
+    {
+        var lastTickStart = Interlocked.Read(ref _lastTickStartTimestamp);
+        if (lastTickStart == 0)
+        {
+            return 0.0F;
+        }
+
+        var intervalSeconds = _targetFrameMs / 1000.0;
+        if (intervalSeconds <= 0.0)
+        {
+            return 0.0F;
+        }
+
+        var elapsedSeconds = Stopwatch.GetElapsedTime(lastTickStart, Stopwatch.GetTimestamp()).TotalSeconds;
+        return System.Math.Clamp((float)(elapsedSeconds / intervalSeconds), 0.0F, 1.0F);
+    }
+
     private void TickLoop()
     {
         var stopwatch = Stopwatch.StartNew();
@@ -44,6 +73,7 @@ public class GameTick
             //上一帧开始到这一帧开始的实际间隔。
             var deltaMs = nowMs - lastMs;
             lastMs = nowMs;
+            Interlocked.Exchange(ref _lastTickStartTimestamp, Stopwatch.GetTimestamp());
             OnTick?.Invoke(deltaMs, globalTick);
             //"computeMs" represents the duration of time that "OnTick" spent on the calculation.
             //computeMs是OnTick花费计算了多长时间。

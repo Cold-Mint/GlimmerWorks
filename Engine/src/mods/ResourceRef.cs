@@ -29,6 +29,22 @@ public class ResourceRef
                            !string.IsNullOrEmpty(ResourceType);
 
     /// <summary>
+    /// <para>Clone this reference.</para>
+    /// <para>复制当前资源引用。</para>
+    /// </summary>
+    /// <returns></returns>
+    public ResourceRef Clone()
+    {
+        return new ResourceRef
+        {
+            RequesterPackId = RequesterPackId,
+            TargetPackId = TargetPackId,
+            ResourceId = ResourceId,
+            ResourceType = ResourceType
+        };
+    }
+
+    /// <summary>
     /// <para>FromString</para>
     /// <para>从字符串表示的形式中构建资源引用</para>
     /// </summary>

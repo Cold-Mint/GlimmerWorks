@@ -111,7 +111,21 @@ public class BiomeResource : Resource
     [UsedImplicitly]
     [TomlPropertyName("strictness_surface_proximity")]
     public float StrictnessSurfaceProximity { get; set; } = 1.0F;
-    
 
+    /// <summary>
+    /// <para>Biome decorators applied to the Solid cells of this biome.</para>
+    /// <para>应用到此生物群系 Solid 格子的装饰器列表。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("decorators")]
+    public List<ResourceRef> Decorators { get; set; } = [];
 
+    public override void BeforeRegister(string selfPackId)
+    {
+        base.BeforeRegister(selfPackId);
+        foreach (var decorator in Decorators)
+        {
+            decorator.RequesterPackId = selfPackId;
+        }
+    }
 }

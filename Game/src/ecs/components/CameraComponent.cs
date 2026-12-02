@@ -7,7 +7,7 @@ public struct CameraComponent : IComponent
 {
     /// <summary>
     /// <para>Size</para>
-    /// <para>相机尺寸</para>
+    /// <para>相机的逻辑视口尺寸；为 0 时使用窗口大小。</para>
     /// </summary>
     public Size Size { get; set; }
 

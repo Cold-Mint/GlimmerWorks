@@ -106,7 +106,6 @@ public class GlimmerGame
     /// </summary>
     private void RunMainLoop()
     {
-        var frameIntervalMs = GetFrameIntervalMs();
         var frameStopwatch = Stopwatch.StartNew();
         var nextFrameMs = 0.0;
         while (_appContext.SceneStack.Count > 0)
@@ -120,7 +119,9 @@ public class GlimmerGame
 
             PollEvents(topScene);
             DrawFrame(topScene);
-            LimitFrameRate(frameIntervalMs, frameStopwatch, ref nextFrameMs);
+            // Re-read the frame rate each iteration so settings changes apply immediately.
+            // 每帧重新读取帧率，使设置修改立即生效。
+            LimitFrameRate(GetFrameIntervalMs(), frameStopwatch, ref nextFrameMs);
         }
     }
 
@@ -187,6 +188,7 @@ public class GlimmerGame
     private void Shutdown()
     {
         _appContext.TickTask.Stop();
+        _appContext.DisposeDeferred();
         _appContext.Ui?.Dispose();
         SDL.StopTextInput(Window);
         SDL.ReleaseWindowFromGPUDevice(GpuDevice, Window);
@@ -241,7 +243,8 @@ public class GlimmerGame
         if (swapchainTexture != IntPtr.Zero)
         {
             var sceneFrameContext = new SceneFrameContext(GpuDevice, Window, cmdBuffer, swapchainTexture,
-                swapchainWidth, swapchainHeight, _swapchainFormat);
+                swapchainWidth, swapchainHeight, _swapchainFormat,
+                _appContext.TickTask.GetInterpolationAlpha());
             scene.Draw(sceneFrameContext);
         }
 

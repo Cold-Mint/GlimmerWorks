@@ -159,3 +159,147 @@ msgstr "已加载 {0} 个资源包"
 #: src/game/SplashScene.cs:69
 msgid "In {0}: {1}"
 msgstr "在 {0} 中：{1}"
+
+#: src/game/MainScene.cs
+msgid "Settings"
+msgstr "设置"
+
+#: src/game/SettingsScene.cs
+msgid "Save"
+msgstr "保存"
+
+#: src/game/SettingsScene.cs
+msgid "Settings saved"
+msgstr "设置已保存"
+
+#: src/game/SettingsScene.cs
+msgid "Failed to save settings"
+msgstr "保存设置失败"
+
+#: src/game/SettingsScene.cs
+msgid "Restart required"
+msgstr "重启后生效"
+
+#: src/game/SettingsScene.cs
+msgid "No settings available"
+msgstr "没有可用的设置项"
+
+#: src/game/SettingsScene.cs
+msgid "General"
+msgstr "通用"
+
+#: src/game/SettingsScene.cs
+msgid "Window"
+msgstr "窗口"
+
+#: src/game/SettingsScene.cs
+msgid "Debug"
+msgstr "调试"
+
+#: src/game/SettingsScene.cs
+msgid "Paths"
+msgstr "路径"
+
+#: src/game/SettingsScene.cs
+msgid "Language"
+msgstr "语言"
+
+#: src/game/SettingsScene.cs
+msgid "Width"
+msgstr "窗口宽度"
+
+#: src/game/SettingsScene.cs
+msgid "Height"
+msgstr "窗口高度"
+
+#: src/game/SettingsScene.cs
+msgid "Frame Rate"
+msgstr "帧率"
+
+#: src/game/SettingsScene.cs
+msgid "VSync"
+msgstr "垂直同步"
+
+#: src/game/SettingsScene.cs
+msgid "Log Level Mask"
+msgstr "日志级别"
+
+#: src/game/SettingsScene.cs
+msgid "Data Pack Path"
+msgstr "数据包路径"
+
+#: src/game/SettingsScene.cs
+msgid "Built In Data Pack Path"
+msgstr "内置数据包路径"
+
+#: src/game/SettingsScene.cs
+msgid "Built In Assets Pack Path"
+msgstr "内置资源包路径"
+
+#: src/game/SettingsScene.cs
+msgid "Cache Path"
+msgstr "缓存路径"
+
+#: src/game/SettingsScene.cs
+msgid "Assets Pack Path"
+msgstr "资源包路径"
+
+#: src/game/SettingsScene.cs
+msgid "Settings.Option.LogLevels.Debug"
+msgstr "调试"
+
+#: src/game/SettingsScene.cs
+msgid "Settings.Option.LogLevels.Info"
+msgstr "信息"
+
+#: src/game/SettingsScene.cs
+msgid "Settings.Option.LogLevels.Warn"
+msgstr "警告"
+
+#: src/game/SettingsScene.cs
+msgid "Settings.Option.LogLevels.Error"
+msgstr "错误"
+
+#: src/game/GameConfig.cs
+msgid "Show Frame Rate"
+msgstr "显示帧率"
+
+#: src/game/GameConfig.cs
+msgid "Show Player Position"
+msgstr "显示玩家坐标"
+
+#: src/game/DebugPanelSystem.cs
+msgid "FPS: {0}"
+msgstr "帧率: {0}"
+
+#: src/game/DebugPanelSystem.cs
+msgid "Position: {0}, {1}"
+msgstr "坐标: {0}, {1}"
+
+#: src/game/DebugPanelSystem.cs
+msgid "Position: --"
+msgstr "坐标: --"
+
+#: src/game/GameConfig.cs
+msgid "Show Chunk Loading Map"
+msgstr "显示区块加载图"
+
+#: src/game/GameConfig.cs
+msgid "Show Chunk Bounds"
+msgstr "显示区块范围"
+
+#: src/game/GameConfig.cs
+msgid "Show Terrain Bounds"
+msgstr "显示地形范围"
+
+#: src/game/GameConfig.cs
+msgid "Debug Mode"
+msgstr "调试模式"
+
+#: src/game/ChunkLoadingMapDebugOption.cs
+msgid "Loaded chunks: {0}"
+msgstr "已加载区块: {0}"
+
+#: src/game/GameConfig.cs
+msgid "Camera Zoom"
+msgstr "相机缩放"

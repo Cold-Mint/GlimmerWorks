@@ -1,0 +1,22 @@
+namespace GlimmerWorks.Game.Ecs.Debugging;
+
+/// <summary>
+/// <para>PlayerPositionDebugOption</para>
+/// <para>显示玩家世界坐标。</para>
+/// </summary>
+public sealed class PlayerPositionDebugOption : IDebugOption
+{
+    public bool IsEnabled(DebugConfig config)
+    {
+        return config.ShowPlayerPosition;
+    }
+
+    public void Update(DebugDrawContext context)
+    {
+        context.Lines.Add(context.PlayerPosition is { } position
+            ? context.AppContext.Localizer["Position: {0}, {1}",
+                position.X.ToString("F1"),
+                position.Y.ToString("F1")].Value
+            : context.AppContext.Localizer["Position: --"].Value);
+    }
+}

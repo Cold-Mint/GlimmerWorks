@@ -137,6 +137,7 @@ public class GlimmerGame
     /// </summary>
     private void PollEvents(BaseScene scene)
     {
+        var backHandled = false;
         while (SDL.PollEvent(out var sdlEvent))
         {
             var sdlEventType = (SDL.EventType)sdlEvent.Type;
@@ -144,6 +145,20 @@ public class GlimmerGame
             {
                 _appContext.SceneStack.AddTask(new SceneStackTask { Type = StackType.Clear });
                 break;
+            }
+
+            // Esc is a global navigation key. Handle it before the UI so a focused
+            // text box cannot swallow it, but leave it to the UI while a modal is open.
+            // 退出键是全局导航键。先于 UI 处理，避免输入框吞掉它；有模态窗口时仍交给 UI。
+            if (!backHandled && sdlEventType == SDL.EventType.KeyDown &&
+                sdlEvent.Key.Scancode == SDL.Scancode.Escape && !sdlEvent.Key.Repeat &&
+                !(_appContext.Ui?.Desktop.HasModalWidget ?? false))
+            {
+                backHandled = scene.OnBackRequested();
+                if (backHandled)
+                {
+                    continue;
+                }
             }
 
             var uiHandled = _appContext.Ui?.ProcessEvent(sdlEvent) ?? false;

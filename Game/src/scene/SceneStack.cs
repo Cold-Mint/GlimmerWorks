@@ -39,6 +39,33 @@ public class SceneStack
     public int Count => _stack.Count;
 
     /// <summary>
+    /// <para>CanPop</para>
+    /// <para>Whether there is a previous scene to return to.</para>
+    /// <para>是否存在可返回的上一级场景。</para>
+    /// </summary>
+    public bool CanPop => _stack.Count > 1;
+
+    /// <summary>
+    /// <para>RequestPop</para>
+    /// <para>Request to pop the top scene. Returns false at the root scene.</para>
+    /// <para>请求弹出栈顶场景。位于根场景时返回 false。</para>
+    /// </summary>
+    /// <returns>
+    /// <para>True when a pop task was queued.</para>
+    /// <para>已加入弹出任务时返回 true。</para>
+    /// </returns>
+    public bool RequestPop()
+    {
+        if (!CanPop)
+        {
+            return false;
+        }
+
+        AddTask(new SceneStackTask { Type = StackType.Pop });
+        return true;
+    }
+
+    /// <summary>
     /// <para>IsTopScene</para>
     /// <para>某个场景是否在栈顶</para>
     /// </summary>

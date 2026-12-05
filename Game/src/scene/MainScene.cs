@@ -28,7 +28,9 @@ public class MainScene(GameAppContext appContext) : BaseScene(appContext)
         var startButton = new FilledButton(AppContext.Theme, AppContext.Localizer["Start Game"].Value);
         startButton.Click += StartButtonOnClick;
         buttonStack.Widgets.Add(startButton);
-        // TEMP: settings button disabled for UI diagnosis.
+        var settingsButton = new OutlinedButton(AppContext.Theme, AppContext.Localizer["Settings"].Value);
+        settingsButton.Click += SettingsButtonOnClick;
+        buttonStack.Widgets.Add(settingsButton);
         var exitButton = new OutlinedButton(AppContext.Theme, AppContext.Localizer["Exit Game"].Value);
         exitButton.Click += ExitButtonOnClick;
         buttonStack.Widgets.Add(exitButton);

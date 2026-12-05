@@ -13,7 +13,7 @@
         <RepositoryRoot>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/..'))</RepositoryRoot>
     </PropertyGroup>
 
-    <Target Name="PrepareAssets" BeforeTargets="PrepareForBuild">
+    <Target Name="PrepareAssets" BeforeTargets="PrepareForBuild;AssignTargetPaths">
         <Exec Command="git submodule update --init --remote &quot;Engine/$(AssetsDirectory)/built_in_mods/data_packs/glimmerworks&quot; &quot;Engine/$(AssetsDirectory)/built_in_mods/assets_pack/glimmerworks_res&quot;"
               WorkingDirectory="$(RepositoryRoot)"/>
         <ItemGroup>

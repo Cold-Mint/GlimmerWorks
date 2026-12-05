@@ -44,6 +44,19 @@ public abstract class BaseScene(GameAppContext appContext)
     }
 
     /// <summary>
+    /// <para>Handle a global back request, such as pressing Esc. The default returns to the previous scene.</para>
+    /// <para>处理全局返回请求（例如按下 Esc）。默认返回上一个场景。</para>
+    /// </summary>
+    /// <returns>
+    /// <para>True when the request was handled.</para>
+    /// <para>请求已被处理时返回 true。</para>
+    /// </returns>
+    public virtual bool OnBackRequested()
+    {
+        return AppContext.SceneStack.RequestPop();
+    }
+
+    /// <summary>
     /// <para>Receive the results from the topmost scene. (If the top of the stack changes, the upper layer can optionally return the results.)</para>
     /// <para>接收来自栈顶场景的结果。（当栈顶发生变化时，可选的由上层返回结果）</para>
     /// </summary>

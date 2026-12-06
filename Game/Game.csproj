@@ -44,7 +44,6 @@
     <ItemGroup>
         <None Update="assets/config.toml" CopyToOutputDirectory="PreserveNewest"/>
         <None Update="assets/langs/*.po" CopyToOutputDirectory="PreserveNewest"/>
-        <None Update="assets/fonts/*.ttf" CopyToOutputDirectory="PreserveNewest"/>
     </ItemGroup>
 
 </Project>

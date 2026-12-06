@@ -210,6 +210,25 @@ public class GameAppContext : AppContext
         }
     }
 
+    /// <summary>
+    /// <para>Load the user asset packs. This must run before fonts and graphics are initialized.</para>
+    /// <para>加载用户资源包。必须在字体和图形初始化之前执行。</para>
+    /// </summary>
+    public bool LoadUserAssetPacks()
+    {
+        var assetsPackCount = AssetsPackManager.ScanAndLoad(this,
+            new VirtualPath(GameConfig.AssetsPackPath.SplitPath()), LogBuiltInPackMessage,
+            append: true).GetAwaiter().GetResult();
+        if (assetsPackCount < 0)
+        {
+            LogCat.Error("Asset pack scan failed.");
+            return false;
+        }
+
+        LogCat.Info($"Loaded {assetsPackCount} asset packs.");
+        return true;
+    }
+
     private void LogBuiltInPackMessage(PackMessage packMessage)
     {
         var message = Localizer[packMessage.Name, packMessage.Args].Value;
@@ -242,22 +261,9 @@ public class GameAppContext : AppContext
         LocalizationManager.Clear();
         LocalizationManager.CurrentLanguage = language;
 
-        var loadFont = false;
-        var loadLangs = false;
-        foreach (var candidate in LocalizationManager.GetCandidates(language))
-        {
-            loadLangs = loadLangs || TryLoadLanguage(candidate);
-            loadFont = loadFont || TryLoadFont(candidate);
-            if (loadFont && loadLangs)
-            {
-                break;
-            }
-        }
-
-        if (!loadFont)
-        {
-            LoadDefaultFont();
-        }
+        // Stop at the first candidate whose language file loads successfully.
+        // 加载第一个成功的语言文件后停止。
+        _ = LocalizationManager.GetCandidates(language).Any(TryLoadLanguage);
     }
 
     /// <summary>
@@ -272,43 +278,49 @@ public class GameAppContext : AppContext
     }
 
     /// <summary>
-    /// <para>Try to load the .ttf font for a language candidate.</para>
-    /// <para>尝试加载语言候选对应的 .ttf 字体。</para>
+    /// <para>Load theme fonts from the asset packs. This must run after the asset packs are loaded.</para>
+    /// <para>从资源包加载界面字体。必须在资源包加载完成后执行。</para>
     /// </summary>
-    private bool TryLoadFont(string candidate)
+    public bool LoadThemeFonts()
     {
-        var fontPath = new VirtualPath(AssetsDirectory, "fonts", $"{candidate}.ttf");
-        if (!VirtualFileSystem.FileExists(fontPath))
+        // Stop at the first candidate font that loads successfully.
+        // 加载第一个成功的候选字体后停止。
+        var loaded = LocalizationManager.GetCandidates(LocalizationManager.CurrentLanguage)
+            .Any(TryLoadFont);
+
+        if (!loaded)
         {
-            return false;
+            loaded = TryLoadFont("default");
         }
 
-        var stream = VirtualFileSystem.OpenRead(fontPath);
-        if (stream == null)
+        if (!loaded)
         {
-            return false;
+            LogCat.Error("No UI font was found in the loaded asset packs.");
         }
 
-        Theme.AddFont(stream);
-        return true;
+        return loaded;
     }
 
     /// <summary>
-    /// <para>Load the fallback font when no language font was found.</para>
-    /// <para>没有找到语言字体时加载兜底字体。</para>
+    /// <para>Try to load a font asset with the given resource id from the asset packs.</para>
+    /// <para>尝试从资源包加载指定资源 ID 的字体。</para>
     /// </summary>
-    private void LoadDefaultFont()
+    private bool TryLoadFont(string candidate)
     {
-        var defaultFontPath = new VirtualPath(AssetsDirectory, "fonts", "default.ttf");
-        if (!VirtualFileSystem.FileExists(defaultFontPath))
+        // Core fonts live under fonts/@core and may be overridden by user asset packs.
+        // 核心字体位于 fonts/@core，用户资源包可以覆盖它们。
+        return TryApplyFont(AssetsPackManager.FindAsset<FontAsset>(this,
+            ResourceRef.Create("font", ResourceRef.CoreDataPackId, candidate)));
+    }
+
+    private bool TryApplyFont(AssetResult<FontAsset> result)
+    {
+        if (!result.Exist || result.Result is not { Data.Length: > 0 } font)
         {
-            return;
+            return false;
         }
 
-        var stream = VirtualFileSystem.OpenRead(defaultFontPath);
-        if (stream != null)
-        {
-            Theme.AddFont(stream);
-        }
+        Theme.AddFont(new MemoryStream(font.Data));
+        return true;
     }
 }

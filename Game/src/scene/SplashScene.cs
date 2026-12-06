@@ -113,25 +113,6 @@ public class SplashScene(GameAppContext appContext) : BaseScene(appContext)
             return;
         }
 
-        var assetsPackCount =
-            await AppContext.AssetsPackManager.ScanAndLoad(AppContext,
-                new VirtualPath(AppContext.GameConfig.AssetsPackPath.SplitPath()), OnPackMessage,
-                append: true);
-        if (assetsPackCount < 0)
-        {
-            LogCat.Error("Asset pack scan failed.");
-            return;
-        }
-
-        OnPackMessage(
-            new PackMessage(
-                AppContext.Localizer["Loaded {0} asset packs", AppContext.AssetsPackManager.PackCount].Value));
-        if (AppContext.AssetsPackManager.PackCount == 0)
-        {
-            LogCat.Error("No asset packs found.");
-            return;
-        }
-
         var remainingDisplayMs = MinimumDisplayMs - (int)_displayStopwatch.ElapsedMilliseconds;
         if (remainingDisplayMs > 0)
         {

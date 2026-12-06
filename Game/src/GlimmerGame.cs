@@ -35,6 +35,12 @@ public class GlimmerGame
         // before the user packs, so load them once before initializing graphics.
         // 内置包是基础层：必须在 UI 和用户包之前可用，因此在初始化图形前只加载一次。
         _appContext.LoadBuiltInPacks();
+        _appContext.LoadUserAssetPacks();
+        if (!_appContext.LoadThemeFonts())
+        {
+            LogCat.Error("Cannot initialize the UI without a font.");
+            return;
+        }
 
         if (!InitializeGraphics())
         {

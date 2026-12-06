@@ -67,6 +67,7 @@ public class GameTheme
     {
         return kind switch
         {
+            ThemeFontKind.Tiny => _fontSystem.GetFont(28),
             ThemeFontKind.Small => _fontSystem.GetFont(48),
             ThemeFontKind.Normal => _fontSystem.GetFont(64),
             ThemeFontKind.Large => _fontSystem.GetFont(96),

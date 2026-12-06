@@ -375,3 +375,15 @@ msgstr "可以制作"
 #: src/game/CraftingStationSystem.cs
 msgid "crafting.missing_items"
 msgstr "缺少材料"
+
+#: src/game/BackpackSystem.cs
+msgid "backpack"
+msgstr "背包"
+
+#: src/game/BackpackSystem.cs
+msgid "backpack_hint"
+msgstr "拖拽物品以交换槽位，按 E 关闭。"
+
+#: src/game/BackpackSystem.cs
+msgid "crafting.hand"
+msgstr "手工合成"

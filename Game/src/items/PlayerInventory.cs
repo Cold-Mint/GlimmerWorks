@@ -277,6 +277,59 @@ public sealed class PlayerInventory
         }
     }
 
+    /// <summary>
+    /// <para>Get the stack in one slot.</para>
+    /// <para>获取一个槽位中的物品堆叠。</para>
+    /// </summary>
+    public ItemStack? GetSlot(InventorySlotRef slot)
+    {
+        lock (_sync)
+        {
+            var slots = GetSlotArray(slot.Area);
+            return slots != null && slot.Index >= 0 && slot.Index < slots.Length
+                ? slots[slot.Index]
+                : null;
+        }
+    }
+
+    /// <summary>
+    /// <para>Swap the contents of two slots, even across the hotbar and backpack.</para>
+    /// <para>交换两个槽位的内容，支持快捷栏与背包之间交换。</para>
+    /// </summary>
+    public void SwapSlots(InventorySlotRef first, InventorySlotRef second)
+    {
+        if (first == second)
+        {
+            return;
+        }
+
+        lock (_sync)
+        {
+            var firstSlots = GetSlotArray(first.Area);
+            var secondSlots = GetSlotArray(second.Area);
+            if (firstSlots == null || secondSlots == null ||
+                first.Index < 0 || first.Index >= firstSlots.Length ||
+                second.Index < 0 || second.Index >= secondSlots.Length)
+            {
+                return;
+            }
+
+            (firstSlots[first.Index], secondSlots[second.Index]) =
+                (secondSlots[second.Index], firstSlots[first.Index]);
+            IncrementRevision();
+        }
+    }
+
+    private ItemStack?[]? GetSlotArray(InventoryArea area)
+    {
+        return area switch
+        {
+            InventoryArea.Hotbar => _hotbar,
+            InventoryArea.Backpack => _backpack,
+            _ => null
+        };
+    }
+
     private void IncrementRevision()
     {
         Volatile.Write(ref _revision, _revision + 1);

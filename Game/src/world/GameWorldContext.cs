@@ -2,7 +2,7 @@ using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Engine.World;
 using GlimmerWorks.Engine.World.Ecs;
 using GlimmerWorks.Game.Items;
-using AppContext = GlimmerWorks.Engine.AppContext;
+using GlimmerWorks.Game.Ui;
 
 namespace GlimmerWorks.Game.World;
 
@@ -12,13 +12,31 @@ namespace GlimmerWorks.Game.World;
 /// </summary>
 public sealed class GameWorldContext : WorldContext
 {
-    public GameWorldContext(WorldSettings worldSettings, AppContext appContext,
+    public GameWorldContext(WorldSettings worldSettings, GameAppContext appContext,
         DimensionResource dimensionResource)
         : base(worldSettings, appContext, dimensionResource)
     {
     }
 
     public RenderSnapshotState RenderSnapshot { get; } = new();
+
+    private InventoryDragController? _dragController;
+
+    /// <summary>
+    /// <para>The shared drag-and-drop controller for hotbar and backpack slots.</para>
+    /// <para>快捷栏与背包槽位共用的拖拽控制器。</para>
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Created lazily because systems attach during the base constructor, before
+    /// derived constructor bodies run.
+    /// </para>
+    /// <para>
+    /// 延迟创建，因为系统在基类构造函数中就会 Attach，此时派生类构造函数体尚未执行。
+    /// </para>
+    /// </remarks>
+    public InventoryDragController DragController =>
+        _dragController ??= new InventoryDragController(this, (GameAppContext)AppContext);
 
     /// <summary>
     /// <para>The player's item inventory for this world.</para>

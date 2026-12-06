@@ -128,6 +128,8 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
             uiRoot.Widgets.Add(crafting.Overlay);
         }
 
+        uiRoot.Widgets.Add(_worldContext.DragController.Layer);
+
         SetWidget(uiRoot);
 
         var spawnTile = new TileVector(
@@ -276,6 +278,7 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
             AppContext.Ui.LetSceneHandleWheel = false;
         }
 
+        _worldContext.DragController.Dispose();
         AppContext.DeferDispose(_worldContext);
         base.OnDestroy();
     }

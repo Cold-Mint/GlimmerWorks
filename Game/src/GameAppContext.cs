@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using FontStashSharp;
 using GlimmerWorks.Engine.Extensions;
 using GlimmerWorks.Engine.Log;
 using GlimmerWorks.Engine.Mods;
@@ -14,6 +15,10 @@ using GlimmerWorks.Game.Ui;
 using GlimmerWorks.Game.Ui.Theme;
 using AppContext = GlimmerWorks.Engine.AppContext;
 using Microsoft.Extensions.Localization;
+using Myra;
+using Myra.Graphics2D;
+using Myra.Graphics2D.Brushes;
+using Myra.Graphics2D.UI;
 using SDL3;
 
 namespace GlimmerWorks.Game;
@@ -95,9 +100,33 @@ public class GameAppContext : AppContext
             FragmentShader = fragmentShader,
             VertexLayout = VertexLayout.PositionTextureColor
         };
+        ConfigureTooltips();
         Ui = new MyraGameUi(device, window, swapchainFormat, pipeline);
         LogCat.Info("Myra UI initialized.");
         return true;
+    }
+
+    private void ConfigureTooltips()
+    {
+        MyraEnvironment.TooltipDelayInMs = 250;
+        MyraEnvironment.TooltipCreator = source =>
+        {
+            var label = new Myra.Graphics2D.UI.Label
+            {
+                Text = source.Tooltip ?? string.Empty,
+                Font = Theme.GetFont(ThemeFontKind.Small),
+                TextColor = new FSColor(255, 255, 255),
+                MinHeight = 0,
+                TextAlign = FontStashSharp.RichText.TextHorizontalAlignment.Left
+            };
+            return new Panel
+            {
+                Tag = source,
+                Background = new SolidBrush(new FSColor(20, 20, 24, 240)),
+                Padding = new Thickness(8, 4),
+                Widgets = { label }
+            };
+        };
     }
 
     public GameAppContext()

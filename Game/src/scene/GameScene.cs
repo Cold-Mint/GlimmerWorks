@@ -302,12 +302,14 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
 
         for (var tileY = maxTileY; tileY >= minTileY; tileY--)
         {
-            if (!_worldContext.CanStandOnTile(new TileVector(SpawnTileX, tileY)))
+            var tile = new TileVector(SpawnTileX, tileY);
+            var collisionBox = _worldContext.GetTileCollisionBox(tile);
+            if (collisionBox is not { } box || (box.Mask & TileCollisionMask.Top) == 0)
             {
                 continue;
             }
 
-            var surfaceTop = (tileY + 1) * (float)EngineConstant.TilePixelSize;
+            var surfaceTop = box.Top;
             return new Vector2(SpawnTileX * (float)EngineConstant.TilePixelSize,
                 surfaceTop + PlayerBodyHeight * 0.5F + 0.01F);
         }

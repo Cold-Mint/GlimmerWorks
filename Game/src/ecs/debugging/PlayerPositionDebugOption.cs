@@ -1,9 +1,12 @@
+using JetBrains.Annotations;
+
 namespace GlimmerWorks.Game.Ecs.Debugging;
 
 /// <summary>
 /// <para>PlayerPositionDebugOption</para>
 /// <para>显示玩家世界坐标。</para>
 /// </summary>
+[UsedImplicitly]
 public sealed class PlayerPositionDebugOption : IDebugOption
 {
     public bool IsEnabled(DebugConfig config)

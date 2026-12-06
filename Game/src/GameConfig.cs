@@ -91,6 +91,11 @@ public sealed class DebugConfig
     [TomlPropertyName("show_terrain_bounds")]
     [Preference(PreferenceEditor.Switch, Group = "Debug", Order = 214)]
     public bool ShowTerrainBounds { get; set; }
+
+    [UsedImplicitly]
+    [TomlPropertyName("show_collision_boxes")]
+    [Preference(PreferenceEditor.Switch, Group = "Debug", Order = 215)]
+    public bool ShowCollisionBoxes { get; set; } = true;
 }
 
 [UsedImplicitly]

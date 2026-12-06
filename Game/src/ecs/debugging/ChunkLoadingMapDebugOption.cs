@@ -3,6 +3,7 @@ using GlimmerWorks.Engine;
 using GlimmerWorks.Engine.Math;
 using GlimmerWorks.Engine.Mods;
 using GlimmerWorks.Game.Graphics.Rendering;
+using JetBrains.Annotations;
 using SDL3;
 
 namespace GlimmerWorks.Game.Ecs.Debugging;
@@ -11,6 +12,7 @@ namespace GlimmerWorks.Game.Ecs.Debugging;
 /// <para>ChunkLoadingMapDebugOption</para>
 /// <para>在左下角绘制区块加载图，并标记鼠标停留的区块。</para>
 /// </summary>
+[UsedImplicitly]
 public sealed class ChunkLoadingMapDebugOption : IDebugOption
 {
     private const int MapColumns = 13;

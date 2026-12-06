@@ -1,14 +1,13 @@
 using System.Diagnostics;
 using System.Numerics;
+using System.Reflection;
 using FontStashSharp;
 using FontStashSharp.RichText;
+using GlimmerWorks.Engine.Log;
 using GlimmerWorks.Engine.World;
-using GlimmerWorks.Engine.World.Ecs;
-using GlimmerWorks.Game.Ecs.Components;
 using GlimmerWorks.Game.Ecs.Debugging;
 using GlimmerWorks.Game.Graphics.Rendering;
 using GlimmerWorks.Game.Ui.Theme;
-using GlimmerWorks.Game.Widgets;
 using JetBrains.Annotations;
 using Myra.Graphics2D;
 using Myra.Graphics2D.Brushes;
@@ -26,14 +25,7 @@ namespace GlimmerWorks.Game.Ecs.systems;
 public class DebugPanelSystem : GameSystem
 {
     private readonly List<Label> _lineLabels = [];
-    private readonly List<IDebugOption> _options =
-    [
-        new FrameRateDebugOption(),
-        new PlayerPositionDebugOption(),
-        new ChunkBoundsDebugOption(),
-        new TerrainBoundsDebugOption(),
-        new ChunkLoadingMapDebugOption()
-    ];
+    private readonly List<IDebugOption> _options = DiscoverDebugOptions();
 
     private Panel? _overlay;
     private VerticalStackPanel? _linePanel;
@@ -51,6 +43,58 @@ public class DebugPanelSystem : GameSystem
     /// <para>显示调试面板的控件。</para>
     /// </summary>
     public Widget? Overlay => _overlay;
+
+    /// <summary>
+    /// <para>Discover every <see cref="IDebugOption"/> implementation with a public parameterless constructor.</para>
+    /// <para>反射发现所有拥有公共无参构造函数的 <see cref="IDebugOption"/> 实现。</para>
+    /// </summary>
+    private static List<IDebugOption> DiscoverDebugOptions()
+    {
+        var optionInterface = typeof(IDebugOption);
+        IEnumerable<Type> types;
+        try
+        {
+            types = optionInterface.Assembly.GetTypes();
+        }
+        catch (ReflectionTypeLoadException exception)
+        {
+            LogCat.Error($"Failed to load some debug option types: {exception.Message}");
+            types = exception.Types.OfType<Type>();
+        }
+
+        var optionTypes = types
+            .Where(static type => type is
+            {
+                IsInterface: false,
+                IsAbstract: false,
+                IsGenericTypeDefinition: false
+            })
+            .Where(optionInterface.IsAssignableFrom)
+            .Where(static type => type.GetConstructor(Type.EmptyTypes) is not null)
+            .OrderBy(static type => type.FullName, StringComparer.Ordinal);
+
+        var options = new List<IDebugOption>();
+        foreach (var type in optionTypes)
+        {
+            try
+            {
+                if (Activator.CreateInstance(type) is IDebugOption option)
+                {
+                    options.Add(option);
+                    LogCat.Debug($"Register debug option: {type.FullName ?? type.Name}");
+                }
+            }
+            catch (Exception exception) when (exception is TargetInvocationException or MemberAccessException)
+            {
+                LogCat.Error($"Failed to create debug option {type.FullName ?? type.Name}: {exception.Message}");
+            }
+        }
+
+        LogCat.Info($"Debug options registered: {options.Count}");
+        return options;
+    }
+    
+    
 
     public override void OnAttach(WorldContext worldContext)
     {
@@ -127,26 +171,21 @@ public class DebugPanelSystem : GameSystem
             World = World,
             Renderer = renderer,
             PlayerPosition = playerPosition,
+            PlayerBodySize = snapshot.PlayerBodySize,
             FramesPerSecond = (float)_framesPerSecond
         };
 
         if (options.Enabled)
         {
-            foreach (var option in _options)
+            foreach (var option in _options.Where(option => option.IsEnabled(options)))
             {
-                if (option.IsEnabled(options))
-                {
-                    option.Update(context);
-                }
+                option.Update(context);
             }
         }
 
         UpdateLines(context.Lines);
 
-        if (_linePanel != null)
-        {
-            _linePanel.Visible = context.Lines.Count > 0;
-        }
+        _linePanel?.Visible = context.Lines.Count > 0;
 
         if (_footerLabel != null)
         {

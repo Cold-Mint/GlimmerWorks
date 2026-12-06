@@ -1,9 +1,12 @@
+using JetBrains.Annotations;
+
 namespace GlimmerWorks.Game.Ecs.Debugging;
 
 /// <summary>
 /// <para>FrameRateDebugOption</para>
 /// <para>显示当前渲染帧率。</para>
 /// </summary>
+[UsedImplicitly]
 public sealed class FrameRateDebugOption : IDebugOption
 {
     public bool IsEnabled(DebugConfig config)

@@ -1,4 +1,5 @@
 using System.Numerics;
+using GlimmerWorks.Engine.Math;
 using GlimmerWorks.Engine.World;
 using GlimmerWorks.Game.Graphics.Rendering;
 
@@ -21,6 +22,12 @@ public sealed class DebugDrawContext
     /// <para>玩家世界坐标；没有玩家时为 <c>null</c>。</para>
     /// </summary>
     public Vector2? PlayerPosition { get; init; }
+
+    /// <summary>
+    /// <para>Player collision body size, used by collision-box debugging.</para>
+    /// <para>玩家碰撞体尺寸，用于碰撞箱调试显示。</para>
+    /// </summary>
+    public Size PlayerBodySize { get; init; }
 
     public float FramesPerSecond { get; init; }
 

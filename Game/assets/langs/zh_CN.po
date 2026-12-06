@@ -313,6 +313,10 @@ msgid "Show Terrain Bounds"
 msgstr "显示地形范围"
 
 #: src/game/GameConfig.cs
+msgid "Show Collision Boxes"
+msgstr "显示碰撞箱"
+
+#: src/game/GameConfig.cs
 msgid "Debug Mode"
 msgstr "调试模式"
 

@@ -16,6 +16,7 @@ namespace GlimmerWorks.Game.Ecs.systems;
 public class PlayerMovementSystem : GameSystem
 {
     private const float CollisionEpsilon = 0.001F;
+    private const int CollisionSearchMarginTiles = 2;
 
     public override int Order => -200;
 
@@ -82,24 +83,15 @@ public class PlayerMovementSystem : GameSystem
         }
 
         var nextX = position.X + velocity.X * deltaSeconds;
-        var candidate = new Vector2(nextX, position.Y);
-        if (!OverlapsBlocked(candidate, bodySize, horizontal: true, velocity.X))
+        if (!TryGetHorizontalLimit(position, nextX, bodySize, velocity.X, out var limit))
         {
             position.X = nextX;
             return;
         }
 
-        if (velocity.X > 0.0F)
-        {
-            position.X = MathF.Floor((nextX + halfWidth) / EngineConstant.TilePixelSize) *
-                         EngineConstant.TilePixelSize - halfWidth - CollisionEpsilon;
-        }
-        else
-        {
-            position.X = (MathF.Floor((nextX - halfWidth) / EngineConstant.TilePixelSize) + 1.0F) *
-                         EngineConstant.TilePixelSize + halfWidth + CollisionEpsilon;
-        }
-
+        position.X = velocity.X > 0.0F
+            ? limit - halfWidth - CollisionEpsilon
+            : limit + halfWidth + CollisionEpsilon;
         velocity.X = 0.0F;
     }
 
@@ -107,8 +99,7 @@ public class PlayerMovementSystem : GameSystem
         float deltaSeconds, Size bodySize, ref bool grounded)
     {
         var nextY = position.Y + velocity.Y * deltaSeconds;
-        var candidate = new Vector2(position.X, nextY);
-        if (!OverlapsBlocked(candidate, bodySize, horizontal: false, velocity.Y))
+        if (!TryGetVerticalLimit(position, nextY, bodySize, velocity.Y, out var limit))
         {
             position.Y = nextY;
             if (velocity.Y < 0.0F)
@@ -121,18 +112,168 @@ public class PlayerMovementSystem : GameSystem
 
         if (velocity.Y > 0.0F)
         {
-            position.Y = MathF.Floor((nextY + halfHeight) / EngineConstant.TilePixelSize) *
-                         EngineConstant.TilePixelSize - halfHeight - CollisionEpsilon;
+            position.Y = limit - halfHeight - CollisionEpsilon;
             grounded = false;
         }
         else
         {
-            position.Y = (MathF.Floor((nextY - halfHeight) / EngineConstant.TilePixelSize) + 1.0F) *
-                         EngineConstant.TilePixelSize + halfHeight + CollisionEpsilon;
+            position.Y = limit + halfHeight + CollisionEpsilon;
             grounded = true;
         }
 
         velocity.Y = 0.0F;
+    }
+
+    private bool TryGetHorizontalLimit(Vector2 position, float nextX, Size bodySize, float direction,
+        out float limit)
+    {
+        limit = 0.0F;
+        var halfWidth = bodySize.X * 0.5F;
+        var halfHeight = bodySize.Y * 0.5F;
+        var oldLeft = position.X - halfWidth;
+        var oldRight = position.X + halfWidth;
+        var newLeft = nextX - halfWidth;
+        var newRight = nextX + halfWidth;
+        var bottom = position.Y - halfHeight;
+        var top = position.Y + halfHeight;
+
+        var minTileX = FloorToInt(MathF.Min(oldLeft, newLeft) / EngineConstant.TilePixelSize) -
+                       CollisionSearchMarginTiles;
+        var maxTileX = FloorToInt(MathF.Max(oldRight, newRight) / EngineConstant.TilePixelSize) +
+                       CollisionSearchMarginTiles;
+        var minTileY = FloorToInt(bottom / EngineConstant.TilePixelSize) - CollisionSearchMarginTiles;
+        var maxTileY = FloorToInt(top / EngineConstant.TilePixelSize) + CollisionSearchMarginTiles;
+
+        var found = false;
+        var best = direction > 0.0F ? float.PositiveInfinity : float.NegativeInfinity;
+
+        for (var tileY = minTileY; tileY <= maxTileY; tileY++)
+        {
+            for (var tileX = minTileX; tileX <= maxTileX; tileX++)
+            {
+                var box = World.GetTileCollisionBox(new TileVector(tileX, tileY));
+                if (box is not { } collisionBox || !collisionBox.HasArea ||
+                    collisionBox.Bottom >= top - CollisionEpsilon ||
+                    collisionBox.Top <= bottom + CollisionEpsilon)
+                {
+                    continue;
+                }
+
+                if (direction > 0.0F)
+                {
+                    if ((collisionBox.Mask & TileCollisionMask.Left) == 0 ||
+                        collisionBox.Left < oldRight - CollisionEpsilon ||
+                        collisionBox.Left > newRight + CollisionEpsilon)
+                    {
+                        continue;
+                    }
+
+                    if (collisionBox.Left < best)
+                    {
+                        best = collisionBox.Left;
+                        found = true;
+                    }
+                }
+                else
+                {
+                    if ((collisionBox.Mask & TileCollisionMask.Right) == 0 ||
+                        collisionBox.Right > oldLeft + CollisionEpsilon ||
+                        collisionBox.Right < newLeft - CollisionEpsilon)
+                    {
+                        continue;
+                    }
+
+                    if (collisionBox.Right > best)
+                    {
+                        best = collisionBox.Right;
+                        found = true;
+                    }
+                }
+            }
+        }
+
+        if (found)
+        {
+            limit = best;
+        }
+
+        return found;
+    }
+
+    private bool TryGetVerticalLimit(Vector2 position, float nextY, Size bodySize, float direction,
+        out float limit)
+    {
+        limit = 0.0F;
+        var halfWidth = bodySize.X * 0.5F;
+        var halfHeight = bodySize.Y * 0.5F;
+        var left = position.X - halfWidth;
+        var right = position.X + halfWidth;
+        var oldBottom = position.Y - halfHeight;
+        var oldTop = position.Y + halfHeight;
+        var newBottom = nextY - halfHeight;
+        var newTop = nextY + halfHeight;
+
+        var minTileX = FloorToInt(left / EngineConstant.TilePixelSize) - CollisionSearchMarginTiles;
+        var maxTileX = FloorToInt(right / EngineConstant.TilePixelSize) + CollisionSearchMarginTiles;
+        var minTileY = FloorToInt(MathF.Min(oldBottom, newBottom) / EngineConstant.TilePixelSize) -
+                       CollisionSearchMarginTiles;
+        var maxTileY = FloorToInt(MathF.Max(oldTop, newTop) / EngineConstant.TilePixelSize) +
+                       CollisionSearchMarginTiles;
+
+        var found = false;
+        var best = direction > 0.0F ? float.PositiveInfinity : float.NegativeInfinity;
+
+        for (var tileY = minTileY; tileY <= maxTileY; tileY++)
+        {
+            for (var tileX = minTileX; tileX <= maxTileX; tileX++)
+            {
+                var box = World.GetTileCollisionBox(new TileVector(tileX, tileY));
+                if (box is not { } collisionBox || !collisionBox.HasArea ||
+                    collisionBox.Left >= right - CollisionEpsilon ||
+                    collisionBox.Right <= left + CollisionEpsilon)
+                {
+                    continue;
+                }
+
+                if (direction > 0.0F)
+                {
+                    if ((collisionBox.Mask & TileCollisionMask.Bottom) == 0 ||
+                        collisionBox.Bottom < oldTop - CollisionEpsilon ||
+                        collisionBox.Bottom > newTop + CollisionEpsilon)
+                    {
+                        continue;
+                    }
+
+                    if (collisionBox.Bottom < best)
+                    {
+                        best = collisionBox.Bottom;
+                        found = true;
+                    }
+                }
+                else
+                {
+                    if ((collisionBox.Mask & TileCollisionMask.Top) == 0 ||
+                        collisionBox.Top > oldBottom + CollisionEpsilon ||
+                        collisionBox.Top < newBottom - CollisionEpsilon)
+                    {
+                        continue;
+                    }
+
+                    if (collisionBox.Top > best)
+                    {
+                        best = collisionBox.Top;
+                        found = true;
+                    }
+                }
+            }
+        }
+
+        if (found)
+        {
+            limit = best;
+        }
+
+        return found;
     }
 
     private void ClampToWorld(ref Vector2 position, ref Vector2 velocity, float halfWidth, float halfHeight,
@@ -176,43 +317,6 @@ public class PlayerMovementSystem : GameSystem
                 velocity.Y = 0.0F;
             }
         }
-    }
-
-    private bool OverlapsBlocked(Vector2 center, Size bodySize, bool horizontal, float direction)
-    {
-        var halfWidth = bodySize.X * 0.5F;
-        var halfHeight = bodySize.Y * 0.5F;
-        var left = center.X - halfWidth;
-        var right = center.X + halfWidth;
-        var bottom = center.Y - halfHeight;
-        var top = center.Y + halfHeight;
-
-        var minTileX = FloorToInt(left / EngineConstant.TilePixelSize);
-        var maxTileX = FloorToInt((right - CollisionEpsilon) / EngineConstant.TilePixelSize);
-        var minTileY = FloorToInt(bottom / EngineConstant.TilePixelSize);
-        var maxTileY = FloorToInt((top - CollisionEpsilon) / EngineConstant.TilePixelSize);
-
-        // Moving right hits a tile's left side; moving left hits its right side.
-        // Moving down hits a tile's top side; moving up hits its bottom side.
-        // 向右移动撞到瓦片左侧；向左移动撞到右侧。
-        // 向下移动撞到上方；向上移动撞到下方。
-        var blockingSide = horizontal
-            ? direction > 0.0F ? TileCollisionMask.Left : TileCollisionMask.Right
-            : direction < 0.0F ? TileCollisionMask.Top : TileCollisionMask.Bottom;
-
-        for (var tileY = minTileY; tileY <= maxTileY; tileY++)
-        {
-            for (var tileX = minTileX; tileX <= maxTileX; tileX++)
-            {
-                var mask = World.GetTileCollisionMask(new TileVector(tileX, tileY));
-                if ((mask & blockingSide) != 0)
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
     }
 
     private static int FloorToInt(float value)

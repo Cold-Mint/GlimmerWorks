@@ -93,11 +93,12 @@ public class DroppedItemSystem : GameSystem
             var probeTile = new TileVector(
                 FloorToInt(position.X / EngineConstant.TilePixelSize),
                 FloorToInt((position.Y - HalfDropSize) / EngineConstant.TilePixelSize));
-            var collision = World.GetTileCollisionMask(probeTile);
-            if (velocity.Y <= 0.0F && (collision & TileCollisionMask.Top) != 0)
+            var collisionBox = World.GetTileCollisionBox(probeTile);
+            if (velocity.Y <= 0.0F && collisionBox is { } box &&
+                (box.Mask & TileCollisionMask.Top) != 0 &&
+                position.X >= box.Left && position.X <= box.Right)
             {
-                position.Y = (probeTile.Y + 1) * (float)EngineConstant.TilePixelSize +
-                             HalfDropSize + 0.001F;
+                position.Y = box.Top + HalfDropSize + 0.001F;
                 velocity.Y = 0.0F;
                 velocity.X *= 0.72F;
             }

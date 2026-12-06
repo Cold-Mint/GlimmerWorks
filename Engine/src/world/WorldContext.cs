@@ -213,12 +213,57 @@ public class WorldContext : IDisposable
     }
 
     /// <summary>
+    /// <para>Get the collision box of a tile, or <c>null</c> when it has no collision.</para>
+    /// <para>获取瓦片的碰撞盒；没有碰撞时返回 <c>null</c>。</para>
+    /// </summary>
+    public TileCollisionBox? GetTileCollisionBox(TileVector tile, TileLayerType layer = TileLayerType.Ground)
+    {
+        ThrowIfDisposed();
+        var mask = GetTileCollisionMask(tile, layer);
+        if (mask == TileCollisionMask.None)
+        {
+            return null;
+        }
+
+        TileResource? tileResource = null;
+        var origin = tile;
+        var chunk = DimensionRuntime.GetChunk(tile.ToChunkVertex());
+        if (chunk != null)
+        {
+            var status = chunk.GetTileStatus(layer, tile.ToChunkRelative());
+            tileResource = status.TileResource;
+            if (status.IsLargeTilePart)
+            {
+                origin = status.LargeTileOrigin;
+            }
+        }
+
+        var offsetX = tileResource?.CollisionOffset.X ?? 0.0F;
+        var offsetY = tileResource?.CollisionOffset.Y ?? 0.0F;
+        var width = tileResource?.CollisionWidth ?? 1.0F;
+        var height = tileResource?.CollisionHeight ?? 1.0F;
+        if (width <= 0.0F || height <= 0.0F)
+        {
+            return null;
+        }
+
+        var left = (origin.X + offsetX) * EngineConstant.TilePixelSize;
+        var bottom = (origin.Y + offsetY) * EngineConstant.TilePixelSize;
+        return new TileCollisionBox(
+            left,
+            bottom,
+            left + width * EngineConstant.TilePixelSize,
+            bottom + height * EngineConstant.TilePixelSize,
+            mask);
+    }
+
+    /// <summary>
     /// <para>Whether the ground layer of a tile has any collision.</para>
     /// <para>瓦片的地面层是否有任意方向碰撞。</para>
     /// </summary>
     public bool IsSolidTile(TileVector tile)
     {
-        return GetTileCollisionMask(tile) != TileCollisionMask.None;
+        return GetTileCollisionBox(tile) is not null;
     }
 
     /// <summary>
@@ -227,7 +272,8 @@ public class WorldContext : IDisposable
     /// </summary>
     public bool CanStandOnTile(TileVector tile)
     {
-        return (GetTileCollisionMask(tile) & TileCollisionMask.Top) != 0;
+        return GetTileCollisionBox(tile) is { } box &&
+               (box.Mask & TileCollisionMask.Top) != 0;
     }
 
     /// <summary>

@@ -1,6 +1,7 @@
 using GlimmerWorks.Engine;
 using GlimmerWorks.Engine.Mods;
 using GlimmerWorks.Game.Graphics.Rendering;
+using JetBrains.Annotations;
 
 namespace GlimmerWorks.Game.Ecs.Debugging;
 
@@ -8,6 +9,7 @@ namespace GlimmerWorks.Game.Ecs.Debugging;
 /// <para>ChunkBoundsDebugOption</para>
 /// <para>在屏幕上绘制可见区块边界。</para>
 /// </summary>
+[UsedImplicitly]
 public sealed class ChunkBoundsDebugOption : IDebugOption
 {
     public bool IsEnabled(DebugConfig config)

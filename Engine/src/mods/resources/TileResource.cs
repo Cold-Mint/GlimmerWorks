@@ -87,6 +87,49 @@ public class TileResource : Resource
     public int CollisionMask { get; set; } = -1;
 
     /// <summary>
+    /// <para>
+    /// Collision box offset from the tile origin, in tiles.
+    /// Defaults to { x = 0, y = 0 }.
+    /// </para>
+    /// <para>
+    /// 碰撞盒相对瓦片原点的偏移，单位为瓦片。默认 { x = 0, y = 0 }。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("collision_offset")]
+    public Vector2DResource CollisionOffset { get; set; } = new();
+
+    /// <summary>
+    /// <para>
+    /// Collision box size, in tiles.
+    /// Defaults to the tile resource's width and height.
+    /// </para>
+    /// <para>
+    /// 碰撞盒尺寸，单位为瓦片。默认使用瓦片资源的 width 和 height。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("collision_size")]
+    public Vector2DResource CollisionSize { get; set; } = new();
+    
+
+    /// <summary>
+    /// <para>Collision width in tiles. Non-positive values fall back to the tile width.</para>
+    /// <para>碰撞盒宽度，单位为瓦片。非正值回退到瓦片宽度。</para>
+    /// </summary>
+    public float CollisionWidth => CollisionSize.X > 0.0F
+        ? CollisionSize.X
+        : System.Math.Max(1, Width);
+
+    /// <summary>
+    /// <para>Collision height in tiles. Non-positive values fall back to the tile height.</para>
+    /// <para>碰撞盒高度，单位为瓦片。非正值回退到瓦片高度。</para>
+    /// </summary>
+    public float CollisionHeight => CollisionSize.Y > 0.0F
+        ? CollisionSize.Y
+        : System.Math.Max(1, Height);
+
+    /// <summary>
     /// <para>The resolved collision mask of this tile.</para>
     /// <para>该瓦片最终生效的碰撞掩码。</para>
     /// </summary>
@@ -109,12 +152,9 @@ public class TileResource : Resource
     public override void BeforeRegister(string selfPackId)
     {
         base.BeforeRegister(selfPackId);
-        foreach (var material in MaterialList)
+        foreach (var material in MaterialList.Where(material => string.IsNullOrEmpty(material.RequesterPackId)))
         {
-            if (string.IsNullOrEmpty(material.RequesterPackId))
-            {
-                material.RequesterPackId = selfPackId;
-            }
+            material.RequesterPackId = selfPackId;
         }
 
         if (!string.IsNullOrEmpty(LootTable.ResourceType) || !string.IsNullOrEmpty(LootTable.ResourceId))

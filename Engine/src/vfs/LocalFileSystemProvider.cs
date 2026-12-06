@@ -117,4 +117,27 @@ public class LocalFileSystemProvider(string rootPath) : IFileSystemProvider
         var realPath = VirtualPathToRealPath(path);
         return realPath == null || !File.Exists(realPath.Path) ? null : File.OpenRead(realPath.Path);
     }
+
+    public bool Delete(VirtualPath path)
+    {
+        var realPath = VirtualPathToRealPath(path);
+        if (realPath == null)
+        {
+            return false;
+        }
+
+        if (Directory.Exists(realPath.Path))
+        {
+            Directory.Delete(realPath.Path, true);
+            return true;
+        }
+
+        if (File.Exists(realPath.Path))
+        {
+            File.Delete(realPath.Path);
+            return true;
+        }
+
+        return false;
+    }
 }

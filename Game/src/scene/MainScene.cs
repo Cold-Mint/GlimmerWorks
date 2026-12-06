@@ -1,4 +1,5 @@
 using System.Reflection;
+using GlimmerWorks.Game.Save;
 using GlimmerWorks.Game.Ui.Theme;
 using GlimmerWorks.Game.Widgets;
 using Myra.Events;
@@ -10,7 +11,29 @@ namespace GlimmerWorks.Game.Scene;
 
 public class MainScene(GameAppContext appContext) : BaseScene(appContext)
 {
+    private bool _resumedOnce;
+
     public override void OnCreate()
+    {
+        base.OnCreate();
+        BuildUi();
+    }
+
+    public override void OnResumeScene()
+    {
+        base.OnResumeScene();
+        if (!_resumedOnce)
+        {
+            _resumedOnce = true;
+            return;
+        }
+
+        // The save slot may have been created or overwritten while the game scene was open.
+        // 返回主菜单时刷新，使“开始游戏”能根据存档存在与否选择正确入口。
+        BuildUi();
+    }
+
+    private void BuildUi()
     {
         var panel = new Panel
         {
@@ -113,8 +136,11 @@ public class MainScene(GameAppContext appContext) : BaseScene(appContext)
 
     private void StartButtonOnClick(object sender, MyraEventArgs e)
     {
+        BaseScene scene = SaveGameService.HasSave(AppContext)
+            ? new SaveListScene(AppContext)
+            : new CreateWorldScene(AppContext);
         AppContext.SceneStack.AddTask(
-            new SceneStackTask { Type = StackType.Push, Scene = new CreateWorldScene(AppContext) });
+            new SceneStackTask { Type = StackType.Push, Scene = scene });
     }
 
     private void SettingsButtonOnClick(object sender, MyraEventArgs e)

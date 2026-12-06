@@ -5,7 +5,6 @@ using GlimmerWorks.Game.Ecs.Components;
 using GlimmerWorks.Game.Graphics.Rendering;
 using GlimmerWorks.Game.Graphics.Uniform;
 using JetBrains.Annotations;
-using SDL3;
 
 namespace GlimmerWorks.Game.Ecs.systems;
 
@@ -19,8 +18,6 @@ public class CameraSystem : GameSystem
     public const float MinZoom = 0.5F;
     public const float MaxZoom = 4.0F;
 
-    private readonly List<Entity> _tickCameras = [];
-
     public override int Order => -100;
 
     public override IReadOnlyList<Type> DependentComponents { get; } =
@@ -28,37 +25,33 @@ public class CameraSystem : GameSystem
 
     public override void OnTick(long deltaMs, long globalTick)
     {
-        Entities.Query<Transform2D, CameraComponent, CameraFollowComponent>(_tickCameras);
         var deltaSeconds = MathF.Min(deltaMs / 1000.0F, 0.1F);
-
-        foreach (var cameraEntity in _tickCameras)
+        var cameraEntity = GameWorld.CameraEntity.GetValueOrDefault();
+        if (!GameWorld.CameraEntity.HasValue || !Entities.IsAlive(cameraEntity) ||
+            !Entities.TryGetComponent<CameraFollowComponent>(cameraEntity, out var follow) ||
+            !Entities.TryGetComponent<Transform2D>(cameraEntity, out var cameraTransform) ||
+            !Entities.TryGetComponent<CameraComponent>(cameraEntity, out var camera) ||
+            !Entities.IsAlive(follow.Target) ||
+            !Entities.TryGetComponent<Transform2D>(follow.Target, out var targetTransform))
         {
-            var follow = Entities.GetComponent<CameraFollowComponent>(cameraEntity);
-            if (!Entities.IsAlive(follow.Target) || !Entities.HasComponent<Transform2D>(follow.Target))
-            {
-                continue;
-            }
-
-            var cameraTransform = Entities.GetComponent<Transform2D>(cameraEntity);
-            var camera = Entities.GetComponent<CameraComponent>(cameraEntity);
-            var targetTransform = Entities.GetComponent<Transform2D>(follow.Target);
-            var desired = targetTransform.Position + follow.Offset;
-
-            if (follow.Smoothing > 0.0F && deltaSeconds > 0.0F)
-            {
-                var weight = 1.0F - MathF.Exp(-follow.Smoothing * deltaSeconds);
-                cameraTransform.Position = Vector2.Lerp(cameraTransform.Position, desired, weight);
-            }
-            else
-            {
-                cameraTransform.Position = desired;
-            }
-
-            var cameraPosition = cameraTransform.Position;
-            ClampToWorld(ref cameraPosition, camera.Zoom);
-            cameraTransform.Position = cameraPosition;
-            Entities.SetComponent(cameraEntity, cameraTransform);
+            return;
         }
+
+        var desired = targetTransform.Position + follow.Offset;
+        if (follow.Smoothing > 0.0F && deltaSeconds > 0.0F)
+        {
+            var weight = 1.0F - MathF.Exp(-follow.Smoothing * deltaSeconds);
+            cameraTransform.Position = Vector2.Lerp(cameraTransform.Position, desired, weight);
+        }
+        else
+        {
+            cameraTransform.Position = desired;
+        }
+
+        var cameraPosition = cameraTransform.Position;
+        ClampToWorld(ref cameraPosition, camera.Zoom);
+        cameraTransform.Position = cameraPosition;
+        Entities.SetComponent(cameraEntity, cameraTransform);
     }
 
     public override void OnDraw(Renderer2D renderer)
@@ -75,25 +68,6 @@ public class CameraSystem : GameSystem
         renderer.SetCamera(position, zoom);
         RuntimeUniformState.CameraPosition = position;
         RuntimeUniformState.CameraZoom = zoom;
-    }
-
-    public override bool Input(SDL.Event sdlEvent)
-    {
-        if ((SDL.EventType)sdlEvent.Type != SDL.EventType.MouseWheel)
-        {
-            return false;
-        }
-
-        if (!Entities.TryGetFirst<CameraComponent>(out var cameraEntity))
-        {
-            return false;
-        }
-
-        var camera = Entities.GetComponent<CameraComponent>(cameraEntity);
-        var factor = 1.0F + sdlEvent.Wheel.Y * 0.12F;
-        camera.Zoom = Math.Clamp(camera.Zoom * factor, MinZoom, MaxZoom);
-        Entities.SetComponent(cameraEntity, camera);
-        return true;
     }
 
     private void ClampToWorld(ref Vector2 position, float zoom)

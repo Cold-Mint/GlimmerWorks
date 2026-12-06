@@ -19,7 +19,6 @@ public class ChunkStreamingSystem : GameSystem
     private const int UnloadChunkMargin = 3;
     private const int MaxChunksPerTick = 2;
 
-    private readonly List<Entity> _cameras = [];
     private readonly List<ChunkVertexVector> _desiredChunks = [];
     private readonly List<ChunkVertexVector> _chunksToUnload = [];
 
@@ -30,14 +29,14 @@ public class ChunkStreamingSystem : GameSystem
 
     public override void OnTick(long deltaMs, long globalTick)
     {
-        Entities.Query<Transform2D, CameraComponent>(_cameras);
-        if (_cameras.Count == 0)
+        var cameraEntity = GameWorld.CameraEntity.GetValueOrDefault();
+        if (!GameWorld.CameraEntity.HasValue || !Entities.IsAlive(cameraEntity) ||
+            !Entities.TryGetComponent<Transform2D>(cameraEntity, out var transform) ||
+            !Entities.TryGetComponent<CameraComponent>(cameraEntity, out var camera))
         {
             return;
         }
 
-        var transform = Entities.GetComponent<Transform2D>(_cameras[0]);
-        var camera = Entities.GetComponent<CameraComponent>(_cameras[0]);
         var zoom = camera.Zoom > 0.0001F ? camera.Zoom : 1.0F;
         var viewSize = RuntimeUniformState.ViewSize;
         var viewWidth = viewSize.X > 0.0F ? viewSize.X : AppContext.GameConfig.Window.Width;

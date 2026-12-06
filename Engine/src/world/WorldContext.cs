@@ -1,4 +1,5 @@
 using GlimmerWorks.Engine.Math;
+using GlimmerWorks.Engine.Mods;
 using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Engine.World.Ecs;
 using GlimmerWorks.Engine.World.Generator;
@@ -177,10 +178,10 @@ public class WorldContext : IDisposable
     }
 
     /// <summary>
-    /// <para>Whether the ground layer of a tile blocks movement.</para>
-    /// <para>瓦片的地面层是否阻挡移动。</para>
+    /// <para>Get the per-side collision mask of a tile layer.</para>
+    /// <para>获取某个瓦片图层的逐面碰撞掩码。</para>
     /// </summary>
-    public bool IsSolidTile(TileVector tile)
+    public TileCollisionMask GetTileCollisionMask(TileVector tile, TileLayerType layer = TileLayerType.Ground)
     {
         ThrowIfDisposed();
         if (!IsTileInsideWorld(tile))
@@ -188,23 +189,174 @@ public class WorldContext : IDisposable
             // The world boundary behaves like a solid wall so the player cannot
             // leave the finite world even if another system forgets to clamp.
             // 世界边界按实心墙处理，即使其他系统忘记钳制，玩家也无法离开有限世界。
-            return true;
+            return TileCollisionMask.All;
         }
 
         var chunk = DimensionRuntime.GetChunk(tile.ToChunkVertex());
         if (chunk != null)
         {
-            return chunk.GetTileStatus(TileLayerType.Ground, tile.ToChunkRelative()).TerrainType !=
-                   TerrainType.Air;
+            return chunk.GetTileStatus(layer, tile.ToChunkRelative()).CollisionMask;
+        }
+
+        // Before a chunk is loaded only the terrain type is known, so use the
+        // historical all-sides approximation for non-air ground cells.
+        // 区块尚未加载时只能获得地形类型，因此非空气地面仍按四面阻挡近似。
+        if (layer != TileLayerType.Ground)
+        {
+            return TileCollisionMask.None;
         }
 
         var terrainTile = GetTerrainTile(tile);
-        if (terrainTile is not { } tileValue)
+        return terrainTile is { TerrainType: not TerrainType.Air }
+            ? TileCollisionMask.All
+            : TileCollisionMask.None;
+    }
+
+    /// <summary>
+    /// <para>Whether the ground layer of a tile has any collision.</para>
+    /// <para>瓦片的地面层是否有任意方向碰撞。</para>
+    /// </summary>
+    public bool IsSolidTile(TileVector tile)
+    {
+        return GetTileCollisionMask(tile) != TileCollisionMask.None;
+    }
+
+    /// <summary>
+    /// <para>Whether the player can stand on top of the tile.</para>
+    /// <para>玩家是否可以站在该瓦片上方。</para>
+    /// </summary>
+    public bool CanStandOnTile(TileVector tile)
+    {
+        return (GetTileCollisionMask(tile) & TileCollisionMask.Top) != 0;
+    }
+
+    /// <summary>
+    /// <para>Whether a tile layer currently contains no tile.</para>
+    /// <para>指定瓦片图层当前是否为空。</para>
+    /// </summary>
+    public bool IsTileLayerEmpty(TileVector tile, TileLayerType layer)
+    {
+        ThrowIfDisposed();
+        if (!IsTileInsideWorld(tile))
         {
             return false;
         }
 
-        return tileValue.TerrainType != TerrainType.Air;
+        var chunk = DimensionRuntime.GetChunk(tile.ToChunkVertex());
+        if (chunk == null)
+        {
+            if (layer != TileLayerType.Ground)
+            {
+                return true;
+            }
+
+            var terrainTile = GetTerrainTile(tile);
+            return terrainTile is not { TerrainType: not TerrainType.Air };
+        }
+
+        var status = chunk.GetTileStatus(layer, tile.ToChunkRelative());
+        if (layer == TileLayerType.Ground)
+        {
+            return status.TerrainType == TerrainType.Air;
+        }
+
+        if (string.IsNullOrEmpty(status.TileResourceRef.ResourceId))
+        {
+            return true;
+        }
+
+        var airReference = Dimension.GetTileRef(TerrainType.Air, layer);
+        return status.TileResourceRef.ResourceId == airReference.ResourceId &&
+               (string.IsNullOrEmpty(airReference.TargetPackId) ||
+                status.TileResourceRef.TargetPackId == airReference.TargetPackId);
+    }
+
+    /// <summary>
+    /// <para>Get the accumulated mining damage of a tile layer.</para>
+    /// <para>获取指定瓦片图层已经累积的挖掘伤害。</para>
+    /// </summary>
+    public float GetMiningProgress(TileVector tile, TileLayerType layer)
+    {
+        ThrowIfDisposed();
+        var local = tile.ToChunkRelative();
+        return DimensionRuntime.GetMiningProgress(tile.ToChunkVertex(), layer, local.ToChunkTileIndex());
+    }
+
+    /// <summary>
+    /// <para>Get a snapshot of every tile that currently has mining progress.</para>
+    /// <para>获取当前所有存在挖掘进度的瓦片快照。</para>
+    /// </summary>
+    public IReadOnlyList<MiningProgressEntry> GetMiningProgressEntries()
+    {
+        ThrowIfDisposed();
+        var rawEntries = DimensionRuntime.GetMiningProgressEntries();
+        var result = new List<MiningProgressEntry>(rawEntries.Count);
+        foreach (var (chunk, layer, index, progress) in rawEntries)
+        {
+            var local = new ChunkRelativeVector(
+                (uint)(index % EngineConstant.ChunkEdgeTiles),
+                (uint)(index / EngineConstant.ChunkEdgeTiles));
+            result.Add(new MiningProgressEntry(chunk.ToTile(local), layer, progress));
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// <para>Add mining damage to a tile layer and return the accumulated value.</para>
+    /// <para>给指定瓦片图层增加挖掘伤害，并返回累计值。</para>
+    /// </summary>
+    public float AddMiningProgress(TileVector tile, TileLayerType layer, float amount)
+    {
+        ThrowIfDisposed();
+        var local = tile.ToChunkRelative();
+        return DimensionRuntime.AddMiningProgress(tile.ToChunkVertex(), layer, local.ToChunkTileIndex(), amount);
+    }
+
+    /// <summary>
+    /// <para>Clear the accumulated mining damage of a tile layer.</para>
+    /// <para>清除指定瓦片图层的挖掘进度。</para>
+    /// </summary>
+    public void ClearMiningProgress(TileVector tile, TileLayerType layer)
+    {
+        ThrowIfDisposed();
+        var local = tile.ToChunkRelative();
+        DimensionRuntime.ClearMiningProgress(tile.ToChunkVertex(), layer, local.ToChunkTileIndex());
+    }
+
+    /// <summary>
+    /// <para>Replace one tile layer with a new tile status.</para>
+    /// <para>用新的瓦片状态替换指定图层。</para>
+    /// </summary>
+    public bool SetTile(TileVector tile, TileLayerType layer, ResourceRef tileReference, TerrainType terrainType,
+        TileVector? largeTileOrigin = null)
+    {
+        ThrowIfDisposed();
+        if (!IsTileInsideWorld(tile))
+        {
+            return false;
+        }
+
+        var chunkVertex = tile.ToChunkVertex();
+        var chunk = DimensionRuntime.GetChunk(chunkVertex) ?? EnsureChunk(chunkVertex);
+        if (chunk == null)
+        {
+            return false;
+        }
+
+        var tileResource = AppContext.DataRepository.Get<TileResource>(tileReference);
+        var chunkRelative = tile.ToChunkRelative();
+        var current = chunk.GetTileStatus(layer, chunkRelative);
+        return DimensionRuntime.SetTileStatus(chunkVertex, layer, chunkRelative, new TileStatus
+        {
+            TerrainType = terrainType,
+            BiomeResource = current.BiomeResource,
+            TileResourceRef = tileReference.Clone(),
+            TileResource = tileResource,
+            CollisionMask = tileResource?.EffectiveCollisionMask ?? TileCollisionMask.None,
+            IsLargeTilePart = largeTileOrigin.HasValue,
+            LargeTileOrigin = largeTileOrigin ?? default
+        });
     }
 
     public void Dispose()

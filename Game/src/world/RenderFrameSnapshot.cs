@@ -1,5 +1,7 @@
 using System.Numerics;
+using GlimmerWorks.Engine.Math;
 using GlimmerWorks.Engine.World.Ecs;
+using GlimmerWorks.Game.Ecs.Components;
 
 namespace GlimmerWorks.Game.World;
 
@@ -26,6 +28,13 @@ public sealed class RenderFrameSnapshot
     public IReadOnlyDictionary<Entity, RenderTransform> Transforms { get; init; } =
         new Dictionary<Entity, RenderTransform>();
 
+    /// <summary>
+    /// <para>Sprite components captured on the tick thread for safe render-thread reads.</para>
+    /// <para>在 Tick 线程捕获的精灵组件，供渲染线程安全读取。</para>
+    /// </summary>
+    public IReadOnlyDictionary<Entity, SpriteComponent> Sprites { get; init; } =
+        new Dictionary<Entity, SpriteComponent>();
+
     public bool HasPlayer { get; init; }
 
     public Entity PlayerEntity { get; init; }
@@ -33,6 +42,8 @@ public sealed class RenderFrameSnapshot
     public Vector2 PlayerPrevious { get; init; }
 
     public Vector2 PlayerCurrent { get; init; }
+
+    public Size PlayerBodySize { get; init; }
 
     public bool HasCamera { get; init; }
 

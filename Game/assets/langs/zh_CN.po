@@ -132,6 +132,26 @@ msgstr ""
 "信标,矿场,粮仓,星野,暮霭,极光,蜃景,幻象,回声谷,寂语林,雾谷,深渊,天空岛,风暴之"
 "眼,云海,潮汐带,低语谷"
 
+#: src/game/SaveListScene.cs
+msgid "Save List"
+msgstr "存档列表"
+
+#: src/game/SaveListScene.cs
+msgid "No saves"
+msgstr "没有存档"
+
+#: src/game/SaveListScene.cs
+msgid "New Game"
+msgstr "新游戏"
+
+#: src/game/SaveListScene.cs
+msgid "Unnamed World"
+msgstr "未命名世界"
+
+#: src/game/MainScene.cs:38
+msgid "Continue Game"
+msgstr "继续游戏"
+
 #: src/game/MainScene.cs:38
 msgid "Start Game"
 msgstr "开始游戏"
@@ -303,3 +323,51 @@ msgstr "已加载区块: {0}"
 #: src/game/GameConfig.cs
 msgid "Camera Zoom"
 msgstr "相机缩放"
+
+#: src/game/CraftingStationSystem.cs
+msgid "crafting.recipes"
+msgstr "配方"
+
+#: src/game/CraftingStationSystem.cs
+msgid "crafting.inputs"
+msgstr "输入"
+
+#: src/game/CraftingStationSystem.cs
+msgid "crafting.output"
+msgstr "产出"
+
+#: src/game/CraftingStationSystem.cs
+msgid "crafting.craft"
+msgstr "制作"
+
+#: src/game/CraftingStationSystem.cs
+msgid "crafting.close"
+msgstr "关闭"
+
+#: src/game/CraftingStationSystem.cs
+msgid "crafting.instant"
+msgstr "瞬发配方"
+
+#: src/game/CraftingStationSystem.cs
+msgid "crafting.time_ticks"
+msgstr "制作时间：{0} Tick"
+
+#: src/game/CraftingStationSystem.cs
+msgid "crafting.input_line"
+msgstr "{0} x {1}"
+
+#: src/game/CraftingStationSystem.cs
+msgid "crafting.no_recipes"
+msgstr "没有可用配方"
+
+#: src/game/CraftingStationSystem.cs
+msgid "crafting.remaining_ticks"
+msgstr "剩余：{0} Tick"
+
+#: src/game/CraftingStationSystem.cs
+msgid "crafting.ready"
+msgstr "可以制作"
+
+#: src/game/CraftingStationSystem.cs
+msgid "crafting.missing_items"
+msgstr "缺少材料"

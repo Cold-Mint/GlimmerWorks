@@ -12,7 +12,6 @@ namespace GlimmerWorks.Game.Ecs.systems;
 [UsedImplicitly]
 public class SpriteRenderSystem : GameSystem
 {
-    private readonly List<Entity> _entities = [];
     private readonly List<(Entity Entity, SpriteComponent Sprite)> _sprites = [];
 
     public override int Order => 100;
@@ -22,16 +21,17 @@ public class SpriteRenderSystem : GameSystem
 
     public override void OnDraw(Renderer2D renderer)
     {
-        Entities.Query<SpriteComponent>(_entities);
+        // ECS is owned by the tick thread. The snapshot is the only safe source here.
+        // ECS 由 Tick 线程持有，渲染线程只能读取快照。
+        var snapshot = GameWorld.RenderSnapshot.Current;
         _sprites.Clear();
-        foreach (var entity in _entities)
+        foreach (var (entity, sprite) in snapshot.Sprites)
         {
-            _sprites.Add((entity, Entities.GetComponent<SpriteComponent>(entity)));
+            _sprites.Add((entity, sprite));
         }
 
         _sprites.Sort(static (left, right) => left.Sprite.ZOrder.CompareTo(right.Sprite.ZOrder));
 
-        var snapshot = GameWorld.RenderSnapshot.Current;
         var alpha = renderer.InterpolationAlpha;
         foreach (var (entity, sprite) in _sprites)
         {

@@ -25,6 +25,14 @@ public class DimensionPatchResource : Resource, IResourcePatch
     [TomlPropertyName("append_biomes")]
     public List<ResourceRef> AppendBiomes { get; set; } = [];
 
+    /// <summary>
+    /// <para>Add structures to the dimension.</para>
+    /// <para>把结构添加到维度内。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("append_structures")]
+    public List<ResourceRef> AppendStructures { get; set; } = [];
+
     public void ApplyPatch(DataRepository dataRepository)
     {
         var dimensionResource = dataRepository.Get<DimensionResource>(Dimension);
@@ -34,6 +42,7 @@ public class DimensionPatchResource : Resource, IResourcePatch
         }
 
         dimensionResource.Biomes.AddRange(AppendBiomes);
+        dimensionResource.Structures.AddRange(AppendStructures);
     }
 
     public override void BeforeRegister(string selfPackId)
@@ -43,6 +52,11 @@ public class DimensionPatchResource : Resource, IResourcePatch
         foreach (var appendBiome in AppendBiomes)
         {
             appendBiome.RequesterPackId = selfPackId;
+        }
+
+        foreach (var appendStructure in AppendStructures)
+        {
+            appendStructure.RequesterPackId = selfPackId;
         }
     }
 }

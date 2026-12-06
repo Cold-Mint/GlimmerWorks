@@ -13,6 +13,10 @@ public class DimensionRuntime
         _terrainSets = new();
 
     private readonly Dictionary<ChunkVertexVector, Chunk> _chunks = new();
+    private readonly Dictionary<ChunkVertexVector, Dictionary<(TileLayerType Layer, int Index), TileStatus>>
+        _tileEdits = new();
+    private readonly Dictionary<(ChunkVertexVector Chunk, TileLayerType Layer, int Index), float>
+        _miningProgress = new();
     private readonly object _chunkLock = new();
 
     private readonly TerrainGenerator _terrainGenerator = new();
@@ -117,13 +121,204 @@ public class DimensionRuntime
         ApplyBiomeDecorators(chunk, chunkVertexVector, terrainSet, dimensionResource, dataRepository, worldSettings,
             biomeRegions);
         ApplyVoidFallback(chunk, chunkVertexVector, terrainSet, dimensionResource);
+        ApplyStructureTiles(chunk, chunkVertexVector, terrainSet);
         ResolveTileResources(chunk, dataRepository);
+        ApplyTileEdits(chunk, chunkVertexVector);
         lock (_chunkLock)
         {
             _chunks[chunkVertexVector] = chunk;
         }
 
         return chunk;
+    }
+
+    /// <summary>
+    /// <para>Apply player edits that were made before this chunk was last unloaded.</para>
+    /// <para>重新应用区块上次卸载前玩家所做的修改。</para>
+    /// </summary>
+    private void ApplyTileEdits(Chunk chunk, ChunkVertexVector chunkVertexVector)
+    {
+        Dictionary<(TileLayerType Layer, int Index), TileStatus>? edits;
+        lock (_chunkLock)
+        {
+            _tileEdits.TryGetValue(chunkVertexVector, out edits);
+        }
+
+        if (edits == null)
+        {
+            return;
+        }
+
+        foreach (var ((layer, index), status) in edits)
+        {
+            chunk.SetTileStatus(layer, index, CloneTileStatus(status));
+        }
+    }
+
+    /// <summary>
+    /// <para>Replace one tile and remember the edit so it survives chunk unloading.</para>
+    /// <para>替换一个瓦片并记录修改，使其在区块卸载后仍然保留。</para>
+    /// </summary>
+    public bool SetTileStatus(ChunkVertexVector chunkVertexVector, TileLayerType layer,
+        ChunkRelativeVector chunkRelativeVector, TileStatus status)
+    {
+        var chunk = GetChunk(chunkVertexVector);
+        if (chunk == null)
+        {
+            return false;
+        }
+
+        chunk.SetTileStatus(layer, chunkRelativeVector, status);
+        var index = chunkRelativeVector.ToChunkTileIndex();
+        lock (_chunkLock)
+        {
+            if (!_tileEdits.TryGetValue(chunkVertexVector, out var edits))
+            {
+                edits = [];
+                _tileEdits[chunkVertexVector] = edits;
+            }
+
+            edits[(layer, index)] = CloneTileStatus(status);
+            _miningProgress.Remove((chunkVertexVector, layer, index));
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// <para>Get the accumulated mining damage of a tile.</para>
+    /// <para>获取某个瓦片已经累积的挖掘伤害。</para>
+    /// </summary>
+    public float GetMiningProgress(ChunkVertexVector chunkVertexVector, TileLayerType layer, int index)
+    {
+        lock (_chunkLock)
+        {
+            return _miningProgress.GetValueOrDefault((chunkVertexVector, layer, index));
+        }
+    }
+
+    /// <summary>
+    /// <para>Add mining damage to a tile and return the new accumulated value.</para>
+    /// <para>给瓦片增加挖掘伤害，并返回新的累计值。</para>
+    /// </summary>
+    public float AddMiningProgress(ChunkVertexVector chunkVertexVector, TileLayerType layer, int index,
+        float amount)
+    {
+        lock (_chunkLock)
+        {
+            var key = (chunkVertexVector, layer, index);
+            var progress = _miningProgress.GetValueOrDefault(key) + System.Math.Max(0.0F, amount);
+            _miningProgress[key] = progress;
+            return progress;
+        }
+    }
+
+    /// <summary>
+    /// <para>Clear the mining damage of a tile.</para>
+    /// <para>清除某个瓦片的挖掘伤害。</para>
+    /// </summary>
+    public void ClearMiningProgress(ChunkVertexVector chunkVertexVector, TileLayerType layer, int index)
+    {
+        lock (_chunkLock)
+        {
+            _miningProgress.Remove((chunkVertexVector, layer, index));
+        }
+    }
+
+    /// <summary>
+    /// <para>Get a snapshot of every player tile edit.</para>
+    /// <para>获取所有玩家瓦片修改的快照。</para>
+    /// </summary>
+    public IReadOnlyList<TileEditSnapshot> GetTileEditsSnapshot()
+    {
+        lock (_chunkLock)
+        {
+            var result = new List<TileEditSnapshot>();
+            foreach (var (chunk, edits) in _tileEdits)
+            {
+                foreach (var ((layer, index), status) in edits)
+                {
+                    result.Add(new TileEditSnapshot(chunk, layer, index, CloneTileStatus(status)));
+                }
+            }
+
+            return result;
+        }
+    }
+
+    /// <summary>
+    /// <para>Restore one player tile edit without requiring the chunk to be loaded.</para>
+    /// <para>恢复一个玩家瓦片修改，不要求区块已经加载。</para>
+    /// </summary>
+    public void RestoreTileEdit(ChunkVertexVector chunkVertexVector, TileLayerType layer, int index,
+        TileStatus status)
+    {
+        lock (_chunkLock)
+        {
+            if (!_tileEdits.TryGetValue(chunkVertexVector, out var edits))
+            {
+                edits = [];
+                _tileEdits[chunkVertexVector] = edits;
+            }
+
+            var clone = CloneTileStatus(status);
+            edits[(layer, index)] = clone;
+            if (_chunks.TryGetValue(chunkVertexVector, out var chunk))
+            {
+                chunk.SetTileStatus(layer, index, CloneTileStatus(clone));
+            }
+        }
+    }
+
+    /// <summary>
+    /// <para>Restore mining progress for one tile.</para>
+    /// <para>恢复一个瓦片的挖掘进度。</para>
+    /// </summary>
+    public void RestoreMiningProgress(ChunkVertexVector chunkVertexVector, TileLayerType layer, int index,
+        float progress)
+    {
+        if (progress <= 0.0F)
+        {
+            return;
+        }
+
+        lock (_chunkLock)
+        {
+            _miningProgress[(chunkVertexVector, layer, index)] = progress;
+        }
+    }
+
+    /// <summary>
+    /// <para>Get a snapshot of every tile that has mining progress.</para>
+    /// <para>获取所有存在挖掘进度的瓦片快照。</para>
+    /// </summary>
+    public IReadOnlyList<(ChunkVertexVector Chunk, TileLayerType Layer, int Index, float Progress)>
+        GetMiningProgressEntries()
+    {
+        lock (_chunkLock)
+        {
+            return _miningProgress
+                .Select(static pair => (
+                    pair.Key.Chunk,
+                    pair.Key.Layer,
+                    pair.Key.Index,
+                    pair.Value))
+                .ToArray();
+        }
+    }
+
+    private static TileStatus CloneTileStatus(TileStatus status)
+    {
+        return new TileStatus
+        {
+            TerrainType = status.TerrainType,
+            BiomeResource = status.BiomeResource,
+            TileResourceRef = status.TileResourceRef.Clone(),
+            TileResource = status.TileResource,
+            CollisionMask = status.CollisionMask,
+            IsLargeTilePart = status.IsLargeTilePart,
+            LargeTileOrigin = status.LargeTileOrigin
+        };
     }
 
     private static Chunk CreateChunk(DimensionResource dimensionResource, ChunkVertexVector chunkVertexVector,
@@ -255,6 +450,36 @@ public class DimensionRuntime
     }
 
     /// <summary>
+    /// <para>Overlay the structure tiles that belong to this chunk.</para>
+    /// <para>把属于该区块的结构瓦片覆盖到区块上。</para>
+    /// </summary>
+    private static void ApplyStructureTiles(Chunk chunk, ChunkVertexVector chunkVertexVector,
+        TerrainSet terrainSet)
+    {
+        var placements = terrainSet.GetStructureTiles(chunkVertexVector);
+        if (placements.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var placement in placements)
+        {
+            var localX = placement.Position.X - chunkVertexVector.X;
+            var localY = placement.Position.Y - chunkVertexVector.Y;
+            if (localX < 0 || localX >= EngineConstant.ChunkEdgeTiles ||
+                localY < 0 || localY >= EngineConstant.ChunkEdgeTiles)
+            {
+                continue;
+            }
+
+            var tileStatus = chunk.GetTileStatus(placement.Layer,
+                new ChunkRelativeVector((uint)localX, (uint)localY));
+            tileStatus.TileResourceRef = placement.Tile.Clone();
+            tileStatus.TerrainType = TerrainType.Structure;
+        }
+    }
+
+    /// <summary>
     /// <para>Resolve every unique tile reference once and cache the result in the tile status.</para>
     /// <para>每个唯一的瓦片引用只解析一次，并把结果缓存到瓦片状态中。</para>
     /// </summary>
@@ -285,6 +510,7 @@ public class DimensionRuntime
                 }
 
                 tileStatus.TileResource = tileResource;
+                tileStatus.CollisionMask = tileResource?.EffectiveCollisionMask ?? TileCollisionMask.None;
             }
         }
     }

@@ -1,0 +1,82 @@
+using GlimmerWorks.Engine.Mods;
+using GlimmerWorks.Engine.Mods.Resources;
+
+namespace GlimmerWorks.Game.Items;
+
+/// <summary>
+/// <para>Rolls item drops from data-pack loot tables.</para>
+/// <para>根据数据包战利品表抽取物品掉落。</para>
+/// </summary>
+public static class LootTableService
+{
+    /// <summary>
+    /// <para>Roll every entry in a loot table and merge identical results.</para>
+    /// <para>抽取战利品表的所有条目，并合并相同物品。</para>
+    /// </summary>
+    public static IReadOnlyList<ItemStack> Roll(GameAppContext appContext, ResourceRef tableReference)
+    {
+        var table = appContext.DataRepository.Get<LootTableResource>(tableReference);
+        if (table == null || table.Entries.Count == 0)
+        {
+            return Array.Empty<ItemStack>();
+        }
+
+        var totalWeight = table.Entries
+            .Where(static entry => entry.Weight > 0.0F)
+            .Sum(static entry => entry.Weight);
+        if (totalWeight <= 0.0F)
+        {
+            return Array.Empty<ItemStack>();
+        }
+
+        var rollsMin = Math.Max(0, table.RollsMin);
+        var rollsMax = Math.Max(rollsMin, table.RollsMax);
+        var rolls = Random.Shared.Next(rollsMin, rollsMax + 1);
+        var result = new List<ItemStack>();
+
+        for (var roll = 0; roll < rolls; roll++)
+        {
+            var pick = Random.Shared.NextSingle() * totalWeight;
+            LootEntryResource? selected = null;
+            foreach (var entry in table.Entries)
+            {
+                if (entry.Weight <= 0.0F)
+                {
+                    continue;
+                }
+
+                pick -= entry.Weight;
+                if (pick <= 0.0F)
+                {
+                    selected = entry;
+                    break;
+                }
+            }
+
+            if (selected == null)
+            {
+                continue;
+            }
+
+            var minCount = Math.Max(1, selected.MinCount);
+            var maxCount = Math.Max(minCount, selected.MaxCount);
+            var count = Random.Shared.Next(minCount, maxCount + 1);
+            var existing = result.FirstOrDefault(stack =>
+                stack.Item.TargetPackId == selected.Item.TargetPackId &&
+                stack.Item.ResourceId == selected.Item.ResourceId);
+            if (existing != null)
+            {
+                existing.Count += count;
+                continue;
+            }
+
+            result.Add(new ItemStack
+            {
+                Item = selected.Item.Clone(),
+                Count = count
+            });
+        }
+
+        return result;
+    }
+}

@@ -145,6 +145,17 @@ public class VirtualFileSystem
     }
 
     /// <summary>
+    /// <para>Delete a file or directory recursively from the first provider that owns it.</para>
+    /// <para>从拥有该路径的文件系统提供器中删除文件或递归删除目录。</para>
+    /// </summary>
+    public bool Delete(VirtualPath path)
+    {
+        return _fileSystemProviders
+            .Select(fileSystemProvider => fileSystemProvider.Delete(path))
+            .Any(result => result);
+    }
+
+    /// <summary>
     /// <para>DirectoryExists</para>
     /// <para>目录是否存在</para>
     /// </summary>

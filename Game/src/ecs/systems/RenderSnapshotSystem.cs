@@ -12,8 +12,6 @@ namespace GlimmerWorks.Game.Ecs.systems;
 [UsedImplicitly]
 public class RenderSnapshotSystem : GameSystem
 {
-    private readonly List<Entity> _players = [];
-    private readonly List<Entity> _cameras = [];
     private readonly List<Entity> _spriteEntities = [];
 
     public override int Order => 900;
@@ -36,33 +34,54 @@ public class RenderSnapshotSystem : GameSystem
 
     private void Publish(long tick)
     {
-        Entities.Query<PlayerComponent, Transform2D>(_players);
-        Entities.Query<CameraComponent, Transform2D>(_cameras);
         Entities.Query<Transform2D, SpriteComponent>(_spriteEntities);
 
         var transforms = new Dictionary<Entity, RenderTransform>(_spriteEntities.Count);
+        var sprites = new Dictionary<Entity, SpriteComponent>(_spriteEntities.Count);
         foreach (var entity in _spriteEntities)
         {
             var transform = Entities.GetComponent<Transform2D>(entity);
             transforms[entity] = new RenderTransform(transform.PreviousPosition, transform.Position);
+            sprites[entity] = Entities.GetComponent<SpriteComponent>(entity);
         }
 
-        var hasPlayer = _players.Count > 0;
-        var playerEntity = hasPlayer ? _players[0] : default;
-        var playerTransform = hasPlayer ? Entities.GetComponent<Transform2D>(playerEntity) : default;
+        var playerEntity = default(Entity);
+        var playerTransform = default(Transform2D);
+        var playerComponent = default(PlayerComponent);
+        var hasPlayer = false;
+        if (GameWorld.PlayerEntity is { } storedPlayer && Entities.IsAlive(storedPlayer) &&
+            Entities.TryGetComponent<Transform2D>(storedPlayer, out var foundPlayerTransform) &&
+            Entities.TryGetComponent<PlayerComponent>(storedPlayer, out var foundPlayerComponent))
+        {
+            playerEntity = storedPlayer;
+            playerTransform = foundPlayerTransform;
+            playerComponent = foundPlayerComponent;
+            hasPlayer = true;
+        }
 
-        var hasCamera = _cameras.Count > 0;
-        var cameraEntity = hasCamera ? _cameras[0] : default;
-        var cameraTransform = hasCamera ? Entities.GetComponent<Transform2D>(cameraEntity) : default;
-        var camera = hasCamera ? Entities.GetComponent<CameraComponent>(cameraEntity) : default;
+        var cameraEntity = default(Entity);
+        var cameraTransform = default(Transform2D);
+        var camera = default(CameraComponent);
+        var hasCamera = false;
+        if (GameWorld.CameraEntity is { } storedCamera && Entities.IsAlive(storedCamera) &&
+            Entities.TryGetComponent<Transform2D>(storedCamera, out var foundCameraTransform) &&
+            Entities.TryGetComponent<CameraComponent>(storedCamera, out var foundCamera))
+        {
+            cameraEntity = storedCamera;
+            cameraTransform = foundCameraTransform;
+            camera = foundCamera;
+            hasCamera = true;
+        }
 
         GameWorld.RenderSnapshot.Publish(new RenderFrameSnapshot
         {
             Transforms = transforms,
+            Sprites = sprites,
             HasPlayer = hasPlayer,
             PlayerEntity = playerEntity,
             PlayerPrevious = playerTransform.PreviousPosition,
             PlayerCurrent = playerTransform.Position,
+            PlayerBodySize = playerComponent.BodySize,
             HasCamera = hasCamera,
             CameraPrevious = cameraTransform.PreviousPosition,
             CameraCurrent = cameraTransform.Position,

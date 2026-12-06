@@ -28,8 +28,7 @@ public class TileLayerSystem : GameSystem
 
     public override void OnDraw(Renderer2D renderer)
     {
-        Entities.Query<TileLayerComponent>(_layerEntities);
-        if (_layerEntities.Count == 0)
+        if (_layers.Count == 0)
         {
             return;
         }
@@ -58,6 +57,31 @@ public class TileLayerSystem : GameSystem
             return;
         }
 
+        foreach (var layer in _layers)
+        {
+            DrawLayer(renderer, layer.Layer, minTileX, minTileY, maxTileX, maxTileY);
+        }
+    }
+
+    public override void OnActivateStatusChanged(bool activate)
+    {
+        if (activate)
+        {
+            RefreshLayers();
+            return;
+        }
+
+        _layers.Clear();
+        _materialCache.Clear();
+    }
+
+    /// <summary>
+    /// <para>Cache layer components on the tick thread so drawing never touches ECS.</para>
+    /// <para>在 Tick 线程缓存图层组件，绘制时不再访问 ECS。</para>
+    /// </summary>
+    private void RefreshLayers()
+    {
+        Entities.Query<TileLayerComponent>(_layerEntities);
         _layers.Clear();
         foreach (var layerEntity in _layerEntities)
         {
@@ -71,19 +95,6 @@ public class TileLayerSystem : GameSystem
             var order = left.ZOrder.CompareTo(right.ZOrder);
             return order != 0 ? order : left.Layer.CompareTo(right.Layer);
         });
-
-        foreach (var layer in _layers)
-        {
-            DrawLayer(renderer, layer.Layer, minTileX, minTileY, maxTileX, maxTileY);
-        }
-    }
-
-    public override void OnActivateStatusChanged(bool activate)
-    {
-        if (!activate)
-        {
-            _materialCache.Clear();
-        }
     }
 
     private void DrawLayer(Renderer2D renderer, TileLayerType layer, int minTileX, int minTileY,
@@ -126,6 +137,15 @@ public class TileLayerSystem : GameSystem
 
     private void DrawTile(Renderer2D renderer, TileStatus tileStatus, int tileX, int tileY)
     {
+        // A multi-cell tile is stored in every covered cell for collision/occupancy,
+        // but only its origin draws the full material.
+        // 多格瓦片会写入所有覆盖格以参与碰撞与占位，但只有原点绘制完整材质。
+        if (tileStatus.IsLargeTilePart &&
+            (tileStatus.LargeTileOrigin.X != tileX || tileStatus.LargeTileOrigin.Y != tileY))
+        {
+            return;
+        }
+
         var tileResource = tileStatus.TileResource;
         if (tileResource == null || tileResource.MaterialList.Count == 0)
         {

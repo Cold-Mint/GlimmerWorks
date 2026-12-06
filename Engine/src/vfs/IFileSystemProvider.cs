@@ -43,4 +43,10 @@ public interface IFileSystemProvider
 
 
     Stream? OpenRead(VirtualPath path);
+
+    /// <summary>
+    /// <para>Delete a file or directory recursively.</para>
+    /// <para>删除文件或递归删除目录。</para>
+    /// </summary>
+    bool Delete(VirtualPath path);
 }

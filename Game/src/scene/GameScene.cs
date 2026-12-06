@@ -1,5 +1,6 @@
 using System.Numerics;
 using GlimmerWorks.Engine;
+using GlimmerWorks.Engine.Log;
 using GlimmerWorks.Engine.Math;
 using GlimmerWorks.Engine.Mods;
 using GlimmerWorks.Engine.Mods.Resources;
@@ -9,17 +10,31 @@ using GlimmerWorks.Game.Ecs;
 using GlimmerWorks.Game.Ecs.Components;
 using GlimmerWorks.Game.Ecs.systems;
 using GlimmerWorks.Game.Graphics.Rendering;
+using GlimmerWorks.Game.Items;
+using GlimmerWorks.Game.Save;
+using GlimmerWorks.Game.Widgets;
 using GlimmerWorks.Game.World;
+using Myra.Graphics2D.UI;
 using SDL3;
 
 namespace GlimmerWorks.Game.Scene;
 
-public class GameScene(GameAppContext appContext, DimensionResource startingDimension, WorldSettings settings)
+public class GameScene(GameAppContext appContext, DimensionResource startingDimension, WorldSettings settings,
+    SaveLoadResult? save = null)
     : BaseScene(appContext)
 {
     private const int PlayerBodyHeight = 28;
 
     private readonly GameWorldContext _worldContext = new(settings, appContext, startingDimension);
+    private readonly SaveLoadResult? _save = save;
+    private readonly string _saveSlotId = save?.SlotId ?? Guid.NewGuid().ToString("N");
+    private readonly long _saveCreatedAtUtcTicks =
+        save is { Manifest.CreatedAtUtcTicks: > 0 }
+            ? save.Manifest.CreatedAtUtcTicks
+            : DateTime.UtcNow.Ticks;
+    private int _saveRequested;
+    private int _exitAfterSave;
+    private bool _created;
 
     /// <summary>
     /// <para>The world is centered on X = 0, so the player starts at tile X = 0.</para>
@@ -32,14 +47,48 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
     public override void OnCreate()
     {
         base.OnCreate();
+        if (_created)
+        {
+            LogCat.Warn("[GameScene] OnCreate called more than once; skipping duplicate initialization.");
+            return;
+        }
 
-        // Generate the terrain around the spawn point before the player is placed.
-        // 在放置玩家之前生成出生点附近的地形。
-        _worldContext.DimensionRuntime.GenerateTerrain(AppContext, startingDimension,
-            new TerrainVertexVector(0, 0), settings);
+        _created = true;
+        if (AppContext.Ui != null)
+        {
+            AppContext.Ui.LetSceneHandleWheel = true;
+        }
 
-        var spawnPosition = FindSpawnPosition();
+        LogCat.Debug("[GameScene] OnCreate");
+
+        Vector2 spawnPosition;
+        if (_save == null)
+        {
+            // Generate the terrain around the spawn point before the player is placed.
+            // 在放置玩家之前生成出生点附近的地形。
+            _worldContext.DimensionRuntime.GenerateTerrain(AppContext, startingDimension,
+                new TerrainVertexVector(0, 0), settings);
+            spawnPosition = FindSpawnPosition();
+        }
+        else
+        {
+            spawnPosition = new Vector2(_save.Player.X, _save.Player.Y);
+        }
+
         var playerEntity = CreatePlayer(spawnPosition);
+        if (_save == null)
+        {
+            CreateStartingInventory();
+        }
+        else
+        {
+            SaveGameMapper.RestorePlayer(AppContext, _worldContext, _save.Player);
+            if (_save.Dimension != null)
+            {
+                SaveGameMapper.RestoreDimension(AppContext, _worldContext, _save.Dimension);
+            }
+        }
+
         CreateCamera(playerEntity, spawnPosition);
         CreateTileLayers();
 
@@ -47,15 +96,39 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
         // 立即激活系统，保证第一帧就有输入与渲染。
         _worldContext.SystemScheduler.NeedActivate(_worldContext);
 
-        // The debug panel owns its Myra widget; the scene exposes it as the UI root.
-        // 调试面板持有自己的 Myra 控件，由场景把它设置为 UI 根节点。
-        var debugPanel = _worldContext.SystemScheduler.GetActivatedSystemList()
-            .OfType<DebugPanelSystem>()
-            .FirstOrDefault();
+        // Compose the debug panel, hotbar and backpack under one pass-through UI root.
+        // 把调试面板、快捷栏和背包组合到同一个可透传输入的 UI 根节点下。
+        var activatedSystems = _worldContext.SystemScheduler.GetActivatedSystemList();
+        var debugPanel = activatedSystems.OfType<DebugPanelSystem>().FirstOrDefault();
+        var hotbar = activatedSystems.OfType<HotbarSystem>().FirstOrDefault();
+        var backpack = activatedSystems.OfType<BackpackSystem>().FirstOrDefault();
+        var crafting = activatedSystems.OfType<CraftingStationSystem>().FirstOrDefault();
+        var uiRoot = new PassthroughPanel
+        {
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Stretch
+        };
         if (debugPanel?.Overlay != null)
         {
-            SetWidget(debugPanel.Overlay);
+            uiRoot.Widgets.Add(debugPanel.Overlay);
         }
+
+        if (hotbar?.Overlay != null)
+        {
+            uiRoot.Widgets.Add(hotbar.Overlay);
+        }
+
+        if (backpack?.Overlay != null)
+        {
+            uiRoot.Widgets.Add(backpack.Overlay);
+        }
+
+        if (crafting?.Overlay != null)
+        {
+            uiRoot.Widgets.Add(crafting.Overlay);
+        }
+
+        SetWidget(uiRoot);
 
         var spawnTile = new TileVector(
             (int)(spawnPosition.X / EngineConstant.TilePixelSize),
@@ -77,12 +150,45 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
         }
     }
 
+    public override bool OnBackRequested()
+    {
+        var systems = _worldContext.SystemScheduler.GetActivatedSystemList();
+        var crafting = systems.OfType<CraftingStationSystem>().FirstOrDefault();
+        if (crafting is { IsOpen: true })
+        {
+            crafting.Close();
+            return true;
+        }
+
+        var backpack = systems.OfType<BackpackSystem>().FirstOrDefault();
+        if (backpack is { IsOpen: true })
+        {
+            backpack.Close();
+            return true;
+        }
+
+        // Save on the tick thread first, then pop the scene from that thread.
+        // 先在 Tick 线程保存，再由 Tick 线程请求退出场景。
+        Interlocked.Exchange(ref _exitAfterSave, 1);
+        Interlocked.Exchange(ref _saveRequested, 1);
+        return true;
+    }
+
     public override void OnTick(long deltaMs, long globalTick)
     {
         _worldContext.SystemScheduler.NeedActivate(_worldContext);
         foreach (var system in _worldContext.SystemScheduler.GetActivatedSystemList())
         {
             system.OnTick(deltaMs, globalTick);
+        }
+
+        if (Interlocked.Exchange(ref _saveRequested, 0) != 0)
+        {
+            SaveNow();
+            if (Interlocked.Exchange(ref _exitAfterSave, 0) != 0)
+            {
+                AppContext.SceneStack.AddTask(new SceneStackTask { Type = StackType.Pop });
+            }
         }
     }
 
@@ -101,6 +207,15 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
 
     public override bool Input(SDL.Event sdlEvent)
     {
+        if ((SDL.EventType)sdlEvent.Type == SDL.EventType.KeyDown &&
+            sdlEvent.Key.Scancode == SDL.Scancode.F5 &&
+            !sdlEvent.Key.Repeat)
+        {
+            Interlocked.Exchange(ref _saveRequested, 1);
+            LogCat.Info("[Save] save requested");
+            return true;
+        }
+
         foreach (var system in _worldContext.SystemScheduler.GetActivatedSystemList())
         {
             if (system is not GameSystem gameSystem)
@@ -117,11 +232,50 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
         return false;
     }
 
+    private void SaveNow()
+    {
+        try
+        {
+            var playerEntity = _worldContext.PlayerEntity.GetValueOrDefault();
+            if (!_worldContext.PlayerEntity.HasValue ||
+                !_worldContext.EntityManager.IsAlive(playerEntity) ||
+                !_worldContext.EntityManager.TryGetComponent<Transform2D>(playerEntity, out var transform))
+            {
+                LogCat.Warn("[Save] skipped: player entity is missing");
+                return;
+            }
+
+            var player = SaveGameMapper.CapturePlayer(_worldContext, transform.Position);
+            var dimension = SaveGameMapper.CaptureDimension(_worldContext, startingDimension);
+            var manifest = new SaveManifest
+            {
+                SlotId = _saveSlotId,
+                WorldName = settings.WorldName,
+                Seed = settings.Seed,
+                Width = settings.Width,
+                Height = settings.Height,
+                ActiveDimensionPackId = startingDimension.PackId,
+                ActiveDimensionResourceId = startingDimension.ResourceId,
+                CreatedAtUtcTicks = _saveCreatedAtUtcTicks
+            };
+            SaveGameService.Save(AppContext, manifest, player, dimension);
+        }
+        catch (Exception exception)
+        {
+            LogCat.Error($"[Save] failed to build save data: {exception}");
+        }
+    }
+
     public override void OnDestroy()
     {
         // The tick thread may still be inside OnTick here. Dispose the world only
         // after the tick thread has stopped.
         // Tick 线程可能仍在执行 OnTick，等 Tick 线程停止后再释放世界。
+        if (AppContext.Ui != null)
+        {
+            AppContext.Ui.LetSceneHandleWheel = false;
+        }
+
         AppContext.DeferDispose(_worldContext);
         base.OnDestroy();
     }
@@ -148,7 +302,7 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
 
         for (var tileY = maxTileY; tileY >= minTileY; tileY--)
         {
-            if (!_worldContext.IsSolidTile(new TileVector(SpawnTileX, tileY)))
+            if (!_worldContext.CanStandOnTile(new TileVector(SpawnTileX, tileY)))
             {
                 continue;
             }
@@ -160,6 +314,48 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
 
         return new Vector2(SpawnTileX * (float)EngineConstant.TilePixelSize,
             maxTileY * (float)EngineConstant.TilePixelSize * 0.5F);
+    }
+
+    private void CreateStartingInventory()
+    {
+        var inventory = _worldContext.Inventory;
+        inventory.Clear();
+        inventory.SetHotbarSlot(0, CreateItemStack("pickaxe"));
+        inventory.SetHotbarSlot(1, CreateItemStack("hammer"));
+        inventory.SetHotbarSlot(2, CreateItemStack("dirt_item"));
+        inventory.SetHotbarSlot(3, CreateItemStack("large_block_item"));
+        inventory.SetHotbarSlot(4, CreateItemStack("workbench_item"));
+        inventory.SetHotbarSlot(5, CreateItemStack("furnace_item"));
+        inventory.SetBackpackSlot(0, CreateItemStack("tool_handle"));
+        inventory.SelectedIndex = 0;
+    }
+
+    private ItemStack? CreateItemStack(string itemId)
+    {
+        var item = AppContext.DataRepository.GetResourceList<ItemResource>()
+            .FirstOrDefault(candidate => candidate.ResourceId == itemId);
+        if (item == null)
+        {
+            LogCat.Warn($"Starting item '{itemId}' was not found.");
+            return null;
+        }
+
+        return new ItemStack
+        {
+            Item = new ResourceRef
+            {
+                RequesterPackId = item.PackId,
+                TargetPackId = item.PackId,
+                ResourceType = "item",
+                ResourceId = item.ResourceId
+            },
+            Count = itemId switch
+            {
+                "dirt_item" => 64,
+                "large_block_item" => 16,
+                _ => 1
+            }
+        };
     }
 
     private Entity CreatePlayer(Vector2 spawnPosition)
@@ -179,6 +375,8 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
             Tint = new Color(88, 180, 255),
             ZOrder = 10
         });
+        _worldContext.PlayerEntity = playerEntity;
+        LogCat.Debug($"[GameScene] create player id={playerEntity.Id} version={playerEntity.Version}");
         return playerEntity;
     }
 
@@ -199,6 +397,8 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
             Target = target,
             Smoothing = 10.0F
         });
+        _worldContext.CameraEntity = cameraEntity;
+        LogCat.Debug($"[GameScene] create camera id={cameraEntity.Id} version={cameraEntity.Version}");
     }
 
     private void CreateTileLayers()

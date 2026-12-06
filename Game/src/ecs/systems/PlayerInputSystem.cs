@@ -14,7 +14,6 @@ public class PlayerInputSystem : GameSystem
 {
     private readonly object _inputLock = new();
     private readonly HashSet<SDL.Scancode> _keys = [];
-    private readonly List<Entity> _players = [];
     private bool _jumpQueued;
 
     public override int Order => -300;
@@ -70,10 +69,10 @@ public class PlayerInputSystem : GameSystem
 
         var moveAxis = (right ? 1.0F : 0.0F) - (left ? 1.0F : 0.0F);
 
-        Entities.Query<PlayerInputComponent>(_players);
-        foreach (var playerEntity in _players)
+        var playerEntity = GameWorld.PlayerEntity.GetValueOrDefault();
+        if (GameWorld.PlayerEntity.HasValue && Entities.IsAlive(playerEntity) &&
+            Entities.TryGetComponent<PlayerInputComponent>(playerEntity, out var input))
         {
-            var input = Entities.GetComponent<PlayerInputComponent>(playerEntity);
             input.MoveAxis = moveAxis;
             input.JumpRequested = jumpRequested;
             Entities.SetComponent(playerEntity, input);

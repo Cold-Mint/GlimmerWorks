@@ -86,6 +86,14 @@ public class DimensionResource : Resource
     [TomlPropertyName("biomes")]
     public List<ResourceRef> Biomes { get; set; } = [];
 
+    /// <summary>
+    /// <para>Structures available in this dimension.</para>
+    /// <para>该维度可用的结构列表。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("structures")]
+    public List<ResourceRef> Structures { get; set; } = [];
+
     private const string TileResourceType = "tile";
 
     /// <summary>
@@ -175,6 +183,11 @@ public class DimensionResource : Resource
         foreach (var biome in Biomes)
         {
             biome.RequesterPackId = selfPackId;
+        }
+
+        foreach (var structure in Structures)
+        {
+            structure.RequesterPackId = selfPackId;
         }
 
         foreach (var tileOverRide in TileOverRide)

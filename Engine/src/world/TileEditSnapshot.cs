@@ -1,0 +1,13 @@
+using GlimmerWorks.Engine.Math;
+
+namespace GlimmerWorks.Engine.World;
+
+/// <summary>
+/// <para>A persisted player edit of one tile layer.</para>
+/// <para>一个已持久化的玩家瓦片图层修改。</para>
+/// </summary>
+public readonly record struct TileEditSnapshot(
+    ChunkVertexVector Chunk,
+    TileLayerType Layer,
+    int Index,
+    TileStatus Status);

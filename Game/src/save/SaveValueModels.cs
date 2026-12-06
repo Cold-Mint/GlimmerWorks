@@ -1,0 +1,75 @@
+using GlimmerWorks.Engine.Mods;
+using MemoryPack;
+
+namespace GlimmerWorks.Game.Save;
+
+[MemoryPackable]
+public sealed partial class SavedResourceRef
+{
+    public string RequesterPackId { get; set; } = string.Empty;
+    public string TargetPackId { get; set; } = string.Empty;
+    public string ResourceType { get; set; } = string.Empty;
+    public string ResourceId { get; set; } = string.Empty;
+
+    public static SavedResourceRef From(ResourceRef reference)
+    {
+        return new SavedResourceRef
+        {
+            RequesterPackId = reference.RequesterPackId,
+            TargetPackId = reference.TargetPackId,
+            ResourceType = reference.ResourceType,
+            ResourceId = reference.ResourceId
+        };
+    }
+
+    public ResourceRef ToResourceRef()
+    {
+        return new ResourceRef
+        {
+            RequesterPackId = RequesterPackId,
+            TargetPackId = TargetPackId,
+            ResourceType = ResourceType,
+            ResourceId = ResourceId
+        };
+    }
+}
+
+[MemoryPackable]
+public sealed partial class SavedItemStack
+{
+    public SavedResourceRef Item { get; set; } = new();
+    public int Count { get; set; } = 1;
+    public List<SavedResourceRef> Abilities { get; set; } = [];
+}
+
+[MemoryPackable]
+public sealed partial class SavedTileEdit
+{
+    public int ChunkX { get; set; }
+    public int ChunkY { get; set; }
+    public int Layer { get; set; }
+    public int Index { get; set; }
+    public SavedResourceRef Tile { get; set; } = new();
+    public int TerrainType { get; set; }
+    public bool IsLargeTilePart { get; set; }
+    public int LargeOriginX { get; set; }
+    public int LargeOriginY { get; set; }
+}
+
+[MemoryPackable]
+public sealed partial class SavedMiningProgress
+{
+    public int ChunkX { get; set; }
+    public int ChunkY { get; set; }
+    public int Layer { get; set; }
+    public int Index { get; set; }
+    public float Progress { get; set; }
+}
+
+[MemoryPackable]
+public sealed partial class SavedDrop
+{
+    public float X { get; set; }
+    public float Y { get; set; }
+    public SavedItemStack Stack { get; set; } = new();
+}

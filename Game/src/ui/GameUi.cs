@@ -41,6 +41,12 @@ internal sealed class MyraGameUi : IDisposable
 
     public Desktop Desktop { get; }
 
+    /// <summary>
+    /// <para>When true, mouse wheel events are passed to the scene instead of Myra.</para>
+    /// <para>为 true 时，鼠标滚轮事件交给场景处理，而不是 Myra。</para>
+    /// </summary>
+    public bool LetSceneHandleWheel { get; set; }
+
     public void SetRoot(Widget? widget)
     {
         if (ReferenceEquals(Desktop.Root, widget))
@@ -82,7 +88,7 @@ internal sealed class MyraGameUi : IDisposable
                 // 有模态控件或键盘焦点时，键盘事件归 UI。
                 return Desktop.HasModalWidget || Desktop.FocusedKeyboardWidget is not null;
             case SDL.EventType.MouseWheel:
-                if (!IsPointerOverUi)
+                if (LetSceneHandleWheel || !IsPointerOverUi)
                 {
                     return false;
                 }
@@ -92,7 +98,15 @@ internal sealed class MyraGameUi : IDisposable
             case SDL.EventType.MouseButtonDown:
             case SDL.EventType.MouseButtonUp:
             case SDL.EventType.MouseMotion:
-                return IsPointerOverUi;
+            {
+                var overUi = IsPointerOverUi;
+                if ((SDL.EventType)sdlEvent.Type == SDL.EventType.MouseButtonDown)
+                {
+                    LogCat.Debug($"[UI] mouse button down handled={overUi}");
+                }
+
+                return overUi;
+            }
             default:
                 return false;
         }

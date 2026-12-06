@@ -2,11 +2,19 @@ using GlimmerWorks.Engine.Log;
 using GlimmerWorks.Engine.Math;
 using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Engine.World.Noise;
+using GlimmerWorks.Engine.World.Structures;
 
 namespace GlimmerWorks.Engine.World.Terrain;
 
 public class TerrainGenerator
 {
+    private readonly StructurePlacer _structurePlacer;
+
+    public TerrainGenerator(StructurePlacer? structurePlacer = null)
+    {
+        _structurePlacer = structurePlacer ?? new StructurePlacer();
+    }
+
     /// <summary>
     /// <para>Generate one terrain set from the dimension's elevation noise.</para>
     /// <para>根据维度的高度噪声生成一个地形集合。</para>
@@ -90,6 +98,8 @@ public class TerrainGenerator
             }
         }
 
+        _structurePlacer.PlaceStructures(appContext, dimensionResource, terrainSet, terrainVertexVector,
+            worldSettings);
         return terrainSet;
     }
 

@@ -1,6 +1,7 @@
 using System.Numerics;
 using GlimmerWorks.Engine;
 using GlimmerWorks.Engine.Math;
+using GlimmerWorks.Engine.World;
 using GlimmerWorks.Engine.World.Ecs;
 using GlimmerWorks.Game.Ecs.Components;
 using JetBrains.Annotations;
@@ -16,8 +17,6 @@ public class PlayerMovementSystem : GameSystem
 {
     private const float CollisionEpsilon = 0.001F;
 
-    private readonly List<Entity> _players = [];
-
     public override int Order => -200;
 
     public override IReadOnlyList<Type> DependentComponents { get; } =
@@ -25,20 +24,18 @@ public class PlayerMovementSystem : GameSystem
 
     public override void OnTick(long deltaMs, long globalTick)
     {
-        Entities.Query<Transform2D, VelocityComponent, PlayerComponent, PlayerInputComponent>(_players);
         var deltaSeconds = MathF.Min(deltaMs / 1000.0F, 0.1F);
-        if (deltaSeconds <= 0.0F)
+        var playerEntity = GameWorld.PlayerEntity.GetValueOrDefault();
+        if (deltaSeconds <= 0.0F || !GameWorld.PlayerEntity.HasValue || !Entities.IsAlive(playerEntity) ||
+            !Entities.TryGetComponent<Transform2D>(playerEntity, out var transform) ||
+            !Entities.TryGetComponent<VelocityComponent>(playerEntity, out var velocityComponent) ||
+            !Entities.TryGetComponent<PlayerComponent>(playerEntity, out var player) ||
+            !Entities.TryGetComponent<PlayerInputComponent>(playerEntity, out var input))
         {
             return;
         }
 
-        foreach (var playerEntity in _players)
         {
-            var transform = Entities.GetComponent<Transform2D>(playerEntity);
-            var velocityComponent = Entities.GetComponent<VelocityComponent>(playerEntity);
-            var player = Entities.GetComponent<PlayerComponent>(playerEntity);
-            var input = Entities.GetComponent<PlayerInputComponent>(playerEntity);
-
             var velocity = velocityComponent.Value;
             var grounded = player.Grounded;
             var halfWidth = player.BodySize.X * 0.5F;
@@ -86,7 +83,7 @@ public class PlayerMovementSystem : GameSystem
 
         var nextX = position.X + velocity.X * deltaSeconds;
         var candidate = new Vector2(nextX, position.Y);
-        if (!OverlapsSolid(candidate, bodySize))
+        if (!OverlapsBlocked(candidate, bodySize, horizontal: true, velocity.X))
         {
             position.X = nextX;
             return;
@@ -111,7 +108,7 @@ public class PlayerMovementSystem : GameSystem
     {
         var nextY = position.Y + velocity.Y * deltaSeconds;
         var candidate = new Vector2(position.X, nextY);
-        if (!OverlapsSolid(candidate, bodySize))
+        if (!OverlapsBlocked(candidate, bodySize, horizontal: false, velocity.Y))
         {
             position.Y = nextY;
             if (velocity.Y < 0.0F)
@@ -181,7 +178,7 @@ public class PlayerMovementSystem : GameSystem
         }
     }
 
-    private bool OverlapsSolid(Vector2 center, Size bodySize)
+    private bool OverlapsBlocked(Vector2 center, Size bodySize, bool horizontal, float direction)
     {
         var halfWidth = bodySize.X * 0.5F;
         var halfHeight = bodySize.Y * 0.5F;
@@ -195,16 +192,20 @@ public class PlayerMovementSystem : GameSystem
         var minTileY = FloorToInt(bottom / EngineConstant.TilePixelSize);
         var maxTileY = FloorToInt((top - CollisionEpsilon) / EngineConstant.TilePixelSize);
 
+        // Moving right hits a tile's left side; moving left hits its right side.
+        // Moving down hits a tile's top side; moving up hits its bottom side.
+        // 向右移动撞到瓦片左侧；向左移动撞到右侧。
+        // 向下移动撞到上方；向上移动撞到下方。
+        var blockingSide = horizontal
+            ? direction > 0.0F ? TileCollisionMask.Left : TileCollisionMask.Right
+            : direction < 0.0F ? TileCollisionMask.Top : TileCollisionMask.Bottom;
+
         for (var tileY = minTileY; tileY <= maxTileY; tileY++)
         {
-            if (tileY < 0)
-            {
-                return true;
-            }
-
             for (var tileX = minTileX; tileX <= maxTileX; tileX++)
             {
-                if (World.IsSolidTile(new TileVector(tileX, tileY)))
+                var mask = World.GetTileCollisionMask(new TileVector(tileX, tileY));
+                if ((mask & blockingSide) != 0)
                 {
                     return true;
                 }

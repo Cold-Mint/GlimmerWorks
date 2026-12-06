@@ -20,12 +20,20 @@ public class SystemScheduler
     /// <para>激活的系统列表</para>
     /// </summary>
     private readonly List<ISystem> _activatedSystemList = new();
+    private readonly object _sync = new();
 
     private WorldContext? _worldContext;
 
+    /// <summary>
+    /// <para>Get a snapshot of the activated systems. The tick thread may activate or deactivate systems while the render thread is enumerating.</para>
+    /// <para>获取已激活系统的快照。Tick 线程可能在渲染线程枚举期间激活或停用系统。</para>
+    /// </summary>
     public IReadOnlyList<ISystem> GetActivatedSystemList()
     {
-        return _activatedSystemList;
+        lock (_sync)
+        {
+            return _activatedSystemList.ToArray();
+        }
     }
 
     /// <summary>
@@ -193,46 +201,60 @@ public class SystemScheduler
         }
 
         var entityManager = worldContext.EntityManager;
-        var changed = false;
+        var activated = new List<ISystem>();
+        var deactivated = new List<ISystem>();
 
-        // Use an index loop instead of foreach because items are removed while iterating.
-        // 遍历过程中会移除元素，所以使用索引循环而不是 foreach。
-        for (var i = 0; i < _disabledSystemList.Count;)
+        lock (_sync)
         {
-            var system = _disabledSystemList[i];
-            if (!AreDependenciesSatisfied(system, entityManager))
+            // Use an index loop instead of foreach because items are removed while iterating.
+            // 遍历过程中会移除元素，所以使用索引循环而不是 foreach。
+            for (var i = 0; i < _disabledSystemList.Count;)
             {
-                i++;
-                continue;
+                var system = _disabledSystemList[i];
+                if (!AreDependenciesSatisfied(system, entityManager))
+                {
+                    i++;
+                    continue;
+                }
+
+                _disabledSystemList.RemoveAt(i);
+                _activatedSystemList.Add(system);
+                activated.Add(system);
             }
 
-            _disabledSystemList.RemoveAt(i);
-            _activatedSystemList.Add(system);
-            changed = true;
+            for (var i = 0; i < _activatedSystemList.Count;)
+            {
+                var system = _activatedSystemList[i];
+                if (AreDependenciesSatisfied(system, entityManager))
+                {
+                    i++;
+                    continue;
+                }
+
+                _activatedSystemList.RemoveAt(i);
+                _disabledSystemList.Add(system);
+                deactivated.Add(system);
+            }
+
+            if (activated.Count > 0 || deactivated.Count > 0)
+            {
+                SortSystems(_disabledSystemList);
+                SortSystems(_activatedSystemList);
+            }
+        }
+
+        // Callbacks run outside the lock so they can safely query scheduler state.
+        // 回调在锁外执行，避免回调中访问调度器状态时死锁。
+        foreach (var system in activated)
+        {
             LogCat.Info($"Activate system: {GetSystemName(system)}");
             system.OnActivateStatusChanged(true);
         }
 
-        for (var i = 0; i < _activatedSystemList.Count;)
+        foreach (var system in deactivated)
         {
-            var system = _activatedSystemList[i];
-            if (AreDependenciesSatisfied(system, entityManager))
-            {
-                i++;
-                continue;
-            }
-
-            _activatedSystemList.RemoveAt(i);
-            _disabledSystemList.Add(system);
-            changed = true;
             LogCat.Info($"Disable system: {GetSystemName(system)}");
             system.OnActivateStatusChanged(false);
-        }
-
-        if (changed)
-        {
-            SortSystems(_disabledSystemList);
-            SortSystems(_activatedSystemList);
         }
     }
 

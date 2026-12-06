@@ -1,4 +1,5 @@
 using GlimmerWorks.Engine.Attributes;
+using GlimmerWorks.Engine.World;
 using JetBrains.Annotations;
 using Tomlyn.Serialization;
 
@@ -142,18 +143,18 @@ public class StructureResource : Resource
     public int LeafVerticalSpacing { get; set; }
 
     /// <summary>
-    /// <para>Trunk layer bit mask.</para>
-    /// <para>树干图层位掩码。</para>
+    /// <para>Trunk target layer: 1 background, 4 background decoration, 8 ground.</para>
+    /// <para>树干目标图层：1 背景、4 背景装饰、8 地面。</para>
     /// </summary>
     [UsedImplicitly] [TomlPropertyName("trunk_layer")]
-    public int TrunkLayer { get; set; }
+    public TileLayerType TrunkLayer { get; set; }
 
     /// <summary>
-    /// <para>Leaves layer bit mask.</para>
-    /// <para>树叶图层位掩码。</para>
+    /// <para>Leaves target layer: 1 background, 4 background decoration, 8 ground.</para>
+    /// <para>树叶目标图层：1 背景、4 背景装饰、8 地面。</para>
     /// </summary>
     [UsedImplicitly] [TomlPropertyName("leaves_layer")]
-    public int LeavesLayer { get; set; }
+    public TileLayerType LeavesLayer { get; set; }
 
     public override void BeforeRegister(string selfPackId)
     {
@@ -205,9 +206,9 @@ public class StaticStructureTileResource
     public int Y { get; set; }
 
     /// <summary>
-    /// <para>Layer bit mask (1/2/4).</para>
-    /// <para>图层位掩码（1/2/4）。</para>
+    /// <para>Target layer: 1 background, 4 background decoration, 8 ground.</para>
+    /// <para>目标图层：1 背景、4 背景装饰、8 地面。</para>
     /// </summary>
     [UsedImplicitly] [TomlPropertyName("layer")]
-    public int Layer { get; set; }
+    public TileLayerType Layer { get; set; }
 }

@@ -2,7 +2,7 @@ using System.Globalization;
 using GlimmerWorks.Engine.Attributes;
 using GlimmerWorks.Engine.Configuration;
 using GlimmerWorks.Game.Ui.Theme;
-using GlimmerWorks.Game.Widgets;
+using Myra.Graphics2D.Brushes;
 using Myra.Graphics2D.UI;
 using CheckBox = GlimmerWorks.Game.Widgets.CheckBox;
 using InputText = GlimmerWorks.Game.Widgets.InputText;
@@ -58,14 +58,151 @@ public static class PreferenceWidgetFactory
 
     private static Widget CreateNumber(GameTheme theme, PreferenceBinding binding, Action<string> onError)
     {
+        var attribute = binding.Entry.Attribute;
+        var valueType = Nullable.GetUnderlyingType(binding.Entry.ValueType) ?? binding.Entry.ValueType;
+        var integral = IsIntegral(valueType);
+        var step = Math.Max(0.0001, attribute.Step);
+        if (integral)
+        {
+            step = Math.Max(1.0, step);
+        }
+
+        var current = binding.GetValue() == null
+            ? 0.0
+            : Convert.ToDouble(binding.GetValue(), CultureInfo.InvariantCulture);
+        var min = attribute.Min > double.MinValue ? attribute.Min : current - 100.0;
+        var max = attribute.Max < double.MaxValue ? attribute.Max : current + 100.0;
+        if (max <= min)
+        {
+            max = min + 100.0;
+        }
+
+        var value = Math.Clamp(current, min, max);
+        var slider = new HorizontalSlider((string?)null)
+        {
+            Minimum = (float)min,
+            Maximum = (float)max,
+            Value = (float)value,
+            WheelAdjustment = true,
+            WheelStep = (float)step,
+            Width = 360,
+            MinWidth = 360,
+            Height = theme.MinHeight,
+            MinHeight = theme.MinHeight,
+            VerticalAlignment = VerticalAlignment.Center,
+            Background = new RoundedCornersSolidBrush(theme.InputTextBackground) { Radius = theme.Radius }
+        };
+
+        var knob = slider.ImageButton;
+        knob.Content = null;
+        knob.Width = 26;
+        knob.Height = 26;
+        knob.MinWidth = 26;
+        knob.MinHeight = 26;
+        knob.HorizontalAlignment = HorizontalAlignment.Left;
+        knob.VerticalAlignment = VerticalAlignment.Center;
+        knob.Background = new RoundedCornersSolidBrush(theme.Primary) { Radius = 13 };
+        knob.OverBackground = new RoundedCornersSolidBrush(theme.PrimaryOver()) { Radius = 13 };
+        knob.PressedBackground = new RoundedCornersSolidBrush(theme.PrimaryPressed()) { Radius = 13 };
+        knob.MouseCursor = MouseCursorType.Hand;
+
         var input = new InputText(theme)
         {
-            Text = Convert.ToString(binding.GetValue(), CultureInfo.InvariantCulture) ?? string.Empty,
-            HorizontalAlignment = HorizontalAlignment.Stretch
+            Text = FormatNumber(value, integral, step),
+            Width = 110,
+            MinWidth = 110,
+            HorizontalAlignment = HorizontalAlignment.Left
         };
+
+        var updating = false;
         input.TextChanged += (_, _) =>
-            Report(binding.TrySetValue(input.Text, out var error), error, onError);
-        return input;
+        {
+            if (updating)
+            {
+                return;
+            }
+
+            if (!binding.TrySetValue(input.Text, out var error))
+            {
+                Report(false, error, onError);
+                return;
+            }
+
+            if (!double.TryParse(input.Text, NumberStyles.Float, CultureInfo.InvariantCulture,
+                    out var parsed))
+            {
+                return;
+            }
+
+            updating = true;
+            slider.Value = (float)Math.Clamp(parsed, min, max);
+            updating = false;
+        };
+
+        slider.ValueChangedByUser += (_, args) =>
+        {
+            var snapped = SnapToStep(args.NewValue, min, step, integral);
+            snapped = Math.Clamp(snapped, min, max);
+            if (MathF.Abs(slider.Value - (float)snapped) > 0.0001F)
+            {
+                updating = true;
+                slider.Value = (float)snapped;
+                updating = false;
+            }
+
+            if (!binding.TrySetValue(snapped, out var error))
+            {
+                Report(false, error, onError);
+                return;
+            }
+
+            updating = true;
+            input.Text = FormatNumber(snapped, integral, step);
+            updating = false;
+        };
+
+        var row = new HorizontalStackPanel
+        {
+            Spacing = 10,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        row.Widgets.Add(slider);
+        row.Widgets.Add(input);
+        return row;
+    }
+
+    private static double SnapToStep(double value, double min, double step, bool integral)
+    {
+        var snapped = min + Math.Round((value - min) / step) * step;
+        return integral ? Math.Round(snapped) : snapped;
+    }
+
+    private static string FormatNumber(double value, bool integral, double step)
+    {
+        if (integral)
+        {
+            return Convert.ToInt64(value, CultureInfo.InvariantCulture)
+                .ToString(CultureInfo.InvariantCulture);
+        }
+
+        var decimals = CountDecimalPlaces(step);
+        var format = decimals <= 0 ? "0" : "0." + new string('#', decimals);
+        return value.ToString(format, CultureInfo.InvariantCulture);
+    }
+
+    private static int CountDecimalPlaces(double step)
+    {
+        var text = step.ToString("0.################", CultureInfo.InvariantCulture);
+        var dot = text.IndexOf('.');
+        return dot < 0 ? 0 : text.Length - dot - 1;
+    }
+
+    private static bool IsIntegral(Type type)
+    {
+        return type == typeof(byte) || type == typeof(sbyte) ||
+               type == typeof(short) || type == typeof(ushort) ||
+               type == typeof(int) || type == typeof(uint) ||
+               type == typeof(long) || type == typeof(ulong);
     }
 
     private static Widget CreateEnum(GameAppContext appContext, PreferenceBinding binding,

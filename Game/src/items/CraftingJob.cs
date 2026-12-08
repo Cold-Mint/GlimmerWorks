@@ -8,15 +8,18 @@ namespace GlimmerWorks.Game.Items;
 /// </summary>
 public sealed class CraftingJob
 {
-    public CraftingJob(RecipeResource recipe, long startTick)
+    public CraftingJob(RecipeResource recipe, long startTick, IItemStore store)
     {
         Recipe = recipe;
+        Store = store;
         StartTick = startTick;
         DurationTicks = Math.Max(0, recipe.CraftTimeTicks);
         FinishTick = startTick + DurationTicks;
     }
 
     public RecipeResource Recipe { get; }
+
+    public IItemStore Store { get; }
 
     public long StartTick { get; }
 

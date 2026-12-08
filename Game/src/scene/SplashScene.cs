@@ -10,7 +10,6 @@ using GlimmerWorks.Game.Ui.Theme;
 using Myra.Graphics2D;
 using Myra.Graphics2D.UI;
 
-
 namespace GlimmerWorks.Game.Scene;
 
 public class SplashScene(GameAppContext appContext) : BaseScene(appContext)

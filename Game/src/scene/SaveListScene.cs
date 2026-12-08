@@ -7,7 +7,6 @@ using GlimmerWorks.Engine.World;
 using GlimmerWorks.Game.Save;
 using GlimmerWorks.Game.Ui.Theme;
 using GlimmerWorks.Game.Widgets;
-using Myra.Events;
 using Myra.Graphics2D;
 using Myra.Graphics2D.Brushes;
 using Myra.Graphics2D.UI;
@@ -17,11 +16,19 @@ namespace GlimmerWorks.Game.Scene;
 
 /// <summary>
 /// <para>SaveListScene</para>
-/// <para>存档列表。当前使用单存档槽位。</para>
+/// <para>存档列表。支持搜索、选择、载入、删除和新建存档。</para>
 /// </summary>
 public class SaveListScene(GameAppContext appContext) : BaseScene(appContext)
 {
+    private readonly List<SaveSlotInfo> _allSlots = [];
+
     private bool _resumedOnce;
+    private SaveSlotInfo? _selectedSlot;
+
+    private VerticalStackPanel? _saveStack;
+    private InputText? _searchInput;
+    private FilledButton? _loadButton;
+    private OutlinedButton? _deleteButton;
 
     public override void OnCreate()
     {
@@ -52,13 +59,17 @@ public class SaveListScene(GameAppContext appContext) : BaseScene(appContext)
         {
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
-            MinWidth = 680,
+            MinWidth = 900,
             Padding = new Thickness(36, 28),
             Background = new RoundedCornersSolidBrush(new FSColor(255, 255, 255)) { Radius = 16 }
         };
         panel.Widgets.Add(card);
 
-        var content = new VerticalStackPanel { Spacing = 16 };
+        var content = new VerticalStackPanel
+        {
+            Spacing = 10,
+            VerticalAlignment = VerticalAlignment.Top
+        };
         card.Widgets.Add(content);
         content.Widgets.Add(new Label(AppContext.Theme)
         {
@@ -67,43 +78,48 @@ public class SaveListScene(GameAppContext appContext) : BaseScene(appContext)
             TextAlign = TextHorizontalAlignment.Left
         });
 
-        var slots = SaveGameService.ListSlots(AppContext);
-        if (slots.Count > 0)
+        _searchInput = new InputText(AppContext.Theme)
         {
-            var saveStack = new VerticalStackPanel { Spacing = 8 };
-            foreach (var slot in slots)
-            {
-                var saveButton = new FilledButton(AppContext.Theme, FormatSaveLabel(slot.Manifest))
-                {
-                    MinWidth = 560
-                };
-                saveButton.Click += (_, _) => LoadSave(slot);
-                saveStack.Widgets.Add(saveButton);
-            }
+            HintText = AppContext.Localizer["Search saves"].Value,
+            HorizontalAlignment = HorizontalAlignment.Stretch
+        };
+        _searchInput.TextChanged += (_, _) => RefreshSaveRows();
+        content.Widgets.Add(_searchInput);
 
-            content.Widgets.Add(new ScrollViewer
-            {
-                Content = saveStack,
-                MaxHeight = 520,
-                ShowVerticalScrollBar = true,
-                ShowHorizontalScrollBar = false
-            });
-        }
-        else
+        _saveStack = new VerticalStackPanel { Spacing = 8 };
+        content.Widgets.Add(new ScrollViewer
         {
-            content.Widgets.Add(new Label(AppContext.Theme)
-            {
-                Text = AppContext.Localizer["No saves"].Value,
-                TextAlign = TextHorizontalAlignment.Left
-            });
-        }
+            Content = _saveStack,
+            MinHeight = 180,
+            MaxHeight = 300,
+            ShowVerticalScrollBar = true,
+            ShowHorizontalScrollBar = false
+        });
+
+        var actionRow = new HorizontalStackPanel
+        {
+            Spacing = 12,
+            HorizontalAlignment = HorizontalAlignment.Left
+        };
+        _loadButton = new FilledButton(AppContext.Theme, AppContext.Localizer["Load"].Value);
+        _loadButton.Click += LoadButtonOnClick;
+        actionRow.Widgets.Add(_loadButton);
+        _deleteButton = new OutlinedButton(AppContext.Theme, AppContext.Localizer["Delete"].Value);
+        _deleteButton.Click += DeleteButtonOnClick;
+        actionRow.Widgets.Add(_deleteButton);
+
+        var actionSection = new VerticalStackPanel { Spacing = 8 };
+        actionSection.Widgets.Add(actionRow);
 
         var buttonRow = new HorizontalStackPanel
         {
             Spacing = 12,
-            HorizontalAlignment = HorizontalAlignment.Right,
-            Margin = new Thickness(0, 12, 0, 0)
+            HorizontalAlignment = HorizontalAlignment.Right
         };
+        var refreshButton = new OutlinedButton(AppContext.Theme, AppContext.Localizer["Refresh"].Value);
+        refreshButton.Click += (_, _) => RefreshSlots();
+        buttonRow.Widgets.Add(refreshButton);
+
         var newGameButton = new OutlinedButton(AppContext.Theme,
             AppContext.Localizer["New Game"].Value);
         newGameButton.Click += NewGameButtonOnClick;
@@ -113,20 +129,202 @@ public class SaveListScene(GameAppContext appContext) : BaseScene(appContext)
         backButton.Click += BackButtonOnClick;
         buttonRow.Widgets.Add(backButton);
 
-        content.Widgets.Add(buttonRow);
+        actionSection.Widgets.Add(buttonRow);
+        content.Widgets.Add(actionSection);
         SetWidget(panel);
+        RefreshSlots();
+    }
+
+    private void RefreshSlots(string? preferredSlotId = null)
+    {
+        var selection = preferredSlotId ?? _selectedSlot?.SlotId;
+        _allSlots.Clear();
+        _allSlots.AddRange(SaveGameService.ListSlots(AppContext));
+        _selectedSlot = selection == null
+            ? null
+            : _allSlots.FirstOrDefault(slot => slot.SlotId == selection);
+        RefreshSaveRows();
+    }
+
+    private void RefreshSaveRows()
+    {
+        if (_saveStack == null)
+        {
+            return;
+        }
+
+        var search = _searchInput?.Text?.Trim() ?? string.Empty;
+        _saveStack.Widgets.Clear();
+
+        var filtered = _allSlots
+            .Where(slot => MatchesSearch(slot, search))
+            .ToArray();
+        if (_selectedSlot != null && filtered.All(slot => slot.SlotId != _selectedSlot.SlotId))
+        {
+            _selectedSlot = null;
+        }
+
+        if (filtered.Length == 0)
+        {
+            _saveStack.Widgets.Add(new Label(AppContext.Theme)
+            {
+                Text = _allSlots.Count == 0
+                    ? AppContext.Localizer["No saves"].Value
+                    : AppContext.Localizer["No matching saves"].Value,
+                TextAlign = TextHorizontalAlignment.Left
+            });
+        }
+        else
+        {
+            foreach (var slot in filtered)
+            {
+                _saveStack.Widgets.Add(CreateSaveRow(slot,
+                    _selectedSlot != null && _selectedSlot.SlotId == slot.SlotId));
+            }
+        }
+
+        UpdateSelectionUi();
+    }
+
+    private Button CreateSaveRow(SaveSlotInfo slot, bool selected)
+    {
+        var theme = AppContext.Theme;
+        var title = new Label(theme)
+        {
+            Text = GetSaveName(slot.Manifest),
+            Font = theme.GetFont(ThemeFontKind.Small),
+            TextColor = selected ? theme.OnPrimary : theme.OnSurface,
+            TextAlign = TextHorizontalAlignment.Left,
+            MinHeight = 0
+        };
+        var details = new Label(theme)
+        {
+            Text = FormatSaveLabel(slot.Manifest),
+            Font = theme.GetFont(ThemeFontKind.Tiny),
+            TextColor = selected ? new FSColor(235, 230, 250) : new FSColor(100, 100, 110),
+            TextAlign = TextHorizontalAlignment.Left,
+            MinHeight = 0
+        };
+        var content = new VerticalStackPanel { Spacing = 2 };
+        content.Widgets.Add(title);
+        content.Widgets.Add(details);
+
+        var button = new Button
+        {
+            Content = content,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            MinWidth = 0,
+            MinHeight = 0,
+            Padding = new Thickness(12, 8),
+            AcceptsKeyboardFocus = false,
+            Background = new SolidBrush(selected
+                ? theme.Primary
+                : new FSColor(245, 245, 250)),
+            OverBackground = new SolidBrush(selected
+                ? theme.PrimaryOver()
+                : new FSColor(235, 235, 242)),
+            PressedBackground = new SolidBrush(selected
+                ? theme.PrimaryPressed()
+                : new FSColor(225, 225, 235))
+        };
+        button.Click += (_, _) => SelectSlot(slot);
+        return button;
+    }
+
+    private void SelectSlot(SaveSlotInfo slot)
+    {
+        _selectedSlot = slot;
+        RefreshSaveRows();
+    }
+
+    private void UpdateSelectionUi()
+    {
+        var hasSelection = _selectedSlot != null;
+        if (_loadButton != null)
+        {
+            _loadButton.Enabled = hasSelection;
+        }
+
+        if (_deleteButton != null)
+        {
+            _deleteButton.Enabled = hasSelection;
+        }
+    }
+
+    private bool MatchesSearch(SaveSlotInfo slot, string term)
+    {
+        if (string.IsNullOrWhiteSpace(term))
+        {
+            return true;
+        }
+
+        return GetSaveName(slot.Manifest).Contains(term, StringComparison.OrdinalIgnoreCase) ||
+               FormatSaveLabel(slot.Manifest).Contains(term, StringComparison.OrdinalIgnoreCase) ||
+               slot.SlotId.Contains(term, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private string GetSaveName(SaveManifest manifest)
+    {
+        return string.IsNullOrWhiteSpace(manifest.WorldName)
+            ? AppContext.Localizer["Unnamed World"].Value
+            : manifest.WorldName;
     }
 
     private string FormatSaveLabel(SaveManifest manifest)
     {
-        var name = string.IsNullOrWhiteSpace(manifest.WorldName)
-            ? AppContext.Localizer["Unnamed World"].Value
-            : manifest.WorldName;
         var time = manifest.UpdatedAtUtcTicks > 0
             ? new DateTime(manifest.UpdatedAtUtcTicks, DateTimeKind.Utc).ToLocalTime()
                 .ToString("yyyy-MM-dd HH:mm")
             : "-";
-        return $"{name}    Seed: {manifest.Seed}    Dimensions: {manifest.Dimensions.Count}    {time}";
+        return $"Seed: {manifest.Seed}    Dimensions: {manifest.Dimensions.Count}    {time}";
+    }
+
+    private void LoadButtonOnClick(object sender, Myra.Events.MyraEventArgs e)
+    {
+        if (_selectedSlot != null)
+        {
+            LoadSave(_selectedSlot);
+        }
+    }
+
+    private void DeleteButtonOnClick(object sender, Myra.Events.MyraEventArgs e)
+    {
+        if (_selectedSlot is not { } slot)
+        {
+            return;
+        }
+
+        AppContext.Dialogs.ShowConfirm(
+            AppContext.Localizer["Delete"].Value,
+            AppContext.Localizer["Confirm delete save"].Value,
+            AppContext.Localizer["Delete"].Value,
+            AppContext.Localizer["Cancel"].Value,
+            () => DeleteSlot(slot));
+    }
+
+    private void DeleteSlot(SaveSlotInfo slot)
+    {
+        if (SaveGameService.Delete(AppContext, slot.SlotId))
+        {
+            if (_selectedSlot?.SlotId == slot.SlotId)
+            {
+                _selectedSlot = null;
+            }
+
+            RefreshSlots();
+            if (_allSlots.Count == 0)
+            {
+                AppContext.SceneStack.AddTask(new SceneStackTask
+                {
+                    Type = StackType.Replace,
+                    Scene = new CreateWorldScene(AppContext)
+                });
+            }
+        }
+        else
+        {
+            LogCat.Error($"[Save] failed to delete slot='{slot.SlotId}'.");
+        }
     }
 
     private void LoadSave(SaveSlotInfo slot)
@@ -167,7 +365,7 @@ public class SaveListScene(GameAppContext appContext) : BaseScene(appContext)
         });
     }
 
-    private void NewGameButtonOnClick(object sender, MyraEventArgs e)
+    private void NewGameButtonOnClick(object sender, Myra.Events.MyraEventArgs e)
     {
         AppContext.SceneStack.AddTask(new SceneStackTask
         {
@@ -176,7 +374,7 @@ public class SaveListScene(GameAppContext appContext) : BaseScene(appContext)
         });
     }
 
-    private void BackButtonOnClick(object sender, MyraEventArgs e)
+    private void BackButtonOnClick(object sender, Myra.Events.MyraEventArgs e)
     {
         AppContext.SceneStack.AddTask(new SceneStackTask { Type = StackType.Pop });
     }

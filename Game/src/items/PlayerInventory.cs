@@ -6,7 +6,7 @@ namespace GlimmerWorks.Game.Items;
 /// <para>The player's 9-slot hotbar and 27-slot backpack.</para>
 /// <para>玩家的 9 格快捷栏与 27 格背包。</para>
 /// </summary>
-public sealed class PlayerInventory
+public sealed class PlayerInventory : IItemStore
 {
     public const int HotbarSize = 9;
     public const int BackpackSize = 27;
@@ -23,6 +23,31 @@ public sealed class PlayerInventory
     /// <para>槽位内容发生变化时递增。</para>
     /// </summary>
     public int Revision => Volatile.Read(ref _revision);
+
+    public IReadOnlyList<ItemStack> GetStacks()
+    {
+        lock (_sync)
+        {
+            var result = new List<ItemStack>(HotbarSize + BackpackSize);
+            foreach (var stack in _hotbar)
+            {
+                if (stack != null)
+                {
+                    result.Add(stack);
+                }
+            }
+
+            foreach (var stack in _backpack)
+            {
+                if (stack != null)
+                {
+                    result.Add(stack);
+                }
+            }
+
+            return result;
+        }
+    }
 
     /// <summary>
     /// <para>Selected hotbar slot, 0..8. Key 1..9 selects slots 0..8.</para>
@@ -289,6 +314,25 @@ public sealed class PlayerInventory
             return slots != null && slot.Index >= 0 && slot.Index < slots.Length
                 ? slots[slot.Index]
                 : null;
+        }
+    }
+
+    /// <summary>
+    /// <para>Set the stack in one hotbar/backpack slot.</para>
+    /// <para>设置快捷栏或背包某个槽位的物品。</para>
+    /// </summary>
+    public void SetSlot(InventorySlotRef slot, ItemStack? stack)
+    {
+        lock (_sync)
+        {
+            var slots = GetSlotArray(slot.Area);
+            if (slots == null || slot.Index < 0 || slot.Index >= slots.Length)
+            {
+                return;
+            }
+
+            slots[slot.Index] = stack;
+            IncrementRevision();
         }
     }
 

@@ -7,7 +7,8 @@ namespace GlimmerWorks.Game.Items;
 public enum InventoryArea
 {
     Hotbar,
-    Backpack
+    Backpack,
+    Container
 }
 
 /// <summary>

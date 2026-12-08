@@ -130,8 +130,17 @@ public class MainScene(GameAppContext appContext) : BaseScene(appContext)
 
     private void ExitButtonOnClick(object sender, MyraEventArgs e)
     {
-        AppContext.SceneStack.AddTask(
-            new SceneStackTask { Type = StackType.Pop });
+        var shown = AppContext.Dialogs.ShowConfirm(
+            AppContext.Localizer["Exit Game"].Value,
+            AppContext.Localizer["Confirm exit game"].Value,
+            AppContext.Localizer["Exit Game"].Value,
+            AppContext.Localizer["Cancel"].Value,
+            () => AppContext.SceneStack.AddTask(
+                new SceneStackTask { Type = StackType.Pop }));
+        if (!shown)
+        {
+            AppContext.SceneStack.AddTask(new SceneStackTask { Type = StackType.Pop });
+        }
     }
 
     private void StartButtonOnClick(object sender, MyraEventArgs e)

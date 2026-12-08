@@ -1,4 +1,5 @@
 using JetBrains.Annotations;
+using System.Globalization;
 
 namespace GlimmerWorks.Game.Ecs.Debugging;
 
@@ -18,8 +19,8 @@ public sealed class PlayerPositionDebugOption : IDebugOption
     {
         context.Lines.Add(context.PlayerPosition is { } position
             ? context.AppContext.Localizer["Position: {0}, {1}",
-                position.X.ToString("F1"),
-                position.Y.ToString("F1")].Value
+                position.X.ToString("F1", CultureInfo.InvariantCulture),
+                position.Y.ToString("F1", CultureInfo.InvariantCulture)].Value
             : context.AppContext.Localizer["Position: --"].Value);
     }
 }

@@ -15,11 +15,11 @@ public class GpuResourcesHolder
     /// </summary>
     public nint GpuDevice { get; set; }
 
-    private readonly List<nint> _shaderList = new();
-    private readonly List<nint> _textureList = new();
-    private readonly List<nint> _samplerList = new();
-    private readonly List<nint> _bufferList = new();
-    private readonly List<nint> _pipelineList = new();
+    private readonly List<nint> _shaderList = [];
+    private readonly List<nint> _textureList = [];
+    private readonly List<nint> _samplerList = [];
+    private readonly List<nint> _bufferList = [];
+    private readonly List<nint> _pipelineList = [];
 
     /// <summary>
     /// <para>AddShader</para>
@@ -28,7 +28,7 @@ public class GpuResourcesHolder
     /// <param name="vertexShader"></param>
     /// <param name="compiledShader"></param>
     /// <returns></returns>
-    public nint? AddShader(bool vertexShader, CompiledShader compiledShader)
+    private nint? AddShader(bool vertexShader, CompiledShader compiledShader)
     {
         if (GpuDevice == IntPtr.Zero)
         {
@@ -150,6 +150,7 @@ public class GpuResourcesHolder
         {
             SDL.ReleaseGPUTransferBuffer(GpuDevice, transferBuffer);
         }
+
         _textureList.Add(gpuTexture);
         return gpuTexture;
     }
@@ -444,18 +445,6 @@ public class GpuResourcesHolder
         return graphicsPipeline;
     }
 
-    /// <summary>
-    /// <para>The byte stride of the position + UV vertex format.</para>
-    /// <para>位置 + UV 顶点格式的字节步长。</para>
-    /// </summary>
-    public const uint PositionTextureStride = 4 * sizeof(float);
-
-    /// <summary>
-    /// <para>The byte stride of the position + UV + color vertex format.</para>
-    /// <para>位置 + UV + 颜色顶点格式的字节步长。</para>
-    /// </summary>
-    public const uint PositionTextureColorStride = 8 * sizeof(float);
-
     private static (SDL.GPUVertexBufferDescription[] Buffers, SDL.GPUVertexAttribute[] Attributes)
         CreateVertexInput(VertexLayout vertexLayout)
     {
@@ -591,62 +580,33 @@ public class GpuResourcesHolder
     {
         if (GpuDevice == IntPtr.Zero)
         {
-            _shaderList.Clear();
-            _textureList.Clear();
-            _samplerList.Clear();
-            _bufferList.Clear();
-            _pipelineList.Clear();
+            ClearAll();
             return;
         }
 
-        foreach (var pipeline in _pipelineList)
+        ReleaseAll(_pipelineList, SDL.ReleaseGPUGraphicsPipeline);
+        ReleaseAll(_shaderList, SDL.ReleaseGPUShader);
+        ReleaseAll(_bufferList, SDL.ReleaseGPUBuffer);
+        ReleaseAll(_samplerList, SDL.ReleaseGPUSampler);
+        ReleaseAll(_textureList, SDL.ReleaseGPUTexture);
+    }
+
+    private void ReleaseAll(List<nint> handles, Action<nint, nint> release)
+    {
+        foreach (var handle in handles.Where(handle => handle != IntPtr.Zero))
         {
-            if (pipeline != IntPtr.Zero)
-            {
-                SDL.ReleaseGPUGraphicsPipeline(GpuDevice, pipeline);
-            }
+            release(GpuDevice, handle);
         }
 
-        _pipelineList.Clear();
+        handles.Clear();
+    }
 
-        foreach (var shader in _shaderList)
-        {
-            if (shader != IntPtr.Zero)
-            {
-                SDL.ReleaseGPUShader(GpuDevice, shader);
-            }
-        }
-
+    private void ClearAll()
+    {
         _shaderList.Clear();
-
-        foreach (var buffer in _bufferList)
-        {
-            if (buffer != IntPtr.Zero)
-            {
-                SDL.ReleaseGPUBuffer(GpuDevice, buffer);
-            }
-        }
-
-        _bufferList.Clear();
-
-        foreach (var sampler in _samplerList)
-        {
-            if (sampler != IntPtr.Zero)
-            {
-                SDL.ReleaseGPUSampler(GpuDevice, sampler);
-            }
-        }
-
-        _samplerList.Clear();
-
-        foreach (var texture in _textureList)
-        {
-            if (texture != IntPtr.Zero)
-            {
-                SDL.ReleaseGPUTexture(GpuDevice, texture);
-            }
-        }
-
         _textureList.Clear();
+        _samplerList.Clear();
+        _bufferList.Clear();
+        _pipelineList.Clear();
     }
 }

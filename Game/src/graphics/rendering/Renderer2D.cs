@@ -250,6 +250,11 @@ public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu
             return;
         }
 
+        // A material can carry its own default tint (for example the ore layer).
+        // An explicit per-draw tint still wins.
+        // 材质可以自带默认染色（例如矿石层），显式的逐次绘制染色优先。
+        var effectiveTint = tint ?? material.Tint;
+
         var sourceX = 0f;
         var sourceY = 0f;
         var sourceWidth = (float)texture.Width;
@@ -296,7 +301,7 @@ public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu
         {
             var last = _commands[^1];
             if (last.IsMaterial && ReferenceEquals(last.Material, material) &&
-                Nullable.Equals(last.Tint, tint))
+                Nullable.Equals(last.Tint, effectiveTint))
             {
                 last.VertexCount += 6;
                 return;
@@ -307,7 +312,7 @@ public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu
         {
             IsMaterial = true,
             Material = material,
-            Tint = tint,
+            Tint = effectiveTint,
             FirstVertexByteOffset = firstVertexByteOffset,
             VertexCount = 6
         });

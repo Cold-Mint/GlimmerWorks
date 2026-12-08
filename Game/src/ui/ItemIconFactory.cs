@@ -1,3 +1,4 @@
+using FontStashSharp;
 using GlimmerWorks.Game.Graphics;
 using GlimmerWorks.Game.Items;
 using Myra;
@@ -14,7 +15,9 @@ namespace GlimmerWorks.Game.Ui;
 /// </summary>
 public static class ItemIconFactory
 {
-    private static readonly Dictionary<string, TextureRegion?> TextureCache = [];
+    private readonly record struct IconSource(TextureRegion? Region, FSColor Color);
+
+    private static readonly Dictionary<string, IconSource> TextureCache = [];
 
     /// <summary>
     /// <para>Create an icon widget, or <c>null</c> for an empty stack.</para>
@@ -27,8 +30,8 @@ public static class ItemIconFactory
             return null;
         }
 
-        var region = GetTextureRegion(appContext, stack);
-        if (region != null)
+        var source = GetIconSource(appContext, stack);
+        if (source.Region != null)
         {
             return new Image
             {
@@ -36,7 +39,8 @@ public static class ItemIconFactory
                 Height = size,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
-                Renderable = region,
+                Renderable = source.Region,
+                Color = source.Color,
                 ResizeMode = ImageResizeMode.Stretch
             };
         }
@@ -51,12 +55,12 @@ public static class ItemIconFactory
         };
     }
 
-    private static TextureRegion? GetTextureRegion(GameAppContext appContext, ItemStack stack)
+    private static IconSource GetIconSource(GameAppContext appContext, ItemStack stack)
     {
         var materials = ItemAssembly.GetMaterialList(appContext, stack);
         if (materials.Count == 0)
         {
-            return null;
+            return new IconSource(null, FSColor.White);
         }
 
         var materialReference = materials[0];
@@ -68,8 +72,13 @@ public static class ItemIconFactory
 
         var material = appContext.AssetsPackManager.FindAsset<Material>(appContext, materialReference).Result;
         var region = CreateTextureRegion(material?.Texture);
-        TextureCache[key] = region;
-        return region;
+        var tint = material?.Tint;
+        var color = tint is { } value
+            ? new FSColor(value.R, value.G, value.B, value.A)
+            : FSColor.White;
+        var source = new IconSource(region, color);
+        TextureCache[key] = source;
+        return source;
     }
 
     private static TextureRegion? CreateTextureRegion(TextureData? texture)

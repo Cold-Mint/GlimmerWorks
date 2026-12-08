@@ -157,12 +157,13 @@ public class GlimmerGame
             // text box cannot swallow it, but leave it to the UI while a modal is open.
             // 退出键是全局导航键。先于 UI 处理，避免输入框吞掉它；有模态窗口时仍交给 UI。
             if (!backHandled && sdlEventType == SDL.EventType.KeyDown &&
-                sdlEvent.Key.Scancode == SDL.Scancode.Escape && !sdlEvent.Key.Repeat &&
+                sdlEvent.Key is { Scancode: SDL.Scancode.Escape, Repeat: false } &&
                 !(_appContext.Ui?.Desktop.HasModalWidget ?? false))
             {
                 backHandled = scene.OnBackRequested();
-                if (backHandled)
+                if (!backHandled)
                 {
+                    _appContext.SceneStack.AddTask(new SceneStackTask { Type = StackType.Pop });
                     continue;
                 }
             }

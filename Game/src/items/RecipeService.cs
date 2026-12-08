@@ -59,6 +59,35 @@ public static class RecipeService
     }
 
     /// <summary>
+    /// <para>
+    /// Pick the best recipe in a group for automatic stations. Priority is considered
+    /// first, then recipes with more distinct inputs, then larger total input counts,
+    /// and finally the resource id for a stable result.
+    /// </para>
+    /// <para>
+    /// 为自动加工站选择某个配方组中的最佳配方。先比较优先级，再比较输入种类数量、
+    /// 总输入数量，最后按资源 ID 稳定排序。
+    /// </para>
+    /// </summary>
+    public static RecipeResource? FindBestRecipe(GameAppContext appContext, string recipeGroup,
+        IEnumerable<ItemStack> items)
+    {
+        if (string.IsNullOrWhiteSpace(recipeGroup))
+        {
+            return null;
+        }
+
+        var itemList = items as IReadOnlyList<ItemStack> ?? items.ToArray();
+        return GetRecipesForGroup(appContext, recipeGroup)
+            .Where(recipe => Matches(appContext, recipe, itemList))
+            .OrderByDescending(recipe => recipe.Priority)
+            .ThenByDescending(recipe => recipe.Inputs.Count)
+            .ThenByDescending(recipe => recipe.Inputs.Sum(input => Math.Max(0, input.Count)))
+            .ThenBy(recipe => recipe.ResourceId, StringComparer.Ordinal)
+            .FirstOrDefault();
+    }
+
+    /// <summary>
     /// <para>Whether the given item stacks satisfy every input of a recipe.</para>
     /// <para>给定物品堆叠是否满足配方的全部输入。</para>
     /// </summary>

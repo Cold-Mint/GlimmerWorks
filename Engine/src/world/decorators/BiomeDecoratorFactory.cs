@@ -1,5 +1,6 @@
 using GlimmerWorks.Engine.Log;
 using GlimmerWorks.Engine.Mods.Resources;
+using GlimmerWorks.Engine.World.Noise;
 
 namespace GlimmerWorks.Engine.World.Decorators;
 
@@ -9,14 +10,35 @@ namespace GlimmerWorks.Engine.World.Decorators;
 /// </summary>
 public static class BiomeDecoratorFactory
 {
-    public static IBiomeDecorator? Create(BiomeDecoratorResource resource)
+    public static IBiomeDecorator? Create(BiomeDecoratorResource resource, DataRepository? dataRepository = null,
+        long worldSeed = 0)
     {
         return resource.DecoratorType.ToLowerInvariant() switch
         {
             "fill" => new FillBiomeDecorator(resource),
             "random" => new RandomBiomeDecorator(resource),
+            "noise_threshold" => CreateNoiseThreshold(resource, dataRepository, worldSeed),
             _ => LogUnknownType(resource)
         };
+    }
+
+    private static IBiomeDecorator CreateNoiseThreshold(BiomeDecoratorResource resource,
+        DataRepository? dataRepository, long worldSeed)
+    {
+        NoiseResource? noiseResource = null;
+        if (dataRepository != null && !string.IsNullOrEmpty(resource.Noise.ResourceId))
+        {
+            noiseResource = dataRepository.Get<NoiseResource>(resource.Noise);
+        }
+
+        // Fall back to a deterministic default noise when no noise resource is configured.
+        // 未配置噪声资源时回退到确定性的默认噪声。
+        noiseResource ??= new NoiseResource
+        {
+            SeedOffset = unchecked((int)DeterministicRandom.HashString($"{resource.PackId}:{resource.ResourceId}"))
+        };
+
+        return new NoiseThresholdBiomeDecorator(resource, NoiseSampler.Create(noiseResource, worldSeed));
     }
 
     private static IBiomeDecorator? LogUnknownType(BiomeDecoratorResource resource)

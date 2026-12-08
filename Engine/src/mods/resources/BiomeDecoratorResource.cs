@@ -14,8 +14,8 @@ namespace GlimmerWorks.Engine.Mods.Resources;
 public class BiomeDecoratorResource : Resource
 {
     /// <summary>
-    /// <para>Decorator implementation type: fill or random.</para>
-    /// <para>装饰器实现类型：fill 或 random。</para>
+    /// <para>Decorator implementation type: fill, random or noise_threshold.</para>
+    /// <para>装饰器实现类型：fill、random 或 noise_threshold。</para>
     /// </summary>
     [UsedImplicitly]
     [TomlPropertyName("type")]
@@ -53,10 +53,35 @@ public class BiomeDecoratorResource : Resource
     [TomlPropertyName("seed_offset")]
     public int SeedOffset { get; set; }
 
+    /// <summary>
+    /// <para>Noise field sampled by the noise_threshold decorator. Empty uses a deterministic default noise.</para>
+    /// <para>noise_threshold 装饰器采样的噪声场。为空时使用确定性的默认噪声。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("noise")]
+    public ResourceRef Noise { get; set; } = new();
+
+    /// <summary>
+    /// <para>Normalized noise threshold in [0,1]. The tile is placed when the sample reaches it.</para>
+    /// <para>归一化噪声阈值，范围 [0,1]。采样值达到该阈值时放置瓦片。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("threshold")]
+    public float Threshold { get; set; } = 0.5F;
+
+    /// <summary>
+    /// <para>When true, the tile is placed when the sample is below the threshold instead of above it.</para>
+    /// <para>为 true 时，采样值低于阈值才放置瓦片，而不是高于阈值。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("invert")]
+    public bool Invert { get; set; }
+
     public override void BeforeRegister(string selfPackId)
     {
         base.BeforeRegister(selfPackId);
         SetRequesterPackId(Tile, selfPackId);
+        SetRequesterPackId(Noise, selfPackId);
         foreach (var tile in Tiles)
         {
             SetRequesterPackId(tile, selfPackId);

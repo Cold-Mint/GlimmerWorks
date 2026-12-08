@@ -106,17 +106,16 @@ public class DebugPanelSystem : GameSystem
 
         _overlay = new Panel
         {
-            HorizontalAlignment = HorizontalAlignment.Left,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
             VerticalAlignment = VerticalAlignment.Stretch,
-            Width = 320,
             Visible = false
         };
 
         _linePanel = new VerticalStackPanel
         {
-            HorizontalAlignment = HorizontalAlignment.Left,
+            HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Top,
-            Margin = new Thickness(16, 16, 0, 0),
+            Margin = new Thickness(0, 16, 16, 0),
             Padding = new Thickness(10, 8),
             Spacing = 4,
             MinWidth = 260,

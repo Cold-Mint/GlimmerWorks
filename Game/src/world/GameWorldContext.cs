@@ -21,6 +21,8 @@ public sealed class GameWorldContext : WorldContext
     public RenderSnapshotState RenderSnapshot { get; } = new();
 
     private InventoryDragController? _dragController;
+    private CraftingComponent? _crafting;
+    private ContainerComponent? _containers;
 
     /// <summary>
     /// <para>The shared drag-and-drop controller for hotbar and backpack slots.</para>
@@ -43,6 +45,18 @@ public sealed class GameWorldContext : WorldContext
     /// <para>当前世界的玩家物品栏。</para>
     /// </summary>
     public PlayerInventory Inventory { get; } = new();
+
+    /// <summary>
+    /// <para>The shared crafting component used by every crafting UI.</para>
+    /// <para>所有合成界面共用的合成组件。</para>
+    /// </summary>
+    public CraftingComponent Crafting => _crafting ??= new CraftingComponent(this);
+
+    /// <summary>
+    /// <para>Chest and station storage containers.</para>
+    /// <para>箱子与加工站的存储容器。</para>
+    /// </summary>
+    public ContainerComponent Containers => _containers ??= new ContainerComponent(this);
 
     /// <summary>
     /// <para>The player entity created by the scene.</para>

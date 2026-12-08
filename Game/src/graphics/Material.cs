@@ -22,6 +22,12 @@ public sealed class Material
     /// <para>解析后的管线。</para>
     /// </summary>
     public GraphicsPipeline? Pipeline { get; set; }
+
+    /// <summary>
+    /// <para>Optional default tint. Used when a draw call does not pass its own tint.</para>
+    /// <para>可选的默认染色。绘制调用没有传入染色时使用。</para>
+    /// </summary>
+    public GlimmerWorks.Engine.Mods.Color? Tint { get; set; }
 }
 
 /// <summary>
@@ -45,4 +51,12 @@ public sealed class MaterialDefinition
     [UsedImplicitly]
     [TomlPropertyName("pipeline")]
     public ResourceRef? Pipeline { get; set; }
+
+    /// <summary>
+    /// <para>Optional default tint color reference.</para>
+    /// <para>可选的默认染色颜色引用。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("tint")]
+    public ResourceRef? Tint { get; set; }
 }

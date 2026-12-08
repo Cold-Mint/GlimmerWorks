@@ -1,5 +1,7 @@
 using JetBrains.Annotations;
 
+using System.Globalization;
+
 namespace GlimmerWorks.Game.Ecs.Debugging;
 
 /// <summary>
@@ -18,6 +20,6 @@ public sealed class FrameRateDebugOption : IDebugOption
     {
         context.Lines.Add(context.AppContext.Localizer[
             "FPS: {0}",
-            context.FramesPerSecond.ToString("F0")].Value);
+            context.FramesPerSecond.ToString("F0", CultureInfo.InvariantCulture)].Value);
     }
 }

@@ -53,7 +53,7 @@ public abstract class BaseScene(GameAppContext appContext)
     /// </returns>
     public virtual bool OnBackRequested()
     {
-        return AppContext.SceneStack.RequestPop();
+        return false;
     }
 
     /// <summary>
@@ -142,15 +142,6 @@ public abstract class BaseScene(GameAppContext appContext)
     /// </summary>
     protected virtual void OnDraw(Renderer2D renderer)
     {
-    }
-
-    /// <summary>
-    /// <para>DoCreate</para>
-    /// <para>调用 <see cref="OnCreate"/>。</para>
-    /// </summary>
-    public void DoCreate()
-    {
-        OnCreate();
     }
 
     /// <summary>

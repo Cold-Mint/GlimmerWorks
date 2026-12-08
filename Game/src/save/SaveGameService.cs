@@ -148,6 +148,34 @@ public static class SaveGameService
         return result;
     }
 
+    /// <summary>
+    /// <para>Delete one save slot directory.</para>
+    /// <para>删除一个存档槽位目录。</para>
+    /// </summary>
+    public static bool Delete(AppContext appContext, string slotId)
+    {
+        if (string.IsNullOrWhiteSpace(slotId))
+        {
+            return false;
+        }
+
+        try
+        {
+            var deleted = appContext.VirtualFileSystem.Delete(GetSlotDirectory(slotId));
+            if (deleted)
+            {
+                LogCat.Info($"[Save] deleted slot={slotId}");
+            }
+
+            return deleted;
+        }
+        catch (Exception exception)
+        {
+            LogCat.Error($"[Save] failed to delete slot={slotId}: {exception}");
+            return false;
+        }
+    }
+
     private static void WriteDimensionChunks(AppContext appContext, string slotId, DimensionSaveData dimension)
     {
         var dimensionDirectory = GetDimensionDirectory(slotId, dimension.PackId, dimension.ResourceId);

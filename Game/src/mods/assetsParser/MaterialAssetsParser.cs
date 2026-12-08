@@ -61,11 +61,38 @@ public class MaterialAssetsParser : BaseAssetsParser<Material>
             return null;
         }
 
+        var tint = ResolveTint(appContext, definition.Tint, requesterPackId, path.Path);
+
         return new Material
         {
             Texture = texture,
-            Pipeline = pipeline
+            Pipeline = pipeline,
+            Tint = tint
         };
+    }
+
+    private static GlimmerWorks.Engine.Mods.Color? ResolveTint(GameAppContext appContext,
+        ResourceRef? reference, string requesterPackId, string materialPath)
+    {
+        if (reference == null || string.IsNullOrWhiteSpace(reference.ResourceId))
+        {
+            return null;
+        }
+
+        reference.RequesterPackId = requesterPackId;
+        if (string.IsNullOrWhiteSpace(reference.ResourceType))
+        {
+            reference.ResourceType = ResourceType.Color;
+        }
+
+        var result = appContext.AssetsPackManager.FindAsset<ColorAsset>(appContext, reference);
+        if (!result.Exist || result.Result == null)
+        {
+            LogCat.Error($"Material '{materialPath}': failed to resolve tint color '{reference.ResourceId}'.");
+            return null;
+        }
+
+        return result.Result.ToColor();
     }
 
 

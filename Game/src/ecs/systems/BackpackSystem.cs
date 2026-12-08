@@ -31,8 +31,7 @@ public class BackpackSystem : GameSystem
     private readonly List<Panel> _slotPanels = [];
     private readonly List<Panel> _iconHosts = [];
     private readonly List<Label> _slotCounts = [];
-    private readonly ConcurrentQueue<RecipeResource> _pendingCrafts = new();
-    private readonly List<RecipeResource> _handRecipes = [];
+    private readonly ConcurrentQueue<RecipeResource> _pendingCrafts = [];
 
     private VerticalStackPanel? _recipeList;
     private VerticalStackPanel? _craftInputsPanel;
@@ -44,6 +43,7 @@ public class BackpackSystem : GameSystem
 
     private Panel? _overlay;
     private bool _open;
+    private bool _recipeListDirty = true;
     private int _revision = -1;
 
     public override int Order => 960;
@@ -147,13 +147,11 @@ public class BackpackSystem : GameSystem
     {
         while (_pendingCrafts.TryDequeue(out var recipe))
         {
-            if (recipe.IsDelayed ||
-                !GameWorld.Inventory.TryConsumeRecipeInputs(AppContext, recipe))
+            if (recipe.IsDelayed || !GameWorld.Crafting.TryCraftInstant(recipe))
             {
                 continue;
             }
 
-            GiveOutputs(recipe);
             LogCat.Info($"[Crafting] hand complete recipe={recipe.ResourceId}");
         }
     }
@@ -169,7 +167,13 @@ public class BackpackSystem : GameSystem
         if (_revision != inventory.Revision)
         {
             UpdateSlots();
-            UpdateCraftState();
+            _recipeListDirty = true;
+        }
+
+        if (_recipeListDirty)
+        {
+            RebuildRecipeList();
+            _recipeListDirty = false;
         }
     }
 
@@ -194,6 +198,11 @@ public class BackpackSystem : GameSystem
     private void SetOpen(bool open)
     {
         _open = open;
+        if (open)
+        {
+            _recipeListDirty = true;
+        }
+
         if (_overlay != null)
         {
             _overlay.Visible = open;
@@ -208,9 +217,6 @@ public class BackpackSystem : GameSystem
 
     private void BuildCraftingSection(VerticalStackPanel card)
     {
-        _handRecipes.AddRange(RecipeService.GetRecipesForGroup(AppContext, HandRecipeGroup)
-            .Where(recipe => !recipe.IsDelayed));
-
         card.Widgets.Add(new Label(AppContext.Theme)
         {
             Text = AppContext.Localizer["crafting.hand"].Value,
@@ -246,7 +252,24 @@ public class BackpackSystem : GameSystem
         _craftButton.Click += (_, _) => RequestCraft();
         details.Widgets.Add(_craftButton);
 
-        if (_handRecipes.Count == 0)
+        RebuildRecipeList();
+    }
+
+    /// <summary>
+    /// <para>Rebuild the hand-crafting list from the shared crafting component.</para>
+    /// <para>通过共享合成组件重建手工合成配方列表。</para>
+    /// </summary>
+    private void RebuildRecipeList()
+    {
+        if (_recipeList == null)
+        {
+            return;
+        }
+
+        _recipeList.Widgets.Clear();
+        var recipes = GameWorld.Crafting.GetAvailableRecipes(HandRecipeGroup, keepRecipe: null,
+            allowDelayed: false);
+        if (recipes.Count == 0)
         {
             _recipeList.Widgets.Add(new Label(AppContext.Theme)
             {
@@ -255,11 +278,13 @@ public class BackpackSystem : GameSystem
                 MinHeight = 0
             });
             _selectedRecipe = null;
+            _detailsRecipe = null;
             UpdateCraftDetails();
+            UpdateCraftState();
             return;
         }
 
-        foreach (var recipe in _handRecipes)
+        foreach (var recipe in recipes)
         {
             var button = new OutlinedButton(AppContext.Theme, GetRecipeLabel(recipe))
             {
@@ -270,7 +295,11 @@ public class BackpackSystem : GameSystem
             _recipeList.Widgets.Add(button);
         }
 
-        SelectRecipe(_handRecipes[0]);
+        var selectedRecipe = _selectedRecipe != null && recipes.Contains(_selectedRecipe)
+            ? _selectedRecipe
+            : recipes[0];
+        SelectRecipe(selectedRecipe);
+        UpdateCraftState();
     }
 
     private void SelectRecipe(RecipeResource recipe)
@@ -351,8 +380,7 @@ public class BackpackSystem : GameSystem
             return;
         }
 
-        var items = CollectInventoryItems();
-        var canCraft = RecipeService.Matches(AppContext, _selectedRecipe, items);
+        var canCraft = GameWorld.Crafting.CanCraft(_selectedRecipe);
         _craftButton.Enabled = canCraft;
         if (_craftStatusLabel != null)
         {
@@ -370,20 +398,6 @@ public class BackpackSystem : GameSystem
         }
     }
 
-    private void GiveOutputs(RecipeResource recipe)
-    {
-        var outputs = RecipeService.CreateOutputs(recipe);
-        var snapshot = GameWorld.RenderSnapshot.Current;
-        var position = snapshot.HasPlayer ? snapshot.PlayerCurrent : Vector2.Zero;
-        foreach (var output in outputs)
-        {
-            if (!GameWorld.Inventory.TryAddItem(output))
-            {
-                ItemDropFactory.Spawn(GameWorld, position, output);
-            }
-        }
-    }
-
     private string GetRecipeLabel(RecipeResource recipe)
     {
         var outputs = recipe.Outputs
@@ -396,25 +410,6 @@ public class BackpackSystem : GameSystem
     {
         var item = AppContext.DataRepository.Get<ItemResource>(itemReference);
         return item?.GetDisplayName(AppContext) ?? itemReference.ResourceId;
-    }
-
-    private List<ItemStack> CollectInventoryItems()
-    {
-        var result = new List<ItemStack>();
-        AddStacks(result, GameWorld.Inventory.GetHotbarSnapshot());
-        AddStacks(result, GameWorld.Inventory.GetBackpackSnapshot());
-        return result;
-    }
-
-    private static void AddStacks(List<ItemStack> target, ItemStack?[] stacks)
-    {
-        foreach (var stack in stacks)
-        {
-            if (stack != null)
-            {
-                target.Add(stack);
-            }
-        }
     }
 
     private Label CreateDetailLabel()

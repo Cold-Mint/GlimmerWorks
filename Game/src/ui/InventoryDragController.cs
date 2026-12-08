@@ -21,11 +21,12 @@ public sealed class InventoryDragController : IDisposable
 {
     private readonly GameWorldContext _world;
     private readonly GameAppContext _appContext;
-    private readonly Dictionary<InventorySlotRef, Widget> _slots = [];
+    private readonly Dictionary<InventorySlotRef, List<Widget>> _slots = [];
     private readonly Dictionary<InventoryArea, bool> _areaVisible = new()
     {
         [InventoryArea.Hotbar] = true,
-        [InventoryArea.Backpack] = false
+        [InventoryArea.Backpack] = false,
+        [InventoryArea.Container] = false
     };
 
     private readonly Panel _ghost;
@@ -94,9 +95,35 @@ public sealed class InventoryDragController : IDisposable
     /// </summary>
     public Widget Layer { get; }
 
+    /// <summary>
+    /// <para>The station storage currently shown by the open station UI.</para>
+    /// <para>当前打开的加工站界面所显示的存储。</para>
+    /// </summary>
+    public StationStorage? Container { get; set; }
+
     public void RegisterSlot(InventorySlotRef slot, Widget widget)
     {
-        _slots[slot] = widget;
+        if (!_slots.TryGetValue(slot, out var widgets))
+        {
+            widgets = [];
+            _slots[slot] = widgets;
+        }
+
+        widgets.Add(widget);
+    }
+
+    public void UnregisterSlot(InventorySlotRef slot, Widget widget)
+    {
+        if (!_slots.TryGetValue(slot, out var widgets))
+        {
+            return;
+        }
+
+        widgets.Remove(widget);
+        if (widgets.Count == 0)
+        {
+            _slots.Remove(slot);
+        }
     }
 
     public void UnregisterArea(InventoryArea area)
@@ -123,7 +150,7 @@ public sealed class InventoryDragController : IDisposable
             return;
         }
 
-        var stack = _world.Inventory.GetSlot(source);
+        var stack = GetStack(source);
         if (stack == null)
         {
             return;
@@ -166,12 +193,65 @@ public sealed class InventoryDragController : IDisposable
         var target = FindTarget(position);
         if (target is { } targetSlot && _source is { } source && targetSlot != source)
         {
-            _world.Inventory.SwapSlots(source, targetSlot);
+            SwapSlots(source, targetSlot);
             LogCat.Info(
                 $"[Inventory] drag {source.Area}:{source.Index} -> {targetSlot.Area}:{targetSlot.Index}");
         }
 
         Cancel();
+    }
+
+    private ItemStack? GetStack(InventorySlotRef slot)
+    {
+        return slot.Area == InventoryArea.Container
+            ? Container?.GetSlot(slot.Index)
+            : _world.Inventory.GetSlot(slot);
+    }
+
+    private void SwapSlots(InventorySlotRef source, InventorySlotRef target)
+    {
+        if (source.Area != InventoryArea.Container && target.Area != InventoryArea.Container)
+        {
+            _world.Inventory.SwapSlots(source, target);
+            return;
+        }
+
+        var container = Container;
+        if (container == null)
+        {
+            return;
+        }
+
+        if (source.Area == InventoryArea.Container && target.Area == InventoryArea.Container)
+        {
+            var sourceStack = container.GetSlot(source.Index);
+            var targetStack = container.GetSlot(target.Index);
+            if (!container.CanAccept(source.Index, targetStack) ||
+                !container.CanAccept(target.Index, sourceStack))
+            {
+                return;
+            }
+
+            container.SwapSlots(source.Index, target.Index);
+            return;
+        }
+
+        var containerSlot = source.Area == InventoryArea.Container ? source : target;
+        var playerSlot = source.Area == InventoryArea.Container ? target : source;
+        if (playerSlot.Area == InventoryArea.Container)
+        {
+            return;
+        }
+
+        var containerStack = container.GetSlot(containerSlot.Index);
+        var playerStack = _world.Inventory.GetSlot(playerSlot);
+        if (!container.CanAccept(containerSlot.Index, playerStack))
+        {
+            return;
+        }
+
+        container.SetSlot(containerSlot.Index, playerStack);
+        _world.Inventory.SetSlot(playerSlot, containerStack);
     }
 
     private void OnPointerMoved(object? sender, MyraEventArgs e)
@@ -189,20 +269,36 @@ public sealed class InventoryDragController : IDisposable
 
     private InventorySlotRef? FindTarget(System.Drawing.Point position)
     {
-        foreach (var (slot, widget) in _slots)
+        foreach (var (slot, widgets) in _slots)
         {
             if (!_areaVisible.GetValueOrDefault(slot.Area))
             {
                 continue;
             }
 
-            if (widget.ContainsGlobalPoint(position))
+            foreach (var widget in widgets)
             {
-                return slot;
+                if (IsWidgetVisible(widget) && widget.ContainsGlobalPoint(position))
+                {
+                    return slot;
+                }
             }
         }
 
         return null;
+    }
+
+    private static bool IsWidgetVisible(Widget widget)
+    {
+        for (Widget? current = widget; current != null; current = current.Parent)
+        {
+            if (!current.Visible)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private void UpdateGhostPosition()

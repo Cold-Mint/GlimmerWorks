@@ -19,7 +19,7 @@ public class TileLayerSystem : GameSystem
 {
     private readonly List<Entity> _layerEntities = [];
     private readonly List<TileLayerComponent> _layers = [];
-    private readonly Dictionary<TileResource, Material?> _materialCache = [];
+    private readonly Dictionary<TileResource, Material?[]> _materialCache = [];
 
     public override int Order => 0;
 
@@ -152,8 +152,8 @@ public class TileLayerSystem : GameSystem
             return;
         }
 
-        var material = GetOrLoadMaterial(renderer, tileResource);
-        if (material == null)
+        var materials = GetOrLoadMaterials(renderer, tileResource);
+        if (materials.Length == 0)
         {
             return;
         }
@@ -165,19 +165,33 @@ public class TileLayerSystem : GameSystem
             tileY * (float)EngineConstant.TilePixelSize,
             width,
             height);
-        renderer.DrawMaterialWorld(material, worldRect);
+
+        // Draw every layer in material-list order: base tile first, overlay layers after it.
+        // 按材质列表顺序绘制每个图层：基础瓦片在前，覆盖层在后。
+        foreach (var material in materials)
+        {
+            if (material != null)
+            {
+                renderer.DrawMaterialWorld(material, worldRect);
+            }
+        }
     }
 
-    private Material? GetOrLoadMaterial(Renderer2D renderer, TileResource tileResource)
+    private Material?[] GetOrLoadMaterials(Renderer2D renderer, TileResource tileResource)
     {
         if (_materialCache.TryGetValue(tileResource, out var cached))
         {
             return cached;
         }
 
-        var material = renderer.LoadMaterial(tileResource.MaterialList[0]);
-        _materialCache[tileResource] = material;
-        return material;
+        var materials = new Material?[tileResource.MaterialList.Count];
+        for (var i = 0; i < materials.Length; i++)
+        {
+            materials[i] = renderer.LoadMaterial(tileResource.MaterialList[i]);
+        }
+
+        _materialCache[tileResource] = materials;
+        return materials;
     }
 
     private static int FloorToInt(float value)

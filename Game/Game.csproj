@@ -14,7 +14,9 @@
     </PropertyGroup>
 
     <Target Name="PrepareModRepositories" BeforeTargets="PrepareForBuild">
-        <Exec Command="git submodule update --init --remote &quot;Game/$(ModsDirectory)/data_packs/glimmerworks&quot; &quot;Game/$(ModsDirectory)/assets_pack/glimmerworks_res&quot;"
+        <!-- Use the commit pinned by the superproject. Do not fetch from the remote on every build. -->
+        <!-- 使用主仓库固定的子模块提交，避免每次构建都联网拉取远端。 -->
+        <Exec Command="git submodule update --init &quot;Game/$(ModsDirectory)/data_packs/glimmerworks&quot; &quot;Game/$(ModsDirectory)/assets_pack/glimmerworks_res&quot;"
               WorkingDirectory="$(RepositoryRoot)"/>
         <ItemGroup>
             <ModFile Include="$(ModsDirectory)/**/*"

@@ -45,6 +45,19 @@ public class RecipeResource : Resource
     public string RecipeGroup { get; set; } = string.Empty;
 
     /// <summary>
+    /// <para>
+    /// Selection priority for automatic stations. Higher values win when several
+    /// recipes can be built from the same input items.
+    /// </para>
+    /// <para>
+    /// 自动加工站的选择优先级。多个配方都能使用相同输入时，数值更高的优先。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("priority")]
+    public int Priority { get; set; }
+
+    /// <summary>
     /// <para>Whether this recipe needs time to finish, like a furnace or other processing station.</para>
     /// <para>该配方是否需要时间完成，例如熔炉或其他加工站台。</para>
     /// </summary>

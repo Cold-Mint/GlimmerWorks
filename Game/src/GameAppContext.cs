@@ -40,6 +40,7 @@ public class GameAppContext : AppContext
     public LocalizationManager LocalizationManager { get; } = new();
     public IStringLocalizer Localizer => LocalizationManager;
     public GameTheme Theme { get; } = new();
+    public GameDialogService Dialogs { get; }
 
     private readonly List<IDisposable> _deferredDisposables = [];
 
@@ -131,6 +132,8 @@ public class GameAppContext : AppContext
 
     public GameAppContext()
     {
+        Dialogs = new GameDialogService(this);
+
         // User settings override the default config file.
         // 用户设置优先于默认配置文件。
         var configPath = UserConfigStore.GetConfigPath(this);

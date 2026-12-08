@@ -333,6 +333,26 @@ msgid "crafting.recipes"
 msgstr "配方"
 
 #: src/game/CraftingStationSystem.cs
+msgid "crafting.storage"
+msgstr "存储"
+
+#: src/game/CraftingStationSystem.cs
+msgid "crafting.zone.input"
+msgstr "输入区"
+
+#: src/game/CraftingStationSystem.cs
+msgid "crafting.zone.fuel"
+msgstr "燃料区"
+
+#: src/game/CraftingStationSystem.cs
+msgid "crafting.zone.output"
+msgstr "输出区"
+
+#: src/game/CraftingStationSystem.cs
+msgid "crafting.zone.storage"
+msgstr "存储区"
+
+#: src/game/CraftingStationSystem.cs
 msgid "crafting.inputs"
 msgstr "输入"
 
@@ -376,6 +396,26 @@ msgstr "可以制作"
 msgid "crafting.missing_items"
 msgstr "缺少材料"
 
+#: src/game/CraftingStationSystem.cs
+msgid "crafting.fuel_missing"
+msgstr "缺少燃料"
+
+#: src/game/CraftingStationSystem.cs
+msgid "crafting.output_full"
+msgstr "输出区已满"
+
+#: src/game/CraftingStationSystem.cs
+msgid "crafting.waiting_output"
+msgstr "输出区已满，等待取出物品"
+
+#: src/game/CraftingStationSystem.cs
+msgid "crafting.queue_full"
+msgstr "队列已满"
+
+#: src/game/CraftingStationSystem.cs
+msgid "crafting.queue_status"
+msgstr "队列：{0}/{1}"
+
 #: src/game/BackpackSystem.cs
 msgid "backpack"
 msgstr "背包"
@@ -387,3 +427,47 @@ msgstr "拖拽物品以交换槽位，按 E 关闭。"
 #: src/game/BackpackSystem.cs
 msgid "crafting.hand"
 msgstr "手工合成"
+
+#: src/game/SaveListScene.cs
+msgid "Search saves"
+msgstr "搜索存档..."
+
+#: src/game/SaveListScene.cs
+msgid "Select a save"
+msgstr "请选择一个存档"
+
+#: src/game/SaveListScene.cs
+msgid "Load"
+msgstr "载入"
+
+#: src/game/SaveListScene.cs
+msgid "Delete"
+msgstr "删除"
+
+#: src/game/SaveListScene.cs
+msgid "Cancel"
+msgstr "取消"
+
+#: src/game/SaveListScene.cs
+msgid "Confirm delete save"
+msgstr "确定要删除这个存档吗？"
+
+#: src/game/SaveListScene.cs
+msgid "Save deleted"
+msgstr "存档已删除"
+
+#: src/game/SaveListScene.cs
+msgid "Delete failed"
+msgstr "删除存档失败"
+
+#: src/game/SaveListScene.cs
+msgid "No matching saves"
+msgstr "没有匹配的存档"
+
+#: src/game/SaveListScene.cs
+msgid "Refresh"
+msgstr "刷新"
+
+#: src/game/MainScene.cs
+msgid "Confirm exit game"
+msgstr "确定要退出游戏吗？"

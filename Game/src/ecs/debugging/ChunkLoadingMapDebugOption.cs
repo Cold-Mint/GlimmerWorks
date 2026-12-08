@@ -40,7 +40,7 @@ public sealed class ChunkLoadingMapDebugOption : IDebugOption
             context.World.DimensionRuntime.LoadedChunkCount].Value;
 
         renderer.FillRectangle(mapBackground, new Color(0, 0, 0, 190));
-        renderer.DrawRectangle(mapBackground, new Color(255, 255, 255, 180), 1.0F);
+        renderer.DrawRectangle(mapBackground, new Color(255, 255, 255, 180));
 
         var centerChunk = GetCenterChunk(renderer, context.PlayerPosition);
         SDL.GetMouseState(out var mouseX, out var mouseY);
@@ -61,7 +61,7 @@ public sealed class ChunkLoadingMapDebugOption : IDebugOption
                 renderer.FillRectangle(cell, loaded
                     ? new Color(52, 160, 84, 220)
                     : new Color(32, 32, 32, 210));
-                renderer.DrawRectangle(cell, new Color(0, 0, 0, 120), 1.0F);
+                renderer.DrawRectangle(cell, new Color(0, 0, 0, 120));
 
                 if (chunk == centerChunk)
                 {
@@ -72,7 +72,7 @@ public sealed class ChunkLoadingMapDebugOption : IDebugOption
                     mouseX >= cell.Left && mouseX < cell.Right &&
                     mouseY >= cell.Top && mouseY < cell.Bottom)
                 {
-                    renderer.DrawRectangle(cell, new Color(255, 220, 60, 255), 2.0F);
+                    renderer.DrawRectangle(cell, new Color(255, 220, 60), 2.0F);
                 }
             }
         }

@@ -403,7 +403,8 @@ public class DimensionRuntime
                     continue;
                 }
 
-                var decorator = BiomeDecoratorFactory.Create(decoratorResource);
+                var decorator = BiomeDecoratorFactory.Create(decoratorResource, dataRepository,
+                    worldSettings.Seed);
                 if (decorator == null)
                 {
                     continue;

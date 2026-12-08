@@ -2,23 +2,6 @@ using System.Collections.Concurrent;
 
 namespace GlimmerWorks.Game.Scene;
 
-public enum StackType
-{
-    None,
-    Push,
-    Pop,
-    Replace,
-    Clear
-}
-
-public class SceneStackTask
-{
-    public BaseScene? Scene { get; init; }
-    public StackType Type { get; init; }
-
-    public int RequestCode { get; init; }
-}
-
 /// <summary>
 /// SceneStack.
 /// 场景栈。
@@ -33,37 +16,10 @@ public class SceneStack
     /// </summary>
     /// <returns></returns>
     public BaseScene? TopScene() => _stack.Count == 0 ? null : _stack.Peek();
-    
+
     private readonly ConcurrentQueue<SceneStackTask> _tasks = new();
 
     public int Count => _stack.Count;
-
-    /// <summary>
-    /// <para>CanPop</para>
-    /// <para>Whether there is a previous scene to return to.</para>
-    /// <para>是否存在可返回的上一级场景。</para>
-    /// </summary>
-    public bool CanPop => _stack.Count > 1;
-
-    /// <summary>
-    /// <para>RequestPop</para>
-    /// <para>Request to pop the top scene. Returns false at the root scene.</para>
-    /// <para>请求弹出栈顶场景。位于根场景时返回 false。</para>
-    /// </summary>
-    /// <returns>
-    /// <para>True when a pop task was queued.</para>
-    /// <para>已加入弹出任务时返回 true。</para>
-    /// </returns>
-    public bool RequestPop()
-    {
-        if (!CanPop)
-        {
-            return false;
-        }
-
-        AddTask(new SceneStackTask { Type = StackType.Pop });
-        return true;
-    }
 
     /// <summary>
     /// <para>IsTopScene</para>
@@ -151,7 +107,7 @@ public class SceneStack
         _stack.Pop();
 
         scene.RequestCode = sceneStackTask.RequestCode;
-        scene.DoCreate();
+        scene.OnCreate();
         _stack.Push(scene);
         scene.OnResumeScene();
     }
@@ -178,7 +134,7 @@ public class SceneStack
         }
 
         scene.RequestCode = sceneStackTask.RequestCode;
-        scene.DoCreate();
+        scene.OnCreate();
         _stack.Push(scene);
         scene.OnResumeScene();
     }

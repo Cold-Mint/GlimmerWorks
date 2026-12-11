@@ -8,6 +8,6 @@ namespace GlimmerWorks.Engine.World;
 /// </summary>
 public readonly record struct TileEditSnapshot(
     ChunkVertexVector Chunk,
-    TileLayerType Layer,
+    TileLayerTypes Layer,
     int Index,
     TileStatus Status);

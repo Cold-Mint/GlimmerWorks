@@ -12,7 +12,7 @@ public sealed class RandomBiomeDecorator(BiomeDecoratorResource resource) : IBio
     private readonly ulong _decoratorSeed = DeterministicRandom.HashString($"{resource.PackId}:{resource.ResourceId}") ^
                                             (uint)resource.SeedOffset;
 
-    public void Decorate(BiomeDecorationContext context, BiomeDecorationRegion region, TileLayerType tileLayerType)
+    public void Decorate(BiomeDecorationContext context, BiomeDecorationRegion region, TileLayerTypes tileLayerType)
     {
         if ((tileLayerType & resource.Layer) == 0)
         {

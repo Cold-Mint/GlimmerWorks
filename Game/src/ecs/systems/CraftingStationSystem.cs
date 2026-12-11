@@ -13,6 +13,7 @@ using GlimmerWorks.Game.Graphics.Uniform;
 using GlimmerWorks.Game.Items;
 using GlimmerWorks.Game.Ui;
 using GlimmerWorks.Game.Ui.Theme;
+using GlimmerWorks.Game.Ui.Tools;
 using GlimmerWorks.Game.Widgets;
 using GlimmerWorks.Game.World;
 using JetBrains.Annotations;
@@ -33,25 +34,22 @@ public class CraftingStationSystem : GameSystem
 {
     private const int ProgressBarWidth = 360;
 
-    private static readonly TileLayerType[] StationLayerOrder =
+    private static readonly TileLayerTypes[] StationLayerOrder =
     [
-        TileLayerType.Ground,
-        TileLayerType.BackgroundDecoration,
-        TileLayerType.BackGroud
+        TileLayerTypes.Ground,
+        TileLayerTypes.BackgroundDecoration,
+        TileLayerTypes.BackGroud
     ];
 
     private readonly ConcurrentQueue<CraftRequest> _craftRequests = new();
     private readonly object _stateSync = new();
     private readonly Dictionary<TileVector, StationJobQueue> _stationJobs = [];
 
-    private Panel? _overlay;
+    private VerticalStackPanel? _recipePageContent;
     private VerticalStackPanel? _recipePanel;
     private VerticalStackPanel? _recipeList;
     private HorizontalStackPanel? _bodyPanel;
     private HorizontalStackPanel? _zonesSection;
-    private VerticalStackPanel? _playerInventorySection;
-    private VerticalStackPanel? _playerInventoryGrid;
-    private Label? _stationTitleLabel;
     private Label? _recipeTitleLabel;
     private Label? _outputLabel;
     private Label? _timeLabel;
@@ -62,16 +60,11 @@ public class CraftingStationSystem : GameSystem
     private Panel? _progressFill;
 
     private readonly List<ZoneView> _zoneViews = [];
-    private readonly List<Panel> _playerSlotPanels = [];
-    private readonly List<Panel> _playerIconHosts = [];
-    private readonly List<Label> _playerSlotCounts = [];
-    private readonly List<(InventorySlotRef Slot, Widget Widget)> _playerSlotRegistrations = [];
 
     private StationStorage? _openStorage;
     private StationResource? _openStation;
     private int _containerRevision = -1;
     private int _zoneLayoutRevision = -1;
-    private bool _playerSlotsRegistered;
 
     private string _openGroup = string.Empty;
     private TileVector _openTile;
@@ -88,64 +81,19 @@ public class CraftingStationSystem : GameSystem
 
     public bool IsOpen => _open;
 
-    public Widget? Overlay => _overlay;
+    public Widget? Overlay => null;
 
     public override void OnAttach(WorldContext worldContext)
     {
         base.OnAttach(worldContext);
-        if (_overlay != null)
+        if (_recipePageContent != null)
         {
             return;
         }
 
-        _overlay = new Panel
-        {
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            VerticalAlignment = VerticalAlignment.Stretch,
-            Visible = false,
-            Background = new SolidBrush(new FSColor(0, 0, 0, 140))
-        };
-
-        var card = new Panel
-        {
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            Padding = new Thickness(24, 20),
-            MinWidth = 820,
-            MaxHeight = 960,
-            Background = new RoundedCornersSolidBrush(new FSColor(30, 30, 34, 245)) { Radius = 16 }
-        };
-        _overlay.Widgets.Add(card);
-
-        var scroll = new ScrollViewer
-        {
-            MaxHeight = 900,
-            ShowVerticalScrollBar = true,
-            ShowHorizontalScrollBar = false,
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            VerticalAlignment = VerticalAlignment.Stretch
-        };
-        card.Widgets.Add(scroll);
-
-        var content = new VerticalStackPanel
-        {
-            Spacing = 12,
-            HorizontalAlignment = HorizontalAlignment.Stretch
-        };
-        scroll.Content = content;
-
-        _stationTitleLabel = new Label(AppContext.Theme)
-        {
-            Text = string.Empty,
-            Font = AppContext.Theme.GetFont(ThemeFontKind.Large),
-            TextColor = new FSColor(255, 255, 255),
-            HorizontalAlignment = HorizontalAlignment.Center
-        };
-        content.Widgets.Add(_stationTitleLabel);
-
-        var body = new HorizontalStackPanel { Spacing = 18 };
-        _bodyPanel = body;
-        content.Widgets.Add(body);
+        _recipePageContent = new VerticalStackPanel { Spacing = 10 };
+        _bodyPanel = new HorizontalStackPanel { Spacing = 18 };
+        _recipePageContent.Widgets.Add(_bodyPanel);
 
         var left = new VerticalStackPanel { Spacing = 8, MinWidth = 300 };
         _recipePanel = left;
@@ -159,7 +107,7 @@ public class CraftingStationSystem : GameSystem
             ShowHorizontalScrollBar = false,
             HorizontalAlignment = HorizontalAlignment.Stretch
         });
-        body.Widgets.Add(left);
+        _bodyPanel.Widgets.Add(left);
 
         var right = new VerticalStackPanel { Spacing = 8, MinWidth = 420 };
         _recipeTitleLabel = new Label(AppContext.Theme)
@@ -207,43 +155,52 @@ public class CraftingStationSystem : GameSystem
         _craftButton.Click += (_, _) => RequestCraft();
         right.Widgets.Add(_craftButton);
 
-        body.Widgets.Add(right);
+        _bodyPanel.Widgets.Add(right);
 
         _zonesSection = new HorizontalStackPanel
         {
             Spacing = 24,
-            Visible = false,
+            Visible = true,
             VerticalAlignment = VerticalAlignment.Top
         };
-        content.Widgets.Add(_zonesSection);
 
-        _playerInventorySection = new VerticalStackPanel { Spacing = 6, Visible = false };
-        _playerInventorySection.Widgets.Add(
-            CreateSectionLabel(AppContext.Localizer["backpack"].Value));
-        _playerInventoryGrid = new VerticalStackPanel { Spacing = InventorySlotStyle.SlotSpacing };
-        _playerInventorySection.Widgets.Add(_playerInventoryGrid);
-        content.Widgets.Add(_playerInventorySection);
-        BuildPlayerInventoryGrid();
-        UpdatePlayerSlots();
-
-        var closeButton = new OutlinedButton(AppContext.Theme, AppContext.Localizer["crafting.close"].Value)
+        var toolWindow = GameWorld.ToolWindow;
+        if (toolWindow == null)
         {
-            HorizontalAlignment = HorizontalAlignment.Right
-        };
-        closeButton.Click += (_, _) => Close();
-        content.Widgets.Add(closeButton);
+            LogCat.Error("[CraftingStation] tool window was not initialized.");
+            return;
+        }
+
+        var recipesTitle = AppContext.Localizer["crafting.recipes"].Value;
+        var storageTitle = AppContext.Localizer["crafting.storage"].Value;
+
+        toolWindow.RegisterPage(new StationPage(
+            this,
+            "station.recipes",
+            recipesTitle,
+            20,
+            _recipePageContent,
+            context => context?.Station is { IsCreatureEditor: false } station &&
+                       !string.IsNullOrWhiteSpace(station.RecipeGroup),
+            context => context?.Station is { } station
+                ? $"{station.GetDisplayName(AppContext)} · {recipesTitle}"
+                : recipesTitle));
+
+        toolWindow.RegisterPage(new StationPage(
+            this,
+            "station.storage",
+            storageTitle,
+            30,
+            _zonesSection,
+            context => context?.Station is { IsCreatureEditor: false } station &&
+                       station.GetEffectiveZones().Count > 0,
+            context => context?.Station is { } station
+                ? $"{station.GetDisplayName(AppContext)} · {storageTitle}"
+                : storageTitle));
     }
 
     public override bool Input(SDL.Event sdlEvent)
     {
-        if (_open &&
-            (SDL.EventType)sdlEvent.Type == SDL.EventType.KeyDown &&
-            sdlEvent.Key.Scancode == SDL.Scancode.E &&
-            !sdlEvent.Key.Repeat)
-        {
-            return true;
-        }
-
         if ((SDL.EventType)sdlEvent.Type != SDL.EventType.MouseButtonDown ||
             sdlEvent.Button.Button != 3)
         {
@@ -528,7 +485,17 @@ public class CraftingStationSystem : GameSystem
 
     public override void OnDraw(Renderer2D renderer)
     {
-        if (_overlay == null || !_open)
+    }
+
+    public void Close()
+    {
+        GameWorld.ToolWindow?.Close();
+        ClearStationContext();
+    }
+
+    private void UpdateOpenStation()
+    {
+        if (!_open || _openStorage == null || _openStation == null)
         {
             return;
         }
@@ -541,20 +508,14 @@ public class CraftingStationSystem : GameSystem
         {
             _inventoryRevision = inventoryRevision;
             _recipeListDirty = true;
-            if (_playerSlotsRegistered)
-            {
-                UpdatePlayerSlots();
-            }
         }
 
-        if (_openStorage != null && _openStation != null &&
-            _openStorage.LayoutRevision != _zoneLayoutRevision)
+        if (_openStorage.LayoutRevision != _zoneLayoutRevision)
         {
-            ConfigureStorage(_openTile, _openStation);
+            ConfigureStorage(_openTile, _openStation, _openStorage);
         }
 
-        var containerRevision = _openStorage?.Revision ?? -1;
-        if (containerRevision != _containerRevision)
+        if (_openStorage.Revision != _containerRevision)
         {
             UpdateStorageSlots();
             _recipeListDirty = true;
@@ -570,56 +531,38 @@ public class CraftingStationSystem : GameSystem
         UpdateCraftState();
     }
 
-    public void Close()
+    private void SetStationContext(ToolWindowContext? context)
     {
-        _open = false;
-        if (_overlay != null)
+        var station = context?.Station;
+        if (station == null || station.IsCreatureEditor)
         {
-            _overlay.Visible = false;
+            ClearStationContext();
+            return;
         }
 
-        GameWorld.DragController.UnregisterArea(InventoryArea.Container);
-        GameWorld.DragController.SetAreaVisible(InventoryArea.Container, false);
-        GameWorld.DragController.Container = null;
-        _openStorage = null;
-        _openStation = null;
-        _containerRevision = -1;
-        _zoneLayoutRevision = -1;
-        _zonesSection?.Widgets.Clear();
-        _zoneViews.Clear();
-        UnregisterPlayerSlots();
-        if (_playerInventorySection != null)
+        if (ReferenceEquals(_openStation, station) &&
+            _openTile == context!.StationTile &&
+            ReferenceEquals(_openStorage, context.Storage))
         {
-            _playerInventorySection.Visible = false;
+            return;
         }
 
-        if (AppContext.Ui != null)
-        {
-            AppContext.Ui.LetSceneHandleWheel = true;
-        }
-    }
-
-    private void OpenStation(TileVector tile, StationResource station)
-    {
         _open = true;
-        _openTile = tile;
+        _openTile = context!.StationTile;
         _openStation = station;
         _openGroup = station.RecipeGroup;
         _recipeListDirty = true;
         _selectedRecipe = null;
         _detailsRecipe = null;
-        if (_stationTitleLabel != null)
-        {
-            _stationTitleLabel.Text = station.GetDisplayName(AppContext);
-        }
+        _inventoryRevision = -1;
 
         if (_craftButton?.Content is Myra.Graphics2D.UI.Label craftLabel)
         {
             craftLabel.Text = GetStationActionLabel(station);
         }
 
-        ConfigureStorage(tile, station);
-        SynchronizeStationQueue(tile, station, _openStorage);
+        ConfigureStorage(context.StationTile, station, context.Storage);
+        SynchronizeStationQueue(context.StationTile, station, _openStorage);
 
         var hasRecipes = !string.IsNullOrWhiteSpace(station.RecipeGroup);
         if (_bodyPanel != null)
@@ -632,44 +575,69 @@ public class CraftingStationSystem : GameSystem
             _recipePanel.Visible = hasRecipes && !station.IsAutoRecipeSelection;
         }
 
-        var hasZones = _zoneViews.Count > 0;
-        if (_zonesSection != null)
-        {
-            _zonesSection.Visible = hasZones;
-        }
-
-        var showsPlayerInventory = hasZones || station.UsesPlayerInventory;
-        if (_playerInventorySection != null)
-        {
-            _playerInventorySection.Visible = showsPlayerInventory;
-        }
-
-        if (showsPlayerInventory)
-        {
-            RegisterPlayerSlots();
-            UpdatePlayerSlots();
-        }
-        else
-        {
-            UnregisterPlayerSlots();
-        }
-
-        if (_overlay != null)
-        {
-            _overlay.Visible = true;
-        }
-
-        if (AppContext.Ui != null)
-        {
-            AppContext.Ui.LetSceneHandleWheel = false;
-        }
+        UpdateOpenStation();
     }
 
-    private void ConfigureStorage(TileVector tile, StationResource station)
+    private void ClearStationContext()
     {
-        GameWorld.DragController.UnregisterArea(InventoryArea.Container);
-        GameWorld.DragController.SetAreaVisible(InventoryArea.Container, false);
-        GameWorld.DragController.Container = null;
+        if (_openStorage != null)
+        {
+            UnregisterStorageSlots();
+        }
+
+        if (_openStorage != null &&
+            ReferenceEquals(GameWorld.DragController.Container, _openStorage))
+        {
+            GameWorld.DragController.UnregisterArea(InventoryArea.Container);
+            GameWorld.DragController.SetAreaVisible(InventoryArea.Container, false);
+            GameWorld.DragController.Container = null;
+        }
+
+        _open = false;
+        _openStorage = null;
+        _openStation = null;
+        _containerRevision = -1;
+        _zoneLayoutRevision = -1;
+        _selectedRecipe = null;
+        _detailsRecipe = null;
+        _zoneViews.Clear();
+        _zonesSection?.Widgets.Clear();
+    }
+
+    private void OpenStation(TileVector tile, StationResource station)
+    {
+        var pageId = !string.IsNullOrWhiteSpace(station.RecipeGroup)
+            ? "station.recipes"
+            : "station.storage";
+        var storage = GameWorld.Containers.GetOrCreate(tile, station);
+        var context = new ToolWindowContext
+        {
+            Station = station,
+            StationTile = tile,
+            Storage = storage
+        };
+        var toolWindow = GameWorld.ToolWindow;
+        if (toolWindow == null)
+        {
+            LogCat.Error("[CraftingStation] tool window was not initialized.");
+            return;
+        }
+
+        toolWindow.Open(pageId, context);
+    }
+
+    private void ConfigureStorage(TileVector tile, StationResource station,
+        StationStorage? storage = null)
+    {
+        UnregisterStorageSlots();
+        if (_openStorage == null ||
+            ReferenceEquals(GameWorld.DragController.Container, _openStorage))
+        {
+            GameWorld.DragController.UnregisterArea(InventoryArea.Container);
+            GameWorld.DragController.SetAreaVisible(InventoryArea.Container, false);
+            GameWorld.DragController.Container = null;
+        }
+
         _openStorage = null;
         _containerRevision = -1;
         _zoneLayoutRevision = -1;
@@ -682,7 +650,7 @@ public class CraftingStationSystem : GameSystem
             return;
         }
 
-        var storage = GameWorld.Containers.GetOrCreate(tile, station);
+        storage ??= GameWorld.Containers.GetOrCreate(tile, station);
         _openStorage = storage;
         _zoneLayoutRevision = storage.LayoutRevision;
         GameWorld.DragController.Container = storage;
@@ -697,13 +665,13 @@ public class CraftingStationSystem : GameSystem
                 VerticalAlignment = VerticalAlignment.Top
             };
             section.Widgets.Add(CreateSectionLabel(GetZoneLabel(zone)));
-            var grid = new VerticalStackPanel { Spacing = InventorySlotStyle.SlotSpacing };
+            var grid = new VerticalStackPanel { Spacing = AppContext.Theme.SlotSpacing };
 
             var columns = zone.Columns;
             var rows = (zone.SlotCount + columns - 1) / columns;
             for (var row = 0; row < rows; row++)
             {
-                var rowPanel = new HorizontalStackPanel { Spacing = InventorySlotStyle.SlotSpacing };
+                var rowPanel = new HorizontalStackPanel { Spacing = AppContext.Theme.SlotSpacing };
                 for (var column = 0; column < columns; column++)
                 {
                     var localIndex = row * columns + column;
@@ -712,16 +680,12 @@ public class CraftingStationSystem : GameSystem
                         break;
                     }
 
-                    var (slotPanel, iconHost, count) = CreateInventorySlotWidget();
                     var slotRef = new InventorySlotRef(InventoryArea.Container, zone.Offset + localIndex);
-                    GameWorld.DragController.RegisterSlot(slotRef, slotPanel);
-                    slotPanel.TouchDown += (_, _) => GameWorld.DragController.BeginDrag(slotRef);
-                    slotPanel.TouchUp += (_, _) => GameWorld.DragController.EndDrag();
+                    var slot = new ItemSlot(AppContext.Theme);
+                    slot.Bind(GameWorld.DragController, slotRef);
 
-                    rowPanel.Widgets.Add(slotPanel);
-                    view.SlotPanels.Add(slotPanel);
-                    view.IconHosts.Add(iconHost);
-                    view.SlotCounts.Add(count);
+                    rowPanel.Widgets.Add(slot);
+                    view.Slots.Add(slot);
                 }
 
                 grid.Widgets.Add(rowPanel);
@@ -736,6 +700,18 @@ public class CraftingStationSystem : GameSystem
         _recipeListDirty = true;
     }
 
+    private void UnregisterStorageSlots()
+    {
+        foreach (var view in _zoneViews)
+        {
+            for (var localIndex = 0; localIndex < view.Slots.Count; localIndex++)
+            {
+                var slotRef = new InventorySlotRef(InventoryArea.Container, view.Zone.Offset + localIndex);
+                view.Slots[localIndex].Unbind(GameWorld.DragController, slotRef);
+            }
+        }
+    }
+
     private void UpdateStorageSlots()
     {
         if (_openStorage == null)
@@ -746,29 +722,10 @@ public class CraftingStationSystem : GameSystem
 
         foreach (var view in _zoneViews)
         {
-            for (var localIndex = 0; localIndex < view.SlotPanels.Count; localIndex++)
+            for (var localIndex = 0; localIndex < view.Slots.Count; localIndex++)
             {
                 var stack = _openStorage.GetSlot(view.Zone.Offset + localIndex);
-                var item = stack?.Resolve(AppContext);
-                var name = item?.GetDisplayName(AppContext) ?? string.Empty;
-                var tooltip = stack != null && !string.IsNullOrEmpty(name)
-                    ? stack.Count > 1 ? $"{name} x{stack.Count}" : name
-                    : null;
-
-                var iconHost = view.IconHosts[localIndex];
-                iconHost.Widgets.Clear();
-                var icon = ItemIconFactory.Create(AppContext, stack, InventorySlotStyle.IconSize);
-                if (icon != null)
-                {
-                    icon.Tooltip = tooltip;
-                    iconHost.Widgets.Add(icon);
-                }
-
-                iconHost.Tooltip = tooltip;
-                view.SlotCounts[localIndex].Text =
-                    stack is { Count: > 1 } ? $"x{stack.Count}" : string.Empty;
-                view.SlotCounts[localIndex].Tooltip = tooltip;
-                view.SlotPanels[localIndex].Tooltip = tooltip;
+                view.Slots[localIndex].SetStack(AppContext, stack);
             }
         }
 
@@ -815,135 +772,6 @@ public class CraftingStationSystem : GameSystem
         }
 
         return label;
-    }
-
-    private void BuildPlayerInventoryGrid()
-    {
-        if (_playerInventoryGrid == null)
-        {
-            return;
-        }
-
-        AddPlayerInventoryRow(InventoryArea.Hotbar, 0, PlayerInventory.HotbarSize);
-        for (var row = 0; row < PlayerInventory.BackpackSize / 9; row++)
-        {
-            AddPlayerInventoryRow(InventoryArea.Backpack, row * 9, 9);
-        }
-    }
-
-    private void AddPlayerInventoryRow(InventoryArea area, int start, int count)
-    {
-        if (_playerInventoryGrid == null)
-        {
-            return;
-        }
-
-        var rowPanel = new HorizontalStackPanel { Spacing = InventorySlotStyle.SlotSpacing };
-        for (var offset = 0; offset < count; offset++)
-        {
-            var slotRef = new InventorySlotRef(area, start + offset);
-            var (slotPanel, iconHost, countLabel) = CreateInventorySlotWidget();
-            slotPanel.TouchDown += (_, _) => GameWorld.DragController.BeginDrag(slotRef);
-            slotPanel.TouchUp += (_, _) => GameWorld.DragController.EndDrag();
-            rowPanel.Widgets.Add(slotPanel);
-            _playerSlotPanels.Add(slotPanel);
-            _playerIconHosts.Add(iconHost);
-            _playerSlotCounts.Add(countLabel);
-            _playerSlotRegistrations.Add((slotRef, slotPanel));
-        }
-
-        _playerInventoryGrid.Widgets.Add(rowPanel);
-    }
-
-    private (Panel Slot, Panel IconHost, Label Count) CreateInventorySlotWidget()
-    {
-        var iconHost = new Panel
-        {
-            Width = InventorySlotStyle.IconSize,
-            Height = InventorySlotStyle.IconSize,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center
-        };
-        var count = new Label(AppContext.Theme)
-        {
-            Text = string.Empty,
-            Font = AppContext.Theme.GetFont(ThemeFontKind.Tiny),
-            TextColor = new FSColor(255, 255, 255),
-            MinHeight = 0,
-            HorizontalAlignment = HorizontalAlignment.Right,
-            VerticalAlignment = VerticalAlignment.Bottom,
-            Margin = new Thickness(0, 0, 4, 1)
-        };
-        var slotPanel = new Panel
-        {
-            Width = InventorySlotStyle.SlotSize,
-            Height = InventorySlotStyle.SlotSize,
-            Background = new SolidBrush(InventorySlotStyle.SlotBackground),
-            MouseCursor = MouseCursorType.Hand
-        };
-        slotPanel.Widgets.Add(iconHost);
-        slotPanel.Widgets.Add(count);
-        return (slotPanel, iconHost, count);
-    }
-
-    private void RegisterPlayerSlots()
-    {
-        if (_playerSlotsRegistered)
-        {
-            return;
-        }
-
-        foreach (var (slot, widget) in _playerSlotRegistrations)
-        {
-            GameWorld.DragController.RegisterSlot(slot, widget);
-        }
-
-        GameWorld.DragController.SetAreaVisible(InventoryArea.Hotbar, true);
-        GameWorld.DragController.SetAreaVisible(InventoryArea.Backpack, true);
-        _playerSlotsRegistered = true;
-    }
-
-    private void UnregisterPlayerSlots()
-    {
-        if (!_playerSlotsRegistered)
-        {
-            return;
-        }
-
-        foreach (var (slot, widget) in _playerSlotRegistrations)
-        {
-            GameWorld.DragController.UnregisterSlot(slot, widget);
-        }
-
-        _playerSlotsRegistered = false;
-    }
-
-    private void UpdatePlayerSlots()
-    {
-        var inventory = GameWorld.Inventory;
-        for (var index = 0; index < _playerSlotRegistrations.Count; index++)
-        {
-            var stack = inventory.GetSlot(_playerSlotRegistrations[index].Slot);
-            var item = stack?.Resolve(AppContext);
-            var name = item?.GetDisplayName(AppContext) ?? string.Empty;
-            var tooltip = stack != null && !string.IsNullOrEmpty(name)
-                ? stack.Count > 1 ? $"{name} x{stack.Count}" : name
-                : null;
-
-            var iconHost = _playerIconHosts[index];
-            iconHost.Widgets.Clear();
-            var icon = ItemIconFactory.Create(AppContext, stack, InventorySlotStyle.IconSize);
-            if (icon != null)
-            {
-                icon.Tooltip = tooltip;
-                iconHost.Widgets.Add(icon);
-            }
-
-            iconHost.Tooltip = tooltip;
-            _playerSlotCounts[index].Text = stack is { Count: > 1 } ? $"x{stack.Count}" : string.Empty;
-            _playerSlotCounts[index].Tooltip = tooltip;
-            _playerSlotPanels[index].Tooltip = tooltip;
-        }
     }
 
     private void RebuildRecipeList()
@@ -1326,11 +1154,7 @@ public class CraftingStationSystem : GameSystem
     {
         public StationStorageZone Zone { get; } = zone;
 
-        public List<Panel> SlotPanels { get; } = [];
-
-        public List<Panel> IconHosts { get; } = [];
-
-        public List<Label> SlotCounts { get; } = [];
+        public List<ItemSlot> Slots { get; } = [];
     }
 
     private sealed class StationJobQueue(StationResource station, StationStorage? storage)
@@ -1346,6 +1170,38 @@ public class CraftingStationSystem : GameSystem
         public bool OutputBlocked { get; set; }
 
         public int TotalCount => Pending.Count + (Active != null ? 1 : 0);
+    }
+
+    private sealed class StationPage(
+        CraftingStationSystem owner,
+        string id,
+        string title,
+        int order,
+        Widget content,
+        Func<ToolWindowContext?, bool> isAvailable,
+        Func<ToolWindowContext?, string> titleProvider) : IToolPage
+    {
+        public string Id { get; } = id;
+
+        public string Title { get; } = title;
+
+        public int Order { get; } = order;
+
+        public Widget Content { get; } = content;
+
+        public string GetTitle(ToolWindowContext? context) => titleProvider(context);
+
+        public bool IsAvailable(ToolWindowContext? context) => isAvailable(context);
+
+        public void OnContextChanged(ToolWindowContext? context)
+        {
+            owner.SetStationContext(context);
+        }
+
+        public void Update()
+        {
+            owner.UpdateOpenStation();
+        }
     }
 
     private readonly record struct CraftRequest(TileVector Tile, RecipeResource Recipe,

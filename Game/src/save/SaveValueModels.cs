@@ -88,3 +88,19 @@ public sealed partial class SavedDrop
     public float Y { get; set; }
     public SavedItemStack Stack { get; set; } = new();
 }
+
+[MemoryPackable]
+public sealed partial class SavedContainer
+{
+    public int X { get; set; }
+    public int Y { get; set; }
+    public SavedResourceRef Station { get; set; } = new();
+    public List<SavedContainerSlot> Slots { get; set; } = [];
+}
+
+[MemoryPackable]
+public sealed partial class SavedContainerSlot
+{
+    public int Index { get; set; }
+    public SavedItemStack Stack { get; set; } = new();
+}

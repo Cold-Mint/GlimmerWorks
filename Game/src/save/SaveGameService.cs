@@ -214,6 +214,12 @@ public static class SaveGameService
             GetChunk(chunk.X, chunk.Y).DroppedItems.Add(drop);
         }
 
+        foreach (var container in dimension.Containers)
+        {
+            var chunk = new TileVector(container.X, container.Y).ToChunkVertex();
+            GetChunk(chunk.X, chunk.Y).Containers.Add(container);
+        }
+
         foreach (var ((x, y), chunk) in chunks)
         {
             appContext.VirtualFileSystem.WriteMemoryPack(
@@ -221,7 +227,8 @@ public static class SaveGameService
         }
 
         LogCat.Info(
-            $"[Save] wrote dimension={dimension.PackId}:{dimension.ResourceId} chunks={chunks.Count}");
+            $"[Save] wrote dimension={dimension.PackId}:{dimension.ResourceId} chunks={chunks.Count} " +
+            $"containers={dimension.Containers.Count}");
     }
 
     private static DimensionSaveData ReadDimensionChunks(AppContext appContext, string slotId,
@@ -257,11 +264,12 @@ public static class SaveGameService
             dimension.TileEdits.AddRange(chunk.TileEdits);
             dimension.MiningProgress.AddRange(chunk.MiningProgress);
             dimension.DroppedItems.AddRange(chunk.DroppedItems);
+            dimension.Containers.AddRange(chunk.Containers);
         }
 
         LogCat.Info(
             $"[Save] read dimension={dimensionInfo.PackId}:{dimensionInfo.ResourceId} " +
-            $"chunks={dimension.TileEdits.Count}");
+            $"edits={dimension.TileEdits.Count} containers={dimension.Containers.Count}");
         return dimension;
     }
 

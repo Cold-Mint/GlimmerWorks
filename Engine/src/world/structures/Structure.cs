@@ -9,7 +9,7 @@ namespace GlimmerWorks.Engine.World.Structures;
 /// </summary>
 public sealed class Structure
 {
-    private readonly Dictionary<TileLayerType, Dictionary<TileVector, ResourceRef>> _layers = [];
+    private readonly Dictionary<TileLayerTypes, Dictionary<TileVector, ResourceRef>> _layers = [];
 
     /// <summary>
     /// <para>Whether the structure contains no tiles.</para>
@@ -21,7 +21,7 @@ public sealed class Structure
     /// <para>Set one tile in a layer. Coordinates are relative to the structure origin.</para>
     /// <para>在指定图层写入一个瓦片。坐标相对于结构原点。</para>
     /// </summary>
-    public void SetTile(TileLayerType layer, int x, int y, ResourceRef tile)
+    public void SetTile(TileLayerTypes layer, int x, int y, ResourceRef tile)
     {
         if (!layer.IsSingleLayer())
         {
@@ -41,7 +41,7 @@ public sealed class Structure
     /// <para>Get the sparse tile map of one layer, or <c>null</c> when the layer is empty.</para>
     /// <para>获取某个图层的稀疏瓦片表；该图层为空时返回 <c>null</c>。</para>
     /// </summary>
-    public IReadOnlyDictionary<TileVector, ResourceRef>? GetLayer(TileLayerType layer)
+    public IReadOnlyDictionary<TileVector, ResourceRef>? GetLayer(TileLayerTypes layer)
     {
         return _layers.GetValueOrDefault(layer);
     }

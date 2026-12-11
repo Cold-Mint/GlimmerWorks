@@ -1,4 +1,5 @@
 using System.Numerics;
+using GlimmerWorks.Engine.World;
 using GlimmerWorks.Engine.World.Ecs;
 using GlimmerWorks.Game.Ecs.Components;
 using GlimmerWorks.Game.World;
@@ -119,6 +120,10 @@ public class RenderSnapshotSystem : GameSystem
             GameWorld.Audio.SetListener(cameraTransform.Position);
         }
 
+        var playerCollider = hasPlayer
+            ? ResolvePlayerCollider(playerEntity, playerTransform.Position, creature)
+            : default;
+
         GameWorld.RenderSnapshot.Publish(new RenderFrameSnapshot
         {
             Transforms = transforms,
@@ -128,12 +133,25 @@ public class RenderSnapshotSystem : GameSystem
             PlayerEntity = playerEntity,
             PlayerPrevious = playerTransform.PreviousPosition,
             PlayerCurrent = playerTransform.Position,
-            PlayerBodySize = creature.BodySize,
+            PlayerCollider = playerCollider,
+            PlayerBodySize = playerCollider.Size,
             HasCamera = hasCamera,
             CameraPrevious = cameraTransform.PreviousPosition,
             CameraCurrent = cameraTransform.Position,
             CameraZoom = camera.Zoom > 0.0001F ? camera.Zoom : 1.0F,
             Tick = tick
         });
+    }
+
+    private BodyCollider ResolvePlayerCollider(Entity playerEntity, Vector2 position,
+        CreatureComponent creature)
+    {
+        if (Entities.TryGetComponent<ColliderComponent>(playerEntity, out var collider) &&
+            collider.Size.X > 0 && collider.Size.Y > 0)
+        {
+            return collider.ToBodyCollider(position);
+        }
+
+        return new BodyCollider(position, creature.BodySize);
     }
 }

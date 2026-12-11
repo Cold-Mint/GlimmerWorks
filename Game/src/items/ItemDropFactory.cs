@@ -6,6 +6,7 @@ using GlimmerWorks.Game.Ecs.Components;
 using GlimmerWorks.Game.Graphics;
 using GlimmerWorks.Game.World;
 using GlimmerWorks.Engine.World.Ecs;
+using GlimmerWorks.Engine.Items;
 
 namespace GlimmerWorks.Game.Items;
 

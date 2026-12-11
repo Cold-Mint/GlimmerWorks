@@ -1,3 +1,4 @@
+using GlimmerWorks.Engine.Items;
 using GlimmerWorks.Engine.Mods.Resources;
 
 namespace GlimmerWorks.Game.Items;
@@ -13,17 +14,15 @@ namespace GlimmerWorks.Game.Items;
 /// 提供一套扁平的槽位索引供物品拖拽使用。
 /// </para>
 /// </summary>
-public sealed class StationStorage : IItemStore
+public sealed class StationStorage : ItemContainer, IItemStore
 {
-    private readonly object _sync = new();
     private readonly StationStorageZone[] _zones;
-    private readonly ItemStack?[] _slots;
     private readonly GameAppContext _appContext;
-    private int _revision;
     private int _layoutRevision;
 
     public StationStorage(StationResource definition,
         IReadOnlyList<StationZoneResource> zones, GameAppContext appContext)
+        : base(CalculateSlotCount(zones))
     {
         Definition = definition;
         _appContext = appContext;
@@ -44,7 +43,17 @@ public sealed class StationStorage : IItemStore
         }
 
         _zones = zoneList.ToArray();
-        _slots = new ItemStack?[offset];
+    }
+
+    private static int CalculateSlotCount(IReadOnlyList<StationZoneResource> zones)
+    {
+        var slotCount = 0;
+        foreach (var zone in zones)
+        {
+            slotCount += Math.Max(0, zone.GetMaxSlots());
+        }
+
+        return slotCount;
     }
 
     /// <summary>
@@ -58,14 +67,6 @@ public sealed class StationStorage : IItemStore
     /// <para>按显示顺序排列的存储区。</para>
     /// </summary>
     public IReadOnlyList<StationStorageZone> Zones => _zones;
-
-    /// <summary>
-    /// <para>Total number of slots across every zone.</para>
-    /// <para>所有存储区的槽位总数。</para>
-    /// </summary>
-    public int SlotCount => _slots.Length;
-
-    public int Revision => Volatile.Read(ref _revision);
 
     /// <summary>
     /// <para>Increments when the number of visible slots changes, so the UI can rebuild zone grids.</para>
@@ -94,7 +95,7 @@ public sealed class StationStorage : IItemStore
     /// <para>Whether an item may be inserted into a flat slot index.</para>
     /// <para>某个物品是否可以放入扁平槽位索引。</para>
     /// </summary>
-    public bool CanAccept(int slotIndex, ItemStack? stack)
+    public override bool CanAccept(int slotIndex, ItemStack? stack)
     {
         var zone = FindZone(slotIndex);
         if (zone == null)
@@ -111,54 +112,74 @@ public sealed class StationStorage : IItemStore
         return item != null && zone.Definition.Accepts(item);
     }
 
-    public ItemStack? GetSlot(int index)
+    public override bool SetSlot(int index, ItemStack? stack)
     {
-        lock (_sync)
+        lock (SyncRoot)
         {
-            return index >= 0 && index < _slots.Length ? _slots[index] : null;
+            if (!base.SetSlot(index, stack))
+            {
+                return false;
+            }
+
+            ExpandZones();
+            return true;
         }
     }
 
-    public void SetSlot(int index, ItemStack? stack)
+    public override bool SwapSlots(int first, int second)
     {
-        lock (_sync)
+        lock (SyncRoot)
         {
-            if (index < 0 || index >= _slots.Length || ReferenceEquals(_slots[index], stack))
+            if (!base.SwapSlots(first, second))
+            {
+                return false;
+            }
+
+            ExpandZones();
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// <para>Restore raw slots and expand zones so every restored stack stays visible.</para>
+    /// <para>恢复原始槽位，并扩充存储区，确保所有恢复的物品都保持可见。</para>
+    /// </summary>
+    public override void RestoreSnapshot(IReadOnlyList<ItemStack?> slots)
+    {
+        lock (SyncRoot)
+        {
+            base.RestoreSnapshot(slots);
+
+            var layoutChanged = false;
+            foreach (var zone in _zones)
+            {
+                var highestOccupied = -1;
+                for (var offset = 0; offset < zone.Capacity; offset++)
+                {
+                    var index = zone.Offset + offset;
+                    if (index < slots.Count && slots[index] != null)
+                    {
+                        highestOccupied = offset;
+                    }
+                }
+
+                var required = Math.Min(zone.Capacity, highestOccupied + 1);
+                if (required <= zone.ActiveSlotCount)
+                {
+                    continue;
+                }
+
+                zone.ActiveSlotCount = required;
+                layoutChanged = true;
+            }
+
+            if (!layoutChanged)
             {
                 return;
             }
 
-            _slots[index] = stack;
+            Volatile.Write(ref _layoutRevision, _layoutRevision + 1);
             IncrementRevision();
-            ExpandZones();
-        }
-    }
-
-    public void SwapSlots(int first, int second)
-    {
-        if (first == second)
-        {
-            return;
-        }
-
-        lock (_sync)
-        {
-            if (first < 0 || first >= _slots.Length || second < 0 || second >= _slots.Length)
-            {
-                return;
-            }
-
-            (_slots[first], _slots[second]) = (_slots[second], _slots[first]);
-            IncrementRevision();
-            ExpandZones();
-        }
-    }
-
-    public IReadOnlyList<ItemStack> GetStacks()
-    {
-        lock (_sync)
-        {
-            return GetStacksCore(AllSlotIndices());
         }
     }
 
@@ -168,7 +189,7 @@ public sealed class StationStorage : IItemStore
     /// </summary>
     public IReadOnlyList<ItemStack> GetRecipeInputStacks()
     {
-        lock (_sync)
+        lock (SyncRoot)
         {
             return GetStacksCore(GetRecipeInputSlotIndices());
         }
@@ -180,15 +201,15 @@ public sealed class StationStorage : IItemStore
     /// </summary>
     public IReadOnlyList<ItemStack> GetStacks(StationZoneRole role)
     {
-        lock (_sync)
+        lock (SyncRoot)
         {
             return GetStacksCore(GetSlotIndices(role));
         }
     }
 
-    public bool TryAddItem(ItemStack stack)
+    public override bool TryAddItem(ItemStack stack)
     {
-        lock (_sync)
+        lock (SyncRoot)
         {
             var indices = GetOutputSlotIndices();
             return TryAddStacksCore([stack], indices);
@@ -201,7 +222,7 @@ public sealed class StationStorage : IItemStore
     /// </summary>
     public bool CanFitRecipeOutputs(RecipeResource recipe)
     {
-        lock (_sync)
+        lock (SyncRoot)
         {
             return CanFitStacksCore(RecipeService.CreateOutputs(recipe), GetOutputSlotIndices());
         }
@@ -213,7 +234,7 @@ public sealed class StationStorage : IItemStore
     /// </summary>
     public bool TryAddRecipeOutputs(RecipeResource recipe)
     {
-        lock (_sync)
+        lock (SyncRoot)
         {
             return TryAddStacksCore(RecipeService.CreateOutputs(recipe), GetOutputSlotIndices());
         }
@@ -225,7 +246,7 @@ public sealed class StationStorage : IItemStore
     /// </summary>
     public bool CanStartOperation(RecipeResource recipe, StationResource station)
     {
-        lock (_sync)
+        lock (SyncRoot)
         {
             return TryBuildRecipeConsumption(recipe, out _) &&
                    TryBuildFuelConsumption(station, out _) &&
@@ -239,7 +260,7 @@ public sealed class StationStorage : IItemStore
     /// </summary>
     public bool HasFuel(StationResource station)
     {
-        lock (_sync)
+        lock (SyncRoot)
         {
             return TryBuildFuelConsumption(station, out _);
         }
@@ -256,7 +277,7 @@ public sealed class StationStorage : IItemStore
     /// </summary>
     public bool TryConsumeOperationInputs(RecipeResource recipe, StationResource station)
     {
-        lock (_sync)
+        lock (SyncRoot)
         {
             if (!TryBuildRecipeConsumption(recipe, out var recipeConsumption) ||
                 !TryBuildFuelConsumption(station, out var fuelConsumption))
@@ -285,7 +306,7 @@ public sealed class StationStorage : IItemStore
     /// </summary>
     public bool TryCraftInstant(RecipeResource recipe, StationResource station)
     {
-        lock (_sync)
+        lock (SyncRoot)
         {
             var outputs = RecipeService.CreateOutputs(recipe);
             if (!TryBuildRecipeConsumption(recipe, out var recipeConsumption) ||
@@ -310,7 +331,7 @@ public sealed class StationStorage : IItemStore
 
     public bool TryConsumeRecipeInputs(GameAppContext appContext, RecipeResource recipe)
     {
-        lock (_sync)
+        lock (SyncRoot)
         {
             if (!TryBuildRecipeConsumption(recipe, out var consumption))
             {
@@ -416,7 +437,7 @@ public sealed class StationStorage : IItemStore
         var remaining = required;
         foreach (var index in fuelIndices)
         {
-            var stack = _slots[index];
+            var stack = Slots[index];
             if (stack == null || stack.Count <= 0)
             {
                 continue;
@@ -460,7 +481,7 @@ public sealed class StationStorage : IItemStore
         var mergeKeys = new HashSet<(string PackId, string ResourceId)>();
         foreach (var index in indices)
         {
-            var existing = _slots[index];
+            var existing = Slots[index];
             if (existing == null)
             {
                 emptyIndices.Add(index);
@@ -537,7 +558,7 @@ public sealed class StationStorage : IItemStore
             {
                 foreach (var index in indices)
                 {
-                    var existing = _slots[index];
+                    var existing = Slots[index];
                     if (existing == null || existing.Abilities.Count > 0 ||
                         existing.Item.TargetPackId != stack.Item.TargetPackId ||
                         existing.Item.ResourceId != stack.Item.ResourceId)
@@ -559,12 +580,12 @@ public sealed class StationStorage : IItemStore
 
             foreach (var index in indices)
             {
-                if (_slots[index] != null || !CanAccept(index, stack))
+                if (Slots[index] != null || !CanAccept(index, stack))
                 {
                     continue;
                 }
 
-                _slots[index] = stack;
+                Slots[index] = stack;
                 added = true;
                 merged = true;
                 break;
@@ -590,7 +611,7 @@ public sealed class StationStorage : IItemStore
         var result = new List<ItemStack>(indices.Count);
         foreach (var index in indices)
         {
-            var stack = _slots[index];
+            var stack = Slots[index];
             if (stack != null && stack.Count > 0)
             {
                 result.Add(stack);
@@ -635,27 +656,13 @@ public sealed class StationStorage : IItemStore
         return result;
     }
 
-    private IReadOnlyList<int> AllSlotIndices()
-    {
-        var result = new List<int>(_slots.Length);
-        foreach (var zone in _zones)
-        {
-            for (var offset = 0; offset < zone.SlotCount; offset++)
-            {
-                result.Add(zone.Offset + offset);
-            }
-        }
-
-        return result;
-    }
-
     private void CleanEmptySlots()
     {
-        for (var index = 0; index < _slots.Length; index++)
+        for (var index = 0; index < Slots.Length; index++)
         {
-            if (_slots[index] is { Count: <= 0 })
+            if (Slots[index] is { Count: <= 0 })
             {
-                _slots[index] = null;
+                Slots[index] = null;
             }
         }
     }
@@ -673,7 +680,7 @@ public sealed class StationStorage : IItemStore
             var allOccupied = true;
             for (var offset = 0; offset < zone.ActiveSlotCount; offset++)
             {
-                if (_slots[zone.Offset + offset] != null)
+                if (Slots[zone.Offset + offset] != null)
                 {
                     continue;
                 }
@@ -705,11 +712,6 @@ public sealed class StationStorage : IItemStore
 
         Volatile.Write(ref _layoutRevision, _layoutRevision + 1);
         IncrementRevision();
-    }
-
-    private void IncrementRevision()
-    {
-        Volatile.Write(ref _revision, _revision + 1);
     }
 }
 

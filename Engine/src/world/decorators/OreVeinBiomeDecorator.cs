@@ -21,7 +21,7 @@ public sealed class OreVeinBiomeDecorator(BiomeDecoratorResource resource) : IBi
         DeterministicRandom.HashString($"{resource.PackId}:{resource.ResourceId}") ^
         (uint)resource.SeedOffset;
 
-    public void Decorate(BiomeDecorationContext context, BiomeDecorationRegion region, TileLayerType tileLayerType)
+    public void Decorate(BiomeDecorationContext context, BiomeDecorationRegion region, TileLayerTypes tileLayerType)
     {
         if ((tileLayerType & resource.Layer) == 0)
         {
@@ -83,7 +83,7 @@ public sealed class OreVeinBiomeDecorator(BiomeDecoratorResource resource) : IBi
 
     private List<Vein> BuildVeins(BiomeDecorationContext context, ChunkVertexVector currentChunk,
         float minDepth, float maxDepth, float baseRadius, float radiusBonus, int radiusChunks,
-        TileLayerType tileLayerType)
+        TileLayerTypes tileLayerType)
     {
         var veins = new List<Vein>();
         var chunkEdge = EngineConstant.ChunkEdgeTiles;

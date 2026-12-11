@@ -1,5 +1,6 @@
 using GlimmerWorks.Engine.Mods;
 using GlimmerWorks.Engine.Mods.Resources;
+using GlimmerWorks.Engine.Items;
 
 namespace GlimmerWorks.Game.Items;
 
@@ -20,18 +21,18 @@ public static class ItemAssembly
     public static bool TryInsertAbility(GameAppContext appContext, ItemStack composable, ResourceRef abilityItem)
     {
         var composableResource = composable.Resolve(appContext);
-        if (composableResource?.GetItemKind() != ItemKind.Composable)
+        if (composableResource is not ComposableItemResource composableType)
         {
             return false;
         }
 
-        if (composable.Abilities.Count >= Math.Max(0, composableResource.MaxAbilitySlots))
+        if (composable.Abilities.Count >= Math.Max(0, composableType.MaxAbilitySlots))
         {
             return false;
         }
 
         var abilityResource = appContext.DataRepository.Get<ItemResource>(abilityItem);
-        if (abilityResource?.GetItemKind() != ItemKind.Ability || abilityResource.Ability == null)
+        if (abilityResource is not AbilityItemResource)
         {
             return false;
         }
@@ -61,7 +62,7 @@ public static class ItemAssembly
         }
 
         result.AddRange(baseResource.MaterialList);
-        if (baseResource.GetItemKind() != ItemKind.Composable)
+        if (baseResource is not ComposableItemResource)
         {
             return result;
         }

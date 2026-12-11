@@ -1,5 +1,6 @@
 using System.Numerics;
 using GlimmerWorks.Engine.Math;
+using GlimmerWorks.Engine.World;
 using GlimmerWorks.Engine.World.Ecs;
 using GlimmerWorks.Game.Ecs.Components;
 
@@ -54,6 +55,8 @@ public sealed class RenderFrameSnapshot
     public Vector2 PlayerPrevious { get; init; }
 
     public Vector2 PlayerCurrent { get; init; }
+
+    public BodyCollider PlayerCollider { get; init; }
 
     public Size PlayerBodySize { get; init; }
 

@@ -1,3 +1,4 @@
+using GlimmerWorks.Engine.Items;
 using GlimmerWorks.Engine.Mods.Resources;
 
 namespace GlimmerWorks.Game.Items;
@@ -12,8 +13,8 @@ public sealed class PlayerInventory : IItemStore
     public const int BackpackSize = 27;
 
     private readonly object _sync = new();
-    private readonly ItemStack?[] _hotbar = new ItemStack?[HotbarSize];
-    private readonly ItemStack?[] _backpack = new ItemStack?[BackpackSize];
+    private readonly ItemContainer _hotbar = new(HotbarSize);
+    private readonly ItemContainer _backpack = new(BackpackSize);
 
     private int _selectedIndex;
     private int _revision;
@@ -29,22 +30,8 @@ public sealed class PlayerInventory : IItemStore
         lock (_sync)
         {
             var result = new List<ItemStack>(HotbarSize + BackpackSize);
-            foreach (var stack in _hotbar)
-            {
-                if (stack != null)
-                {
-                    result.Add(stack);
-                }
-            }
-
-            foreach (var stack in _backpack)
-            {
-                if (stack != null)
-                {
-                    result.Add(stack);
-                }
-            }
-
+            result.AddRange(_hotbar.GetStacks());
+            result.AddRange(_backpack.GetStacks());
             return result;
         }
     }
@@ -69,7 +56,7 @@ public sealed class PlayerInventory : IItemStore
         {
             lock (_sync)
             {
-                return _hotbar[SelectedIndex];
+                return _hotbar.GetSlot(SelectedIndex);
             }
         }
     }
@@ -78,8 +65,8 @@ public sealed class PlayerInventory : IItemStore
     {
         lock (_sync)
         {
-            Array.Clear(_hotbar);
-            Array.Clear(_backpack);
+            _hotbar.Clear();
+            _backpack.Clear();
             Volatile.Write(ref _selectedIndex, 0);
             IncrementRevision();
         }
@@ -94,7 +81,7 @@ public sealed class PlayerInventory : IItemStore
 
         lock (_sync)
         {
-            _hotbar[index] = stack;
+            _hotbar.SetSlot(index, stack);
             IncrementRevision();
         }
     }
@@ -108,7 +95,7 @@ public sealed class PlayerInventory : IItemStore
 
         lock (_sync)
         {
-            _backpack[index] = stack;
+            _backpack.SetSlot(index, stack);
             IncrementRevision();
         }
     }
@@ -125,7 +112,13 @@ public sealed class PlayerInventory : IItemStore
     {
         lock (_sync)
         {
-            return TryAddToSlots(_backpack, stack);
+            if (!_backpack.TryAddItem(stack))
+            {
+                return false;
+            }
+
+            IncrementRevision();
+            return true;
         }
     }
 
@@ -137,44 +130,14 @@ public sealed class PlayerInventory : IItemStore
     {
         lock (_sync)
         {
-            return TryAddToSlots(_hotbar, stack) || TryAddToSlots(_backpack, stack);
-        }
-    }
-
-    private bool TryAddToSlots(ItemStack?[] slots, ItemStack stack)
-    {
-        if (stack.Abilities.Count == 0)
-        {
-            for (var index = 0; index < slots.Length; index++)
+            if (!_hotbar.TryAddItem(stack) && !_backpack.TryAddItem(stack))
             {
-                var existing = slots[index];
-                if (existing != null &&
-                    existing.Abilities.Count == 0 &&
-                    existing.CapturedCreature == null &&
-                    stack.CapturedCreature == null &&
-                    existing.Item.TargetPackId == stack.Item.TargetPackId &&
-                    existing.Item.ResourceId == stack.Item.ResourceId)
-                {
-                    existing.Count += stack.Count;
-                    IncrementRevision();
-                    return true;
-                }
-            }
-        }
-
-        for (var index = 0; index < slots.Length; index++)
-        {
-            if (slots[index] != null)
-            {
-                continue;
+                return false;
             }
 
-            slots[index] = stack;
             IncrementRevision();
             return true;
         }
-
-        return false;
     }
 
     /// <summary>
@@ -191,7 +154,7 @@ public sealed class PlayerInventory : IItemStore
         lock (_sync)
         {
             var index = SelectedIndex;
-            var stack = _hotbar[index];
+            var stack = _hotbar.GetSlot(index);
             if (stack == null || stack.Count < amount)
             {
                 return false;
@@ -200,7 +163,7 @@ public sealed class PlayerInventory : IItemStore
             stack.Count -= amount;
             if (stack.Count <= 0)
             {
-                _hotbar[index] = null;
+                _hotbar.SetSlot(index, null);
             }
 
             IncrementRevision();
@@ -216,23 +179,7 @@ public sealed class PlayerInventory : IItemStore
     {
         lock (_sync)
         {
-            var items = new List<ItemStack>(HotbarSize + BackpackSize);
-            foreach (var stack in _hotbar)
-            {
-                if (stack != null)
-                {
-                    items.Add(stack);
-                }
-            }
-
-            foreach (var stack in _backpack)
-            {
-                if (stack != null)
-                {
-                    items.Add(stack);
-                }
-            }
-
+            var items = GetStacks();
             if (!RecipeService.TryBuildConsumptionPlan(appContext, recipe, items, out var consumption))
             {
                 return false;
@@ -243,21 +190,10 @@ public sealed class PlayerInventory : IItemStore
                 entry.Stack.Count -= entry.Count;
             }
 
-            ClearEmptySlots(_hotbar);
-            ClearEmptySlots(_backpack);
+            _hotbar.RemoveEmptySlots();
+            _backpack.RemoveEmptySlots();
             IncrementRevision();
             return true;
-        }
-    }
-
-    private static void ClearEmptySlots(ItemStack?[] slots)
-    {
-        for (var index = 0; index < slots.Length; index++)
-        {
-            if (slots[index] is { Count: <= 0 })
-            {
-                slots[index] = null;
-            }
         }
     }
 
@@ -265,10 +201,11 @@ public sealed class PlayerInventory : IItemStore
     /// <para>Take a snapshot of the hotbar for rendering.</para>
     /// <para>获取快捷栏快照，供渲染使用。</para>
     /// </summary>
-    public ItemStack?[] GetHotbarSnapshot()    {
+    public ItemStack?[] GetHotbarSnapshot()
+    {
         lock (_sync)
         {
-            return (ItemStack?[])_hotbar.Clone();
+            return _hotbar.GetSlotSnapshot();
         }
     }
 
@@ -280,7 +217,7 @@ public sealed class PlayerInventory : IItemStore
     {
         lock (_sync)
         {
-            return (ItemStack?[])_backpack.Clone();
+            return _backpack.GetSlotSnapshot();
         }
     }
 
@@ -298,8 +235,10 @@ public sealed class PlayerInventory : IItemStore
         lock (_sync)
         {
             var hotbarIndex = SelectedIndex;
-            (_hotbar[hotbarIndex], _backpack[backpackIndex]) =
-                (_backpack[backpackIndex], _hotbar[hotbarIndex]);
+            var hotbarStack = _hotbar.GetSlot(hotbarIndex);
+            var backpackStack = _backpack.GetSlot(backpackIndex);
+            _hotbar.SetSlot(hotbarIndex, backpackStack);
+            _backpack.SetSlot(backpackIndex, hotbarStack);
             IncrementRevision();
         }
     }
@@ -312,10 +251,7 @@ public sealed class PlayerInventory : IItemStore
     {
         lock (_sync)
         {
-            var slots = GetSlotArray(slot.Area);
-            return slots != null && slot.Index >= 0 && slot.Index < slots.Length
-                ? slots[slot.Index]
-                : null;
+            return GetContainer(slot.Area)?.GetSlot(slot.Index);
         }
     }
 
@@ -327,13 +263,13 @@ public sealed class PlayerInventory : IItemStore
     {
         lock (_sync)
         {
-            var slots = GetSlotArray(slot.Area);
-            if (slots == null || slot.Index < 0 || slot.Index >= slots.Length)
+            var container = GetContainer(slot.Area);
+            if (container == null || !container.IsValidIndex(slot.Index))
             {
                 return;
             }
 
-            slots[slot.Index] = stack;
+            container.SetSlot(slot.Index, stack);
             IncrementRevision();
         }
     }
@@ -351,22 +287,24 @@ public sealed class PlayerInventory : IItemStore
 
         lock (_sync)
         {
-            var firstSlots = GetSlotArray(first.Area);
-            var secondSlots = GetSlotArray(second.Area);
-            if (firstSlots == null || secondSlots == null ||
-                first.Index < 0 || first.Index >= firstSlots.Length ||
-                second.Index < 0 || second.Index >= secondSlots.Length)
+            var firstContainer = GetContainer(first.Area);
+            var secondContainer = GetContainer(second.Area);
+            if (firstContainer == null || secondContainer == null ||
+                !firstContainer.IsValidIndex(first.Index) ||
+                !secondContainer.IsValidIndex(second.Index))
             {
                 return;
             }
 
-            (firstSlots[first.Index], secondSlots[second.Index]) =
-                (secondSlots[second.Index], firstSlots[first.Index]);
+            var firstStack = firstContainer.GetSlot(first.Index);
+            var secondStack = secondContainer.GetSlot(second.Index);
+            firstContainer.SetSlot(first.Index, secondStack);
+            secondContainer.SetSlot(second.Index, firstStack);
             IncrementRevision();
         }
     }
 
-    private ItemStack?[]? GetSlotArray(InventoryArea area)
+    private ItemContainer? GetContainer(InventoryArea area)
     {
         return area switch
         {

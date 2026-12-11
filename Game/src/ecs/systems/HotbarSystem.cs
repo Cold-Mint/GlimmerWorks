@@ -7,9 +7,7 @@ using GlimmerWorks.Game.Widgets;
 using GlimmerWorks.Game.World;
 using JetBrains.Annotations;
 using Myra.Graphics2D;
-using Myra.Graphics2D.Brushes;
 using Myra.Graphics2D.UI;
-using Label = GlimmerWorks.Game.Widgets.Label;
 
 namespace GlimmerWorks.Game.Ecs.systems;
 
@@ -20,8 +18,7 @@ namespace GlimmerWorks.Game.Ecs.systems;
 [UsedImplicitly]
 public class HotbarSystem : GameSystem
 {
-    private readonly List<Panel> _slotPanels = [];
-    private readonly List<Label> _countLabels = [];
+    private readonly List<ItemSlot> _slots = [];
 
     private Panel? _overlay;
     private HorizontalStackPanel? _slotStack;
@@ -48,7 +45,7 @@ public class HotbarSystem : GameSystem
         };
         _slotStack = new HorizontalStackPanel
         {
-            Spacing = InventorySlotStyle.SlotSpacing,
+            Spacing = AppContext.Theme.SlotSpacing,
             HorizontalAlignment = HorizontalAlignment.Left
         };
         _overlay.Widgets.Add(_slotStack);
@@ -82,57 +79,19 @@ public class HotbarSystem : GameSystem
         }
 
         _slotStack.Widgets.Clear();
-        _slotPanels.Clear();
-        _countLabels.Clear();
+        _slots.Clear();
         GameWorld.DragController.UnregisterArea(InventoryArea.Hotbar);
 
         var snapshot = inventory.GetHotbarSnapshot();
         for (var index = 0; index < PlayerInventory.HotbarSize; index++)
         {
-            var stack = snapshot[index];
-            var item = stack?.Resolve(AppContext);
-            var name = item?.GetDisplayName(AppContext) ?? string.Empty;
-
-            var icon = ItemIconFactory.Create(AppContext, stack, InventorySlotStyle.IconSize);
-
-            var count = new Label(AppContext.Theme)
-            {
-                Text = stack is { Count: > 1 } ? $"x{stack.Count}" : string.Empty,
-                Font = AppContext.Theme.GetFont(ThemeFontKind.Tiny),
-                TextColor = new FSColor(255, 255, 255),
-                MinHeight = 0,
-                HorizontalAlignment = HorizontalAlignment.Right,
-                VerticalAlignment = VerticalAlignment.Bottom,
-                Margin = new Thickness(0, 0, 4, 1)
-            };
-
-            var panel = new Panel
-            {
-                Width = InventorySlotStyle.SlotSize,
-                Height = InventorySlotStyle.SlotSize,
-                Background = new SolidBrush(InventorySlotStyle.SlotBackground)
-            };
-            var tooltip = stack != null && !string.IsNullOrEmpty(name)
-                ? stack.Count > 1 ? $"{name} x{stack.Count}" : name
-                : null;
-            if (icon != null)
-            {
-                icon.Tooltip = tooltip;
-                panel.Widgets.Add(icon);
-            }
-
-            count.Tooltip = tooltip;
-            panel.Widgets.Add(count);
-            panel.Tooltip = tooltip;
-
             var slotRef = new InventorySlotRef(InventoryArea.Hotbar, index);
-            GameWorld.DragController.RegisterSlot(slotRef, panel);
-            panel.TouchDown += (_, _) => GameWorld.DragController.BeginDrag(slotRef);
-            panel.TouchUp += (_, _) => GameWorld.DragController.EndDrag();
+            var slot = new ItemSlot(AppContext.Theme);
+            slot.Bind(GameWorld.DragController, slotRef);
+            slot.SetStack(AppContext, snapshot[index]);
 
-            _slotStack.Widgets.Add(panel);
-            _slotPanels.Add(panel);
-            _countLabels.Add(count);
+            _slotStack.Widgets.Add(slot);
+            _slots.Add(slot);
         }
 
         _revision = inventory.Revision;
@@ -142,15 +101,12 @@ public class HotbarSystem : GameSystem
 
     private void UpdateSelection(int selectedIndex)
     {
-        for (var index = 0; index < _slotPanels.Count; index++)
+        for (var index = 0; index < _slots.Count; index++)
         {
             var selected = index == selectedIndex;
-            _slotPanels[index].Background = new SolidBrush(selected
-                ? AppContext.Theme.Primary
-                : InventorySlotStyle.SlotBackground);
-            _countLabels[index].TextColor = selected
-                ? AppContext.Theme.OnPrimary
-                : new FSColor(255, 255, 255);
+            _slots[index].SetSelected(
+                selected ? AppContext.Theme.Primary : AppContext.Theme.SlotBackground,
+                selected ? AppContext.Theme.OnPrimary : new FSColor(255, 255, 255));
         }
 
         _selectedIndex = selectedIndex;

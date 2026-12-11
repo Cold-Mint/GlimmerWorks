@@ -129,7 +129,7 @@ public class ProjectileSystem : GameSystem
         var tile = new TileVector(
             (int)MathF.Floor(position.X / EngineConstant.TilePixelSize),
             (int)MathF.Floor(position.Y / EngineConstant.TilePixelSize));
-        var status = World.GetTileStatus(tile, TileLayerType.Ground);
+        var status = World.GetTileStatus(tile, TileLayerTypes.Ground);
         if (status == null || string.IsNullOrEmpty(status.TileResourceRef.ResourceId))
         {
             return false;
@@ -146,7 +146,7 @@ public class ProjectileSystem : GameSystem
             return false;
         }
 
-        var result = TileDamageService.ApplyDamage(GameWorld, tile, TileLayerType.Ground, damage,
+        var result = TileDamageService.ApplyDamage(GameWorld, tile, TileLayerTypes.Ground, damage,
             "projectile");
         LogCat.Info(
             $"[Projectile] hit tile=({tile.X},{tile.Y}) damage={damage:F1} result={result}");

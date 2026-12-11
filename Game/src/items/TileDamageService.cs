@@ -22,11 +22,11 @@ namespace GlimmerWorks.Game.Items;
 /// </summary>
 public static class TileDamageService
 {
-    private static readonly ConcurrentDictionary<(TileVector Tile, TileLayerType Layer, string Source), long>
+    private static readonly ConcurrentDictionary<(TileVector Tile, TileLayerTypes Layer, string Source), long>
         LastHitSoundTicks = [];
 
     public static TileDamageResult ApplyDamage(GameWorldContext world, TileVector tile,
-        TileLayerType layer, float damage, string source, int hitSoundCooldownMs = 0)
+        TileLayerTypes layer, float damage, string source, int hitSoundCooldownMs = 0)
     {
         if (damage <= 0.0F)
         {
@@ -94,7 +94,7 @@ public static class TileDamageService
     }
 
     private static void PlayHitSound(GameWorldContext world, TileResource? tileResource,
-        TileVector tile, TileLayerType layer, string source, int cooldownMs)
+        TileVector tile, TileLayerTypes layer, string source, int cooldownMs)
     {
         if (tileResource?.HitSound is not { IsValid: true } hitSound)
         {

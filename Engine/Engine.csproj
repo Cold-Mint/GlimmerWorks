@@ -16,25 +16,23 @@
     <Target Name="PrepareAssets" BeforeTargets="PrepareForBuild;AssignTargetPaths">
         <!-- Use the commit pinned by the superproject. Do not fetch from the remote on every build. -->
         <!-- 使用主仓库固定的子模块提交，避免每次构建都联网拉取远端。 -->
-        <Exec Command="git submodule update --init &quot;Engine/$(AssetsDirectory)/built_in_mods/data_packs/glimmerworks&quot; &quot;Engine/$(AssetsDirectory)/built_in_mods/assets_pack/glimmerworks_res&quot;"
-              WorkingDirectory="$(RepositoryRoot)"/>
+        <Exec Command="git submodule update --init &quot;Engine/$(AssetsDirectory)/built_in_mods/data_packs/glimmerworks&quot; &quot;Engine/$(AssetsDirectory)/built_in_mods/assets_pack/glimmerworks_res&quot;" WorkingDirectory="$(RepositoryRoot)" />
         <ItemGroup>
-            <AssetFile Include="$(AssetsDirectory)/**/*"
-                       Exclude="$(AssetsDirectory)/**/.git/**/*;$(AssetsDirectory)/**/.git"/>
+            <AssetFile Include="$(AssetsDirectory)/**/*" Exclude="$(AssetsDirectory)/**/.git/**/*;$(AssetsDirectory)/**/.git" />
             <AssetFile>
                 <Link>assets/%(RecursiveDir)%(Filename)%(Extension)</Link>
                 <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
                 <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
             </AssetFile>
-            <None Include="@(AssetFile)"/>
+            <None Include="@(AssetFile)" />
         </ItemGroup>
     </Target>
 
     <ItemGroup>
-        <PackageReference Include="Arch" Version="2.1.0" />
+        <PackageReference Include="Arch" Version="3.2.0" />
         <PackageReference Include="Blake3" Version="3.0.2" />
         <PackageReference Include="JetBrains.Annotations" Version="2026.2.0" />
         <PackageReference Include="MemoryPack" Version="1.22.0" />
-        <PackageReference Include="Tomlyn" Version="2.11.1" />
+        <PackageReference Include="Tomlyn" Version="2.11.2" />
     </ItemGroup>
 </Project>

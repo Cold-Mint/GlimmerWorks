@@ -153,7 +153,7 @@ public class WorldContext : IDisposable
     /// <para>Get the tile status of a layer from a loaded chunk.</para>
     /// <para>从已加载的区块中读取指定图层的瓦片状态。</para>
     /// </summary>
-    public TileStatus? GetTileStatus(TileVector tile, TileLayerType tileLayerType)
+    public TileStatus? GetTileStatus(TileVector tile, TileLayerTypes tileLayerType)
     {
         ThrowIfDisposed();
         var chunk = DimensionRuntime.GetChunk(tile.ToChunkVertex());
@@ -181,7 +181,7 @@ public class WorldContext : IDisposable
     /// <para>Get the per-side collision mask of a tile layer.</para>
     /// <para>获取某个瓦片图层的逐面碰撞掩码。</para>
     /// </summary>
-    public TileCollisionMask GetTileCollisionMask(TileVector tile, TileLayerType layer = TileLayerType.Ground)
+    public TileCollisionMask GetTileCollisionMask(TileVector tile, TileLayerTypes layer = TileLayerTypes.Ground)
     {
         ThrowIfDisposed();
         if (!IsTileInsideWorld(tile))
@@ -201,7 +201,7 @@ public class WorldContext : IDisposable
         // Before a chunk is loaded only the terrain type is known, so use the
         // historical all-sides approximation for non-air ground cells.
         // 区块尚未加载时只能获得地形类型，因此非空气地面仍按四面阻挡近似。
-        if (layer != TileLayerType.Ground)
+        if (layer != TileLayerTypes.Ground)
         {
             return TileCollisionMask.None;
         }
@@ -216,7 +216,7 @@ public class WorldContext : IDisposable
     /// <para>Get the collision box of a tile, or <c>null</c> when it has no collision.</para>
     /// <para>获取瓦片的碰撞盒；没有碰撞时返回 <c>null</c>。</para>
     /// </summary>
-    public TileCollisionBox? GetTileCollisionBox(TileVector tile, TileLayerType layer = TileLayerType.Ground)
+    public TileCollisionBox? GetTileCollisionBox(TileVector tile, TileLayerTypes layer = TileLayerTypes.Ground)
     {
         ThrowIfDisposed();
         var mask = GetTileCollisionMask(tile, layer);
@@ -280,7 +280,7 @@ public class WorldContext : IDisposable
     /// <para>Whether a tile layer currently contains no tile.</para>
     /// <para>指定瓦片图层当前是否为空。</para>
     /// </summary>
-    public bool IsTileLayerEmpty(TileVector tile, TileLayerType layer)
+    public bool IsTileLayerEmpty(TileVector tile, TileLayerTypes layer)
     {
         ThrowIfDisposed();
         if (!IsTileInsideWorld(tile))
@@ -291,7 +291,7 @@ public class WorldContext : IDisposable
         var chunk = DimensionRuntime.GetChunk(tile.ToChunkVertex());
         if (chunk == null)
         {
-            if (layer != TileLayerType.Ground)
+            if (layer != TileLayerTypes.Ground)
             {
                 return true;
             }
@@ -301,7 +301,7 @@ public class WorldContext : IDisposable
         }
 
         var status = chunk.GetTileStatus(layer, tile.ToChunkRelative());
-        if (layer == TileLayerType.Ground)
+        if (layer == TileLayerTypes.Ground)
         {
             return status.TerrainType == TerrainType.Air;
         }
@@ -321,7 +321,7 @@ public class WorldContext : IDisposable
     /// <para>Get the accumulated mining damage of a tile layer.</para>
     /// <para>获取指定瓦片图层已经累积的挖掘伤害。</para>
     /// </summary>
-    public float GetMiningProgress(TileVector tile, TileLayerType layer)
+    public float GetMiningProgress(TileVector tile, TileLayerTypes layer)
     {
         ThrowIfDisposed();
         var local = tile.ToChunkRelative();
@@ -352,7 +352,7 @@ public class WorldContext : IDisposable
     /// <para>Add mining damage to a tile layer and return the accumulated value.</para>
     /// <para>给指定瓦片图层增加挖掘伤害，并返回累计值。</para>
     /// </summary>
-    public float AddMiningProgress(TileVector tile, TileLayerType layer, float amount)
+    public float AddMiningProgress(TileVector tile, TileLayerTypes layer, float amount)
     {
         ThrowIfDisposed();
         var local = tile.ToChunkRelative();
@@ -363,7 +363,7 @@ public class WorldContext : IDisposable
     /// <para>Clear the accumulated mining damage of a tile layer.</para>
     /// <para>清除指定瓦片图层的挖掘进度。</para>
     /// </summary>
-    public void ClearMiningProgress(TileVector tile, TileLayerType layer)
+    public void ClearMiningProgress(TileVector tile, TileLayerTypes layer)
     {
         ThrowIfDisposed();
         var local = tile.ToChunkRelative();
@@ -374,7 +374,7 @@ public class WorldContext : IDisposable
     /// <para>Replace one tile layer with a new tile status.</para>
     /// <para>用新的瓦片状态替换指定图层。</para>
     /// </summary>
-    public bool SetTile(TileVector tile, TileLayerType layer, ResourceRef tileReference, TerrainType terrainType,
+    public bool SetTile(TileVector tile, TileLayerTypes layer, ResourceRef tileReference, TerrainType terrainType,
         TileVector? largeTileOrigin = null)
     {
         ThrowIfDisposed();

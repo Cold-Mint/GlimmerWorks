@@ -13,7 +13,7 @@ public struct TileLayerComponent : IComponent
     /// <para>The layer to render.</para>
     /// <para>要渲染的瓦片图层。</para>
     /// </summary>
-    public TileLayerType Layer { get; set; }
+    public TileLayerTypes Layer { get; set; }
 
     /// <summary>
     /// <para>Draw order inside the tile layer group. Smaller values are drawn first.</para>

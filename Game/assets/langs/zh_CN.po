@@ -472,9 +472,21 @@ msgstr "刷新"
 msgid "Confirm exit game"
 msgstr "确定要退出游戏吗？"
 
+#: src/game/ecs/systems/ToolWindowSystem.cs
+msgid "Tools"
+msgstr "工具"
+
 #: src/game/ecs/systems/CreatureStationSystem.cs
 msgid "Close"
 msgstr "关闭"
+
+#: src/game/ecs/systems/CreatureStationSystem.cs
+msgid "Capsule"
+msgstr "胶囊"
+
+#: src/game/ecs/systems/CreatureStationSystem.cs
+msgid "Body Parts"
+msgstr "身体部件"
 
 #: src/game/ecs/systems/CreatureStationSystem.cs
 msgid "Capsule Slot"

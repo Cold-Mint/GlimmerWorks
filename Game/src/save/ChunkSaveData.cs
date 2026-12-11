@@ -15,4 +15,5 @@ public sealed partial class ChunkSaveData
     public List<SavedTileEdit> TileEdits { get; set; } = [];
     public List<SavedMiningProgress> MiningProgress { get; set; } = [];
     public List<SavedDrop> DroppedItems { get; set; } = [];
+    public List<SavedContainer> Containers { get; set; } = [];
 }

@@ -1,3 +1,4 @@
+using GlimmerWorks.Engine.Items;
 using GlimmerWorks.Engine.Math;
 using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Game.World;
@@ -46,4 +47,72 @@ public sealed class ContainerComponent(GameWorldContext world)
             return _containers.GetValueOrDefault(tile);
         }
     }
+
+    /// <summary>
+    /// <para>Capture every placed container, including its station definition and raw slots.</para>
+    /// <para>捕获所有已放置的容器，包括加工站定义和原始槽位。</para>
+    /// </summary>
+    public IReadOnlyList<ContainerSnapshot> CaptureSnapshot()
+    {
+        lock (_sync)
+        {
+            var result = new List<ContainerSnapshot>(_containers.Count);
+            foreach (var (tile, storage) in _containers)
+            {
+                result.Add(new ContainerSnapshot
+                {
+                    Tile = tile,
+                    Station = storage.Definition,
+                    Slots = storage.GetSlotSnapshot()
+                });
+            }
+
+            return result;
+        }
+    }
+
+    /// <summary>
+    /// <para>Replace every runtime container with the captured snapshots.</para>
+    /// <para>用捕获的容器快照替换当前世界的所有运行时容器。</para>
+    /// </summary>
+    public void RestoreSnapshot(IReadOnlyList<ContainerSnapshot> snapshots)
+    {
+        lock (_sync)
+        {
+            _containers.Clear();
+            foreach (var snapshot in snapshots)
+            {
+                var zones = snapshot.Station.GetEffectiveZones();
+                var storage = new StationStorage(snapshot.Station, zones,
+                    (GameAppContext)world.AppContext);
+                storage.RestoreSnapshot(snapshot.Slots);
+                _containers[snapshot.Tile] = storage;
+            }
+        }
+    }
+}
+
+/// <summary>
+/// <para>A runtime snapshot of one placed item container.</para>
+/// <para>一个已放置物品容器的运行时快照。</para>
+/// </summary>
+public sealed class ContainerSnapshot
+{
+    /// <summary>
+    /// <para>The tile position of the container.</para>
+    /// <para>容器所在的瓦片坐标。</para>
+    /// </summary>
+    public TileVector Tile { get; init; }
+
+    /// <summary>
+    /// <para>The station definition that owns this container.</para>
+    /// <para>拥有该容器的加工站定义。</para>
+    /// </summary>
+    public StationResource Station { get; init; } = null!;
+
+    /// <summary>
+    /// <para>The raw slot contents captured from the container.</para>
+    /// <para>从容器捕获的原始槽位内容。</para>
+    /// </summary>
+    public IReadOnlyList<ItemStack?> Slots { get; init; } = [];
 }

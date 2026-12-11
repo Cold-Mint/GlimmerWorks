@@ -32,7 +32,7 @@
         <PackageReference Include="SDL3-CS.Linux.Mixer" Version="3.2.4.15" />
         <PackageReference Include="SDL3-CS.Windows.Mixer" Version="3.2.4.15" />
         <ProjectReference Include="../Engine/Engine.csproj" />
-        <PackageReference Include="Microsoft.Extensions.Localization.Abstractions" Version="11.0.0" />
+        <PackageReference Include="Microsoft.Extensions.Localization.Abstractions" Version="11.0.1" />
         <PackageReference Include="Myra.PlatformAgnostic" Version="1.6.8" />
         <PackageReference Include="Karambolo.PO" Version="1.13.0" />
         <PackageReference Include="SDL3-CS" Version="3.4.20" />

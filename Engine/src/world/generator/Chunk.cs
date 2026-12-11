@@ -4,34 +4,34 @@ namespace GlimmerWorks.Engine.World.Generator;
 
 public class Chunk
 {
-    private readonly Dictionary<TileLayerType, TileStatus[]> _tileStatus = new();
+    private readonly Dictionary<TileLayerTypes, TileStatus[]> _tileStatus = new();
 
     public Chunk()
     {
-        // Create one tile-status array for each declared TileLayerType value.
-        // 为每个已声明的 TileLayerType 值创建一个瓦片状态数组。
-        foreach (var tileLayerType in Enum.GetValues<TileLayerType>())
+        // Create one tile-status array for each declared TileLayerTypes value.
+        // 为每个已声明的 TileLayerTypes 值创建一个瓦片状态数组。
+        foreach (var tileLayerType in Enum.GetValues<TileLayerTypes>())
         {
             _tileStatus.Add(tileLayerType, new TileStatus[EngineConstant.ChunkTileCount]);
         }
     }
 
-    public TileStatus GetTileStatus(TileLayerType tileLayerType, ChunkRelativeVector chunkRelativeVector)
+    public TileStatus GetTileStatus(TileLayerTypes tileLayerType, ChunkRelativeVector chunkRelativeVector)
     {
         return _tileStatus[tileLayerType][chunkRelativeVector.ToChunkTileIndex()];
     }
 
-    public TileStatus GetTileStatus(TileLayerType tileLayerType, int index)
+    public TileStatus GetTileStatus(TileLayerTypes tileLayerType, int index)
     {
         return _tileStatus[tileLayerType][index];
     }
 
-    public void SetTileStatus(TileLayerType tileLayerType, ChunkRelativeVector chunkRelativeVector, TileStatus tile)
+    public void SetTileStatus(TileLayerTypes tileLayerType, ChunkRelativeVector chunkRelativeVector, TileStatus tile)
     {
         _tileStatus[tileLayerType][chunkRelativeVector.ToChunkTileIndex()] = tile;
     }
 
-    public void SetTileStatus(TileLayerType tileLayerType, int index, TileStatus tile)
+    public void SetTileStatus(TileLayerTypes tileLayerType, int index, TileStatus tile)
     {
         _tileStatus[tileLayerType][index] = tile;
     }

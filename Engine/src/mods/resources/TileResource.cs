@@ -73,12 +73,12 @@ public class TileResource : Resource
     public int Height { get; set; } = 1;
     
     /// <summary>
-    /// <para>TileLayerType</para>
+    /// <para>TileLayerTypes</para>
     /// <para>瓦片图层</para>
     /// </summary>
     [UsedImplicitly]
     [TomlPropertyName("tile_layer_type")]
-    public TileLayerType TileLayerType { get; set; } = TileLayerType.BackGroud;
+    public TileLayerTypes TileLayerTypes { get; set; } = TileLayerTypes.BackGroud;
 
     /// <summary>
     /// <para>The crafting station provided by this tile. Empty for normal tiles.</para>
@@ -155,7 +155,7 @@ public class TileResource : Resource
         {
             if (CollisionMask < 0)
             {
-                return TileLayerType == TileLayerType.Ground
+                return TileLayerTypes == TileLayerTypes.Ground
                     ? TileCollisionMask.All
                     : TileCollisionMask.None;
             }

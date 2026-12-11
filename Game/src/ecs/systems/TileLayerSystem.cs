@@ -97,7 +97,7 @@ public class TileLayerSystem : GameSystem
         });
     }
 
-    private void DrawLayer(Renderer2D renderer, TileLayerType layer, int minTileX, int minTileY,
+    private void DrawLayer(Renderer2D renderer, TileLayerTypes layer, int minTileX, int minTileY,
         int maxTileX, int maxTileY)
     {
         var minChunk = new TileVector(minTileX, minTileY).ToChunkVertex();

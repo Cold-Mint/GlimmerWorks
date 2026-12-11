@@ -1,6 +1,7 @@
 using GlimmerWorks.Engine;
 using GlimmerWorks.Engine.Mods;
 using GlimmerWorks.Game.Ecs.Components;
+using GlimmerWorks.Engine.Items;
 
 namespace GlimmerWorks.Game.Items;
 

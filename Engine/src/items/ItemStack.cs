@@ -1,7 +1,7 @@
 using GlimmerWorks.Engine.Mods;
 using GlimmerWorks.Engine.Mods.Resources;
 
-namespace GlimmerWorks.Game.Items;
+namespace GlimmerWorks.Engine.Items;
 
 /// <summary>
 /// <para>One inventory item instance. It references an item resource and optionally contains ability item references.</para>
@@ -16,8 +16,8 @@ public sealed class ItemStack
     public ResourceRef Item { get; init; } = new();
 
     /// <summary>
-    /// <para>Stack size. The current prototype does not consume items yet.</para>
-    /// <para>堆叠数量。当前原型还不会消耗物品。</para>
+    /// <para>Stack size.</para>
+    /// <para>堆叠数量。</para>
     /// </summary>
     public int Count { get; set; } = 1;
 
@@ -34,11 +34,20 @@ public sealed class ItemStack
     public CapturedCreatureData? CapturedCreature { get; set; }
 
     /// <summary>
-    /// <para>Resolve the item resource.</para>
-    /// <para>解析物品资源。</para>
+    /// <para>Resolve the item resource from a data repository.</para>
+    /// <para>从数据仓库解析物品资源。</para>
     /// </summary>
-    public ItemResource? Resolve(GameAppContext appContext)
+    public ItemResource? Resolve(DataRepository dataRepository)
     {
-        return appContext.DataRepository.Get<ItemResource>(Item);
+        return dataRepository.Get<ItemResource>(Item);
+    }
+
+    /// <summary>
+    /// <para>Resolve the item resource from an application context.</para>
+    /// <para>从应用上下文解析物品资源。</para>
+    /// </summary>
+    public ItemResource? Resolve(AppContext appContext)
+    {
+        return Resolve(appContext.DataRepository);
     }
 }

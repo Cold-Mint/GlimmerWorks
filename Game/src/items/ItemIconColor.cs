@@ -1,5 +1,6 @@
 using FontStashSharp;
 using GlimmerWorks.Game.Graphics;
+using GlimmerWorks.Engine.Items;
 
 namespace GlimmerWorks.Game.Items;
 

@@ -1,5 +1,6 @@
 using System.Numerics;
 using GlimmerWorks.Engine;
+using GlimmerWorks.Engine.Items;
 using GlimmerWorks.Engine.Math;
 using GlimmerWorks.Engine.Mods;
 using GlimmerWorks.Engine.Mods.Resources;
@@ -25,11 +26,11 @@ public class MiningOverlaySystem : GameSystem
             $"cracks_{index}"))
         .ToArray();
 
-    private static readonly TileLayerType[] HoverLayerOrder =
+    private static readonly TileLayerTypes[] HoverLayerOrder =
     [
-        TileLayerType.Ground,
-        TileLayerType.BackgroundDecoration,
-        TileLayerType.BackGroud
+        TileLayerTypes.Ground,
+        TileLayerTypes.BackgroundDecoration,
+        TileLayerTypes.BackGroud
     ];
 
     public override int Order => 50;
@@ -64,16 +65,18 @@ public class MiningOverlaySystem : GameSystem
         var snapshot = GameWorld.RenderSnapshot.Current;
         var stack = GameWorld.Inventory.SelectedItem;
         var item = stack?.Resolve(AppContext);
-        if (item?.GetItemKind() == ItemKind.Tile && !string.IsNullOrEmpty(item.Tile.ResourceId))
+        var tileReference = item?.GetTileReference();
+        if (tileReference != null)
         {
-            var tileResource = AppContext.DataRepository.Get<TileResource>(item.Tile);
-            if (tileResource != null && tileResource.TileLayerType.IsSingleLayer())
+            var tileResource = AppContext.DataRepository.Get<TileResource>(tileReference);
+            if (tileResource != null && tileResource.TileLayerTypes.IsSingleLayer())
             {
                 var width = System.Math.Max(1, tileResource.Width);
                 var height = System.Math.Max(1, tileResource.Height);
                 var allValid = true;
                 var validColor = new Color(80, 160, 255, 190);
                 var invalidColor = new Color(255, 80, 80, 190);
+                var playerCollider = snapshot.PlayerCollider;
 
                 for (var offsetY = 0; offsetY < height; offsetY++)
                 {
@@ -81,9 +84,9 @@ public class MiningOverlaySystem : GameSystem
                     {
                         var cell = new TileVector(target.X + offsetX, target.Y + offsetY);
                         var valid = snapshot.HasPlayer &&
-                                    IsInRange(cell, snapshot.PlayerCurrent, PlaceRange) &&
-                                    World.IsTileLayerEmpty(cell, tileResource.TileLayerType) &&
-                                    !OverlapsPlayer(cell, snapshot.PlayerCurrent, snapshot.PlayerBodySize);
+                                    IsInRange(cell, playerCollider.Center, PlaceRange) &&
+                                    World.IsTileLayerEmpty(cell, tileResource.TileLayerTypes) &&
+                                    !playerCollider.Overlaps(cell);
                         allValid &= valid;
 
                         var cellRect = new WorldRect(
@@ -184,23 +187,6 @@ public class MiningOverlaySystem : GameSystem
         var dy = tileCenterY - playerPosition.Y;
         var rangePixels = MathF.Max(0.0F, rangeTiles) * EngineConstant.TilePixelSize;
         return dx * dx + dy * dy <= rangePixels * rangePixels;
-    }
-
-    private static bool OverlapsPlayer(TileVector tile, Vector2 playerPosition, Size bodySize)
-    {
-        if (bodySize.X <= 0 || bodySize.Y <= 0)
-        {
-            return false;
-        }
-
-        var halfWidth = bodySize.X * 0.5F;
-        var halfHeight = bodySize.Y * 0.5F;
-        var left = tile.X * (float)EngineConstant.TilePixelSize;
-        var right = left + EngineConstant.TilePixelSize;
-        var bottom = tile.Y * (float)EngineConstant.TilePixelSize;
-        var top = bottom + EngineConstant.TilePixelSize;
-        return left < playerPosition.X + halfWidth && right > playerPosition.X - halfWidth &&
-               bottom < playerPosition.Y + halfHeight && top > playerPosition.Y - halfHeight;
     }
 
     private static int FloorToInt(float value)

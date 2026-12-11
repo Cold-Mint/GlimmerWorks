@@ -16,6 +16,7 @@ using GlimmerWorks.Game.Widgets;
 using GlimmerWorks.Game.World;
 using Myra.Graphics2D.UI;
 using SDL3;
+using GlimmerWorks.Engine.Items;
 
 namespace GlimmerWorks.Game.Scene;
 
@@ -97,14 +98,12 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
         // 立即激活系统，保证第一帧就有输入与渲染。
         _worldContext.SystemScheduler.NeedActivate(_worldContext);
 
-        // Compose the debug panel, hotbar and backpack under one pass-through UI root.
-        // 把调试面板、快捷栏和背包组合到同一个可透传输入的 UI 根节点下。
+        // Compose the debug panel, tool window, hotbar and drag layer under one UI root.
+        // 把调试面板、工具窗口、快捷栏和拖拽层组合到同一个 UI 根节点下。
         var activatedSystems = _worldContext.SystemScheduler.GetActivatedSystemList();
         var debugPanel = activatedSystems.OfType<DebugPanelSystem>().FirstOrDefault();
         var hotbar = activatedSystems.OfType<HotbarSystem>().FirstOrDefault();
-        var backpack = activatedSystems.OfType<BackpackSystem>().FirstOrDefault();
-        var crafting = activatedSystems.OfType<CraftingStationSystem>().FirstOrDefault();
-        var creatureStation = activatedSystems.OfType<CreatureStationSystem>().FirstOrDefault();
+        var toolWindow = activatedSystems.OfType<ToolWindowSystem>().FirstOrDefault();
         var uiRoot = new PassthroughPanel
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -115,24 +114,14 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
             uiRoot.Widgets.Add(debugPanel.Overlay);
         }
 
+        if (toolWindow?.Overlay != null)
+        {
+            uiRoot.Widgets.Add(toolWindow.Overlay);
+        }
+
         if (hotbar?.Overlay != null)
         {
             uiRoot.Widgets.Add(hotbar.Overlay);
-        }
-
-        if (backpack?.Overlay != null)
-        {
-            uiRoot.Widgets.Add(backpack.Overlay);
-        }
-
-        if (crafting?.Overlay != null)
-        {
-            uiRoot.Widgets.Add(crafting.Overlay);
-        }
-
-        if (creatureStation?.Overlay != null)
-        {
-            uiRoot.Widgets.Add(creatureStation.Overlay);
         }
 
         uiRoot.Widgets.Add(_worldContext.DragController.Layer);
@@ -162,24 +151,10 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
     public override bool OnBackRequested()
     {
         var systems = _worldContext.SystemScheduler.GetActivatedSystemList();
-        var crafting = systems.OfType<CraftingStationSystem>().FirstOrDefault();
-        if (crafting is { IsOpen: true })
+        var toolWindow = systems.OfType<ToolWindowSystem>().FirstOrDefault();
+        if (toolWindow is { IsOpen: true })
         {
-            crafting.Close();
-            return true;
-        }
-
-        var creatureStation = systems.OfType<CreatureStationSystem>().FirstOrDefault();
-        if (creatureStation is { IsOpen: true })
-        {
-            creatureStation.Close();
-            return true;
-        }
-
-        var backpack = systems.OfType<BackpackSystem>().FirstOrDefault();
-        if (backpack is { IsOpen: true })
-        {
-            backpack.Close();
+            toolWindow.Close();
             return true;
         }
 
@@ -369,7 +344,7 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
             {
                 RequesterPackId = item.PackId,
                 TargetPackId = item.PackId,
-                ResourceType = "item",
+                ResourceType = item.ResourceTypeName,
                 ResourceId = item.ResourceId
             },
             Count = itemId switch
@@ -414,6 +389,10 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
         entityManager.AddComponent(playerEntity, new PlayerComponent());
         entityManager.AddComponent(playerEntity, new PlayerInputComponent());
         entityManager.AddComponent(playerEntity, creature);
+        entityManager.AddComponent(playerEntity, new ColliderComponent
+        {
+            Size = creature.BodySize
+        });
         entityManager.AddComponent(playerEntity, new SpriteComponent
         {
             Size = creature.SpriteSize,
@@ -451,12 +430,12 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
     private void CreateTileLayers()
     {
         var entityManager = _worldContext.EntityManager;
-        CreateTileLayer(entityManager, TileLayerType.BackGroud, 0);
-        CreateTileLayer(entityManager, TileLayerType.BackgroundDecoration, 1);
-        CreateTileLayer(entityManager, TileLayerType.Ground, 2);
+        CreateTileLayer(entityManager, TileLayerTypes.BackGroud, 0);
+        CreateTileLayer(entityManager, TileLayerTypes.BackgroundDecoration, 1);
+        CreateTileLayer(entityManager, TileLayerTypes.Ground, 2);
     }
 
-    private static void CreateTileLayer(EntityManager entityManager, TileLayerType layer, int zOrder)
+    private static void CreateTileLayer(EntityManager entityManager, TileLayerTypes layer, int zOrder)
     {
         entityManager.CreateEntity(new TileLayerComponent
         {

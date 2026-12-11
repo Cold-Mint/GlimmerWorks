@@ -21,9 +21,9 @@ public class DataRepository
 
     private readonly Dictionary<string, Type> _resourceTypeDictionary = new();
 
-    private readonly HashSet<Type> _patchResourceSet = new();
+    private readonly HashSet<Type> _patchResourceSet = [];
 
-    private readonly List<Resource> _patchList = new();
+    private readonly List<Resource> _patchList = [];
 
     /// <summary>
     /// <para>packDependencies</para>
@@ -114,14 +114,9 @@ public class DataRepository
     /// <returns></returns>
     public IEnumerable<T> GetResourceList<T>(Func<T, bool>? filter = null) where T : Resource
     {
-        if (!_typeToResources.TryGetValue(typeof(T), out var list))
+        foreach (var resource in _resources.Values)
         {
-            yield break;
-        }
-
-        foreach (var r in list)
-        {
-            if (r is T t && (filter is null || filter(t)))
+            if (resource is T t && (filter is null || filter(t)))
             {
                 yield return t;
             }
@@ -153,6 +148,7 @@ public class DataRepository
         {
             return false;
         }
+
         resource.BeforeRegister(resource.PackId);
         var resourceType = resource.GetType();
         if (_patchResourceSet.Contains(resourceType))
@@ -192,7 +188,7 @@ public class DataRepository
         }
 
         var expectType = typeof(T);
-        if (expectType != actualType)
+        if (!expectType.IsAssignableFrom(actualType))
         {
             LogCat.Warn(
                 $"Resource type mismatch (actual: {actualType.FullName ?? actualType.Name}, expected: {expectType.FullName ?? expectType.Name}).");
@@ -226,7 +222,7 @@ public class DataRepository
             return null;
         }
 
-        if (_resources.TryGetValue((resourceRef.TargetPackId, expectType, resourceRef.ResourceId),
+        if (_resources.TryGetValue((resourceRef.TargetPackId, actualType, resourceRef.ResourceId),
                 out var resource))
         {
             return resource as T;

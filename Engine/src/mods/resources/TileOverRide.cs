@@ -17,7 +17,7 @@ public class TileOverRide
 
     [UsedImplicitly]
     [TomlPropertyName("layer")]
-    public TileLayerType TileLayerType { get; set; } = TileLayerType.BackGroud;
+    public TileLayerTypes TileLayerTypes { get; set; } = TileLayerTypes.BackGroud;
 
     [UsedImplicitly]
     [TomlPropertyName("terrain_type")]

@@ -2,6 +2,7 @@ using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Engine.World;
 using GlimmerWorks.Engine.World.Ecs;
 using GlimmerWorks.Game.Audio;
+using GlimmerWorks.Game.Ecs.systems;
 using GlimmerWorks.Game.Items;
 using GlimmerWorks.Game.Ui;
 
@@ -11,21 +12,26 @@ namespace GlimmerWorks.Game.World;
 /// <para>GameWorldContext</para>
 /// <para>游戏层世界上下文，额外持有跨 Tick/渲染线程的渲染快照。</para>
 /// </summary>
-public sealed class GameWorldContext : WorldContext
+public sealed class GameWorldContext(
+    WorldSettings worldSettings,
+    GameAppContext appContext,
+    DimensionResource dimensionResource)
+    : WorldContext(worldSettings, appContext, dimensionResource)
 {
-    public GameWorldContext(WorldSettings worldSettings, GameAppContext appContext,
-        DimensionResource dimensionResource)
-        : base(worldSettings, appContext, dimensionResource)
-    {
-    }
-
     public RenderSnapshotState RenderSnapshot { get; } = new();
+
+    /// <summary>
+    /// <para>The shared tool window used by backpack, crafting stations and the creature editor.</para>
+    /// <para>背包、加工站和生物编辑台共用的工具窗口。</para>
+    /// </summary>
+    public ToolWindowSystem? ToolWindow { get; internal set; }
 
     /// <summary>
     /// <para>The global audio manager.</para>
     /// <para>全局音频管理器。</para>
     /// </summary>
     public AudioManager Audio => ((GameAppContext)AppContext).Audio;
+
 
     private InventoryDragController? _dragController;
     private CraftingComponent? _crafting;

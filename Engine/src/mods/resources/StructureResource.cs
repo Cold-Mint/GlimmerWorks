@@ -147,14 +147,14 @@ public class StructureResource : Resource
     /// <para>树干目标图层：1 背景、4 背景装饰、8 地面。</para>
     /// </summary>
     [UsedImplicitly] [TomlPropertyName("trunk_layer")]
-    public TileLayerType TrunkLayer { get; set; }
+    public TileLayerTypes TrunkLayer { get; set; }
 
     /// <summary>
     /// <para>Leaves target layer: 1 background, 4 background decoration, 8 ground.</para>
     /// <para>树叶目标图层：1 背景、4 背景装饰、8 地面。</para>
     /// </summary>
     [UsedImplicitly] [TomlPropertyName("leaves_layer")]
-    public TileLayerType LeavesLayer { get; set; }
+    public TileLayerTypes LeavesLayer { get; set; }
 
     public override void BeforeRegister(string selfPackId)
     {
@@ -210,5 +210,5 @@ public class StaticStructureTileResource
     /// <para>目标图层：1 背景、4 背景装饰、8 地面。</para>
     /// </summary>
     [UsedImplicitly] [TomlPropertyName("layer")]
-    public TileLayerType Layer { get; set; }
+    public TileLayerTypes Layer { get; set; }
 }

@@ -13,9 +13,9 @@ public class DimensionRuntime
         _terrainSets = new();
 
     private readonly Dictionary<ChunkVertexVector, Chunk> _chunks = new();
-    private readonly Dictionary<ChunkVertexVector, Dictionary<(TileLayerType Layer, int Index), TileStatus>>
+    private readonly Dictionary<ChunkVertexVector, Dictionary<(TileLayerTypes Layer, int Index), TileStatus>>
         _tileEdits = new();
-    private readonly Dictionary<(ChunkVertexVector Chunk, TileLayerType Layer, int Index), float>
+    private readonly Dictionary<(ChunkVertexVector Chunk, TileLayerTypes Layer, int Index), float>
         _miningProgress = new();
     private readonly Lock _chunkLock = new();
 
@@ -138,7 +138,7 @@ public class DimensionRuntime
     /// </summary>
     private void ApplyTileEdits(Chunk chunk, ChunkVertexVector chunkVertexVector)
     {
-        Dictionary<(TileLayerType Layer, int Index), TileStatus>? edits;
+        Dictionary<(TileLayerTypes Layer, int Index), TileStatus>? edits;
         lock (_chunkLock)
         {
             _tileEdits.TryGetValue(chunkVertexVector, out edits);
@@ -159,7 +159,7 @@ public class DimensionRuntime
     /// <para>Replace one tile and remember the edit so it survives chunk unloading.</para>
     /// <para>替换一个瓦片并记录修改，使其在区块卸载后仍然保留。</para>
     /// </summary>
-    public bool SetTileStatus(ChunkVertexVector chunkVertexVector, TileLayerType layer,
+    public bool SetTileStatus(ChunkVertexVector chunkVertexVector, TileLayerTypes layer,
         ChunkRelativeVector chunkRelativeVector, TileStatus status)
     {
         var chunk = GetChunk(chunkVertexVector);
@@ -189,7 +189,7 @@ public class DimensionRuntime
     /// <para>Get the accumulated mining damage to a tile.</para>
     /// <para>获取某个瓦片已经累积的挖掘伤害。</para>
     /// </summary>
-    public float GetMiningProgress(ChunkVertexVector chunkVertexVector, TileLayerType layer, int index)
+    public float GetMiningProgress(ChunkVertexVector chunkVertexVector, TileLayerTypes layer, int index)
     {
         lock (_chunkLock)
         {
@@ -201,7 +201,7 @@ public class DimensionRuntime
     /// <para>Add mining damage to a tile and return the new accumulated value.</para>
     /// <para>给瓦片增加挖掘伤害，并返回新的累计值。</para>
     /// </summary>
-    public float AddMiningProgress(ChunkVertexVector chunkVertexVector, TileLayerType layer, int index,
+    public float AddMiningProgress(ChunkVertexVector chunkVertexVector, TileLayerTypes layer, int index,
         float amount)
     {
         lock (_chunkLock)
@@ -217,7 +217,7 @@ public class DimensionRuntime
     /// <para>Clear the mining damage to a tile.</para>
     /// <para>清除某个瓦片的挖掘伤害。</para>
     /// </summary>
-    public void ClearMiningProgress(ChunkVertexVector chunkVertexVector, TileLayerType layer, int index)
+    public void ClearMiningProgress(ChunkVertexVector chunkVertexVector, TileLayerTypes layer, int index)
     {
         lock (_chunkLock)
         {
@@ -250,7 +250,7 @@ public class DimensionRuntime
     /// <para>Restore one player tile edit without requiring the chunk to be loaded.</para>
     /// <para>恢复一个玩家瓦片修改，不要求区块已经加载。</para>
     /// </summary>
-    public void RestoreTileEdit(ChunkVertexVector chunkVertexVector, TileLayerType layer, int index,
+    public void RestoreTileEdit(ChunkVertexVector chunkVertexVector, TileLayerTypes layer, int index,
         TileStatus status)
     {
         lock (_chunkLock)
@@ -274,7 +274,7 @@ public class DimensionRuntime
     /// <para>Restore mining progress for one tile.</para>
     /// <para>恢复一个瓦片的挖掘进度。</para>
     /// </summary>
-    public void RestoreMiningProgress(ChunkVertexVector chunkVertexVector, TileLayerType layer, int index,
+    public void RestoreMiningProgress(ChunkVertexVector chunkVertexVector, TileLayerTypes layer, int index,
         float progress)
     {
         if (progress <= 0.0F)
@@ -292,7 +292,7 @@ public class DimensionRuntime
     /// <para>Get a snapshot of every tile that has mining progress.</para>
     /// <para>获取所有存在挖掘进度的瓦片快照。</para>
     /// </summary>
-    public IReadOnlyList<(ChunkVertexVector Chunk, TileLayerType Layer, int Index, float Progress)>
+    public IReadOnlyList<(ChunkVertexVector Chunk, TileLayerTypes Layer, int Index, float Progress)>
         GetMiningProgressEntries()
     {
         lock (_chunkLock)
@@ -333,7 +333,7 @@ public class DimensionRuntime
                 var terrainRelativeVector = chunkVertexVector.ToTerrainRelative(chunkRelativeVector);
                 var terrainTile = terrainSet.GetTerrainTile(terrainRelativeVector);
 
-                foreach (var tileLayerType in Enum.GetValues<TileLayerType>())
+                foreach (var tileLayerType in Enum.GetValues<TileLayerTypes>())
                 {
                     // Solid cells are filled by biome decorators later.
                     // Solid 格子稍后由生物群系装饰器填充。
@@ -410,7 +410,7 @@ public class DimensionRuntime
                     continue;
                 }
 
-                foreach (var tileLayerType in Enum.GetValues<TileLayerType>())
+                foreach (var tileLayerType in Enum.GetValues<TileLayerTypes>())
                 {
                     decorator.Decorate(context, region, tileLayerType);
                 }
@@ -435,7 +435,7 @@ public class DimensionRuntime
                     continue;
                 }
 
-                foreach (var tileLayerType in Enum.GetValues<TileLayerType>())
+                foreach (var tileLayerType in Enum.GetValues<TileLayerTypes>())
                 {
                     var tileStatus = chunk.GetTileStatus(tileLayerType, chunkRelativeVector);
                     if (!string.IsNullOrEmpty(tileStatus.TileResourceRef.ResourceId))
@@ -491,7 +491,7 @@ public class DimensionRuntime
         Dictionary<(string RequesterPackId, string TargetPackId, string ResourceType, string ResourceId), TileResource?>
             tileCache = new();
 
-        foreach (var tileLayerType in Enum.GetValues<TileLayerType>())
+        foreach (var tileLayerType in Enum.GetValues<TileLayerTypes>())
         {
             for (var index = 0; index < EngineConstant.ChunkTileCount; index++)
             {

@@ -12,6 +12,30 @@ public class GameTheme
     public int InputTextMinWidth { get; set; } = 512;
     public int ButtonMinWidth { get; set; } = 240;
 
+    /// <summary>
+    /// <para>Size of one inventory slot in pixels.</para>
+    /// <para>单个物品槽的尺寸（像素）。</para>
+    /// </summary>
+    public int SlotSize { get; set; } = 56;
+
+    /// <summary>
+    /// <para>Spacing between inventory slots in pixels.</para>
+    /// <para>物品槽之间的间距（像素）。</para>
+    /// </summary>
+    public int SlotSpacing { get; set; } = 8;
+
+    /// <summary>
+    /// <para>Size of the item icon inside a slot, in pixels.</para>
+    /// <para>槽位内物品图标的尺寸（像素）。</para>
+    /// </summary>
+    public int SlotIconSize { get; set; } = 30;
+
+    /// <summary>
+    /// <para>Background color of an inventory slot.</para>
+    /// <para>物品槽的背景颜色。</para>
+    /// </summary>
+    public FSColor SlotBackground { get; set; } = new(0, 0, 0, 160);
+
     public Thickness ButtonPadding { get; set; } = new(20, 8);
     public Thickness InputTextPadding { get; set; } = new(16, 16);
 

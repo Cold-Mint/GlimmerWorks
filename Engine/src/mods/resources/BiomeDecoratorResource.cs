@@ -28,7 +28,7 @@ public class BiomeDecoratorResource : Resource
     /// </summary>
     [UsedImplicitly]
     [TomlPropertyName("layer")]
-    public TileLayerType Layer { get; set; } = TileLayerType.Ground;
+    public TileLayerTypes Layer { get; set; } = TileLayerTypes.Ground;
 
     /// <summary>
     /// <para>Tile used by the fill decorator.</para>

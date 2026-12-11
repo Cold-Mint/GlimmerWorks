@@ -12,6 +12,7 @@ using GlimmerWorks.Game.Items;
 using GlimmerWorks.Game.World;
 using JetBrains.Annotations;
 using SDL3;
+using GlimmerWorks.Engine.Items;
 
 namespace GlimmerWorks.Game.Ecs.systems;
 
@@ -29,11 +30,11 @@ public class CreatureCapsuleSystem : GameSystem
 {
     private const float CaptureRangeTiles = 10.0F;
 
-    private static readonly TileLayerType[] StationLayerOrder =
+    private static readonly TileLayerTypes[] StationLayerOrder =
     [
-        TileLayerType.Ground,
-        TileLayerType.BackgroundDecoration,
-        TileLayerType.BackGroud
+        TileLayerTypes.Ground,
+        TileLayerTypes.BackgroundDecoration,
+        TileLayerTypes.BackGroud
     ];
 
     private readonly List<Entity> _creatures = [];

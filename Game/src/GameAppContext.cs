@@ -119,24 +119,7 @@ public class GameAppContext : AppContext
     private void ConfigureTooltips()
     {
         MyraEnvironment.TooltipDelayInMs = 250;
-        MyraEnvironment.TooltipCreator = source =>
-        {
-            var label = new Myra.Graphics2D.UI.Label
-            {
-                Text = source.Tooltip ?? string.Empty,
-                Font = Theme.GetFont(ThemeFontKind.Small),
-                TextColor = new FSColor(255, 255, 255),
-                MinHeight = 0,
-                TextAlign = FontStashSharp.RichText.TextHorizontalAlignment.Left
-            };
-            return new Panel
-            {
-                Tag = source,
-                Background = new SolidBrush(new FSColor(20, 20, 24, 240)),
-                Padding = new Thickness(8, 4),
-                Widgets = { label }
-            };
-        };
+        MyraEnvironment.TooltipCreator = source => TooltipCreator.Create(source, Theme);
     }
 
     public GameAppContext()

@@ -70,7 +70,7 @@ public sealed class BiomeDecorationRegion
     /// <param name="localX"></param>
     /// <param name="localY"></param>
     /// <returns></returns>
-    public ResourceRef? GetTile(TileLayerType tileLayerType, int localX, int localY)
+    public ResourceRef? GetTile(TileLayerTypes tileLayerType, int localX, int localY)
     {
         var chunkRelativeVector = new ChunkRelativeVector((uint)localX, (uint)localY);
         return _context.Chunk.GetTileStatus(tileLayerType, chunkRelativeVector)?.TileResourceRef;
@@ -85,7 +85,7 @@ public sealed class BiomeDecorationRegion
     /// <param name="localY"></param>
     /// <param name="tile"></param>
     /// <returns></returns>
-    public bool SetTile(TileLayerType tileLayerType, int localX, int localY, ResourceRef tile)
+    public bool SetTile(TileLayerTypes tileLayerType, int localX, int localY, ResourceRef tile)
     {
         var biomeKey = $"{Biome.PackId}:{Biome.ResourceId}";
         if (!Contains(localX, localY))

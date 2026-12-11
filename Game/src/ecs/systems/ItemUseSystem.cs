@@ -1,5 +1,6 @@
 using System.Numerics;
 using GlimmerWorks.Engine;
+using GlimmerWorks.Engine.Items;
 using GlimmerWorks.Engine.Log;
 using GlimmerWorks.Engine.Math;
 using GlimmerWorks.Engine.Mods;
@@ -24,25 +25,18 @@ namespace GlimmerWorks.Game.Ecs.systems;
 [UsedImplicitly]
 public class ItemUseSystem : GameSystem
 {
-    private const int PlaceCooldownMs = 80;
+    private const int PlaceCooldownTicks = 2;
     private const float PlaceRange = 8.0F;
-    private const float MiningDamagePerSecond = 100.0F;
-
-    private static readonly TileLayerType[] MiningLayerOrder =
-    [
-        TileLayerType.Ground,
-        TileLayerType.BackgroundDecoration,
-        TileLayerType.BackGroud
-    ];
 
     private int _miningHeld;
     private int _placingHeld;
-    private long _lastActionTimestamp;
+    private long _currentTick;
+    private long _lastActionTick = long.MinValue / 2;
 
     public override int Order => 200;
 
     public override IReadOnlyList<Type> DependentComponents { get; } =
-        [typeof(PlayerComponent), typeof(CreatureComponent), typeof(Transform2D)];
+        [typeof(PlayerComponent), typeof(ColliderComponent), typeof(Transform2D)];
 
     public override bool Input(SDL.Event sdlEvent)
     {
@@ -82,6 +76,7 @@ public class ItemUseSystem : GameSystem
             if (sdlEvent.Button.Button == 1)
             {
                 Volatile.Write(ref _miningHeld, 0);
+                Volatile.Write(ref _placingHeld, 0);
                 return true;
             }
 
@@ -102,8 +97,17 @@ public class ItemUseSystem : GameSystem
         var button = sdlEvent.Button.Button;
         if (button == 1)
         {
-            LogCat.Debug($"[ItemUse] mine hold begin at ({sdlEvent.Button.X},{sdlEvent.Button.Y})");
-            Volatile.Write(ref _miningHeld, 1);
+            if (IsSelectedTileItem())
+            {
+                LogCat.Debug($"[ItemUse] place hold begin at ({sdlEvent.Button.X},{sdlEvent.Button.Y})");
+                Volatile.Write(ref _placingHeld, 1);
+            }
+            else
+            {
+                LogCat.Debug($"[ItemUse] mine hold begin at ({sdlEvent.Button.X},{sdlEvent.Button.Y})");
+                Volatile.Write(ref _miningHeld, 1);
+            }
+
             return true;
         }
 
@@ -119,6 +123,8 @@ public class ItemUseSystem : GameSystem
 
     public override void OnTick(long deltaMs, long globalTick)
     {
+        Volatile.Write(ref _currentTick, globalTick);
+
         var mouseFlags = SDL.GetMouseState(out var mouseX, out var mouseY);
         var miningHeld = Volatile.Read(ref _miningHeld) != 0;
         var placingHeld = Volatile.Read(ref _placingHeld) != 0;
@@ -128,7 +134,8 @@ public class ItemUseSystem : GameSystem
             miningHeld = false;
         }
 
-        if (placingHeld && (mouseFlags & SDL.MouseButtonFlags.Right) == 0)
+        if (placingHeld &&
+            (mouseFlags & (SDL.MouseButtonFlags.Left | SDL.MouseButtonFlags.Right)) == 0)
         {
             Volatile.Write(ref _placingHeld, 0);
             placingHeld = false;
@@ -140,14 +147,14 @@ public class ItemUseSystem : GameSystem
         }
 
         var playerTransform = default(Transform2D);
-        var creature = default(CreatureComponent);
+        var collider = default(ColliderComponent);
         var hasPlayer = false;
         if (GameWorld.PlayerEntity is { } storedPlayer && Entities.IsAlive(storedPlayer) &&
             Entities.TryGetComponent<Transform2D>(storedPlayer, out var foundPlayerTransform) &&
-            Entities.TryGetComponent<CreatureComponent>(storedPlayer, out var foundCreature))
+            Entities.TryGetComponent<ColliderComponent>(storedPlayer, out var foundCollider))
         {
             playerTransform = foundPlayerTransform;
-            creature = foundCreature;
+            collider = foundCollider;
             hasPlayer = true;
         }
 
@@ -174,13 +181,13 @@ public class ItemUseSystem : GameSystem
             var deltaSeconds = MathF.Min(deltaMs / 1000.0F, 0.1F);
             if (deltaSeconds > 0.0F)
             {
-                MineTick(target, playerTransform.Position, deltaSeconds);
+                UseSelectedAbility(target, playerTransform.Position, collider, deltaSeconds);
             }
         }
 
         if (placingHeld)
         {
-            TryPlace(target, playerTransform.Position, creature.BodySize);
+            TryPlace(target, playerTransform.Position, collider);
         }
     }
 
@@ -200,7 +207,7 @@ public class ItemUseSystem : GameSystem
             _ => -1
         };
 
-        if (index < 0 || index >= PlayerInventory.HotbarSize)
+        if (index < 0)
         {
             return false;
         }
@@ -213,143 +220,48 @@ public class ItemUseSystem : GameSystem
         return true;
     }
 
-    private void MineTick(TileVector tile, Vector2 playerPosition, float deltaSeconds)
+    private void UseSelectedAbility(TileVector tile, Vector2 playerPosition,
+        ColliderComponent collider, float deltaSeconds)
     {
         var stack = GameWorld.Inventory.SelectedItem;
         var item = stack?.Resolve(AppContext);
-        if (item?.GetItemKind() != ItemKind.Ability || item.Ability == null)
+        if (stack == null || item == null)
         {
             return;
         }
 
-        var ability = item.Ability;
-        if (string.Equals(ability.Type, "ranged", StringComparison.OrdinalIgnoreCase))
+        var itemStatus = new ItemStatus { Count = stack.Count };
+        var context = new ItemUseContext
         {
-            TryShoot(tile, playerPosition, ability, item.ResourceId);
-            return;
-        }
+            World = World,
+            TargetTile = tile,
+            UserCollider = collider.ToBodyCollider(playerPosition),
+            MainAction = true,
+            DeltaSeconds = deltaSeconds,
+            TryUseCooldown = TryUseCooldown
+        };
 
-        if (!string.Equals(ability.Type, "mining", StringComparison.OrdinalIgnoreCase) ||
-            ability.MineableLayers == 0 ||
-            !IsInRange(tile, playerPosition, ability.MiningRange))
+        switch (item)
         {
-            return;
-        }
-
-        var layer = FindMineLayer(tile, ability.MineableLayers);
-        if (layer == null)
-        {
-            return;
-        }
-
-        var status = World.GetTileStatus(tile, layer.Value);
-        if (status == null || status.TerrainType == TerrainType.BedRock)
-        {
-            return;
-        }
-
-        // Multi-cell tiles share one progress entry keyed by their origin so that
-        // mining a different cell reuses the existing crack instead of starting over.
-        // 多格瓦片以原点作为进度键，挖掘其他格子时会复用已有裂纹而不是重新开始。
-        var origin = status.IsLargeTilePart ? status.LargeTileOrigin : tile;
-
-        var hardness = MathF.Max(1.0F, status.TileResource?.Hardness ?? 100.0F);
-        var damage = MathF.Max(0.0F, ability.MiningEfficiency) * MiningDamagePerSecond * deltaSeconds;
-        if (damage <= 0.0F)
-        {
-            return;
-        }
-
-        var previousProgress = World.GetMiningProgress(origin, layer.Value);
-        var result = TileDamageService.ApplyDamage(GameWorld, origin, layer.Value, damage,
-            $"tool={item.ResourceId}", 220);
-        if (previousProgress <= 0.0F && result != TileDamageResult.None)
-        {
-            LogCat.Debug(
-                $"[ItemUse] start mining item={item.ResourceId} tile=({tile.X},{tile.Y}) " +
-                $"layer={layer.Value} hardness={hardness:F1} efficiency={ability.MiningEfficiency:F2}");
+            case MiningAbilityItemResource mining:
+                new MiningAbilityItem(mining, itemStatus).OnUse(AppContext, context);
+                break;
+            case RangedAbilityItemResource ranged:
+                new RangedAbilityItem(ranged, itemStatus).OnUse(AppContext, context);
+                break;
         }
     }
 
-    private void TryShoot(TileVector target, Vector2 playerPosition, ItemAbilityDefinition ability, string itemId)
+    private bool IsSelectedTileItem()
     {
-        if (ability.Damage <= 0.0F || ability.ProjectileSpeed <= 0.0F ||
-            !GameWorld.PlayerEntity.HasValue)
-        {
-            return;
-        }
-
-        if (!TryUseCooldown(ability.CooldownMs))
-        {
-            return;
-        }
-
-        var targetPosition = new Vector2(
-            (target.X + 0.5F) * EngineConstant.TilePixelSize,
-            (target.Y + 0.5F) * EngineConstant.TilePixelSize);
-        var direction = targetPosition - playerPosition;
-        if (direction.LengthSquared() <= 0.0001F)
-        {
-            return;
-        }
-
-        direction = Vector2.Normalize(direction);
-        var projectileSize = MathF.Max(2.0F, ability.ProjectileSize);
-        var projectileEntity = Entities.CreateEntity(new Transform2D
-        {
-            Position = playerPosition,
-            PreviousPosition = playerPosition
-        });
-        Entities.AddComponent(projectileEntity, new VelocityComponent
-        {
-            Value = direction * ability.ProjectileSpeed
-        });
-        Entities.AddComponent(projectileEntity, new ProjectileComponent
-        {
-            Owner = GameWorld.PlayerEntity.Value,
-            Damage = ability.Damage,
-            RemainingSeconds = MathF.Max(0.05F,
-                ability.Range * EngineConstant.TilePixelSize / ability.ProjectileSpeed),
-            Radius = projectileSize * 0.5F
-        });
-        Entities.AddComponent(projectileEntity, new SpriteComponent
-        {
-            Size = new Size(
-                (int)MathF.Round(projectileSize),
-                (int)MathF.Round(projectileSize)),
-            Tint = ParseColor(ability.ProjectileColor, new Color(255, 224, 102, 255)),
-            ZOrder = 11
-        });
-
-        LogCat.Debug($"[ItemUse] shoot item={itemId} damage={ability.Damage:F1}");
-        GameWorld.Audio.PlaySound2D(ability.ShootSound);
+        var stack = GameWorld.Inventory.SelectedItem;
+        var item = stack?.Resolve(AppContext);
+        var tileReference = item?.GetTileReference();
+        return tileReference != null &&
+               AppContext.DataRepository.Get<TileResource>(tileReference) != null;
     }
 
-    private static Color ParseColor(string? value, Color fallback)
-    {
-        var text = value?.Trim().TrimStart('#');
-        if (string.IsNullOrEmpty(text) || text.Length is not (6 or 8) ||
-            !uint.TryParse(text, System.Globalization.NumberStyles.HexNumber, null, out var packed))
-        {
-            return fallback;
-        }
-
-        if (text.Length == 6)
-        {
-            return new Color(
-                (int)((packed >> 16) & 0xFF),
-                (int)((packed >> 8) & 0xFF),
-                (int)(packed & 0xFF));
-        }
-
-        return new Color(
-            (int)((packed >> 24) & 0xFF),
-            (int)((packed >> 16) & 0xFF),
-            (int)((packed >> 8) & 0xFF),
-            (int)(packed & 0xFF));
-    }
-
-    private void TryPlace(TileVector tile, Vector2 playerPosition, Size bodySize)
+    private void TryPlace(TileVector tile, Vector2 playerPosition, ColliderComponent collider)
     {
         var stack = GameWorld.Inventory.SelectedItem;
         if (stack == null || stack.Count <= 0)
@@ -358,115 +270,62 @@ public class ItemUseSystem : GameSystem
         }
 
         var item = stack.Resolve(AppContext);
-        if (item?.GetItemKind() != ItemKind.Tile || string.IsNullOrEmpty(item.Tile.ResourceId) ||
-            !IsInRange(tile, playerPosition, PlaceRange))
+        if (item == null)
         {
             return;
         }
 
-        var tileResource = AppContext.DataRepository.Get<TileResource>(item.Tile);
-        if (tileResource == null || !tileResource.TileLayerType.IsSingleLayer())
+        var tileReference = item.GetTileReference();
+        if (tileReference == null)
         {
             return;
         }
 
-        var width = System.Math.Max(1, tileResource.Width);
-        var height = System.Math.Max(1, tileResource.Height);
-        for (var offsetY = 0; offsetY < height; offsetY++)
-        {
-            for (var offsetX = 0; offsetX < width; offsetX++)
-            {
-                var cell = new TileVector(tile.X + offsetX, tile.Y + offsetY);
-                if (!IsInRange(cell, playerPosition, PlaceRange) ||
-                    !World.IsTileLayerEmpty(cell, tileResource.TileLayerType) ||
-                    OverlapsPlayer(cell, playerPosition, bodySize))
-                {
-                    return;
-                }
-            }
-        }
-
-        if (!TryUseCooldown(PlaceCooldownMs))
+        var tileResource = AppContext.DataRepository.Get<TileResource>(tileReference);
+        if (tileResource == null)
         {
             return;
         }
 
-        var placedAll = true;
-        for (var offsetY = 0; offsetY < height; offsetY++)
+        var itemStatus = new ItemStatus { Count = stack.Count };
+        var tileItem = new TileItem(tileResource, itemStatus);
+        var context = new ItemUseContext
         {
-            for (var offsetX = 0; offsetX < width; offsetX++)
-            {
-                var cell = new TileVector(tile.X + offsetX, tile.Y + offsetY);
-                if (!World.SetTile(cell, tileResource.TileLayerType, item.Tile, TerrainType.Structure, tile))
-                {
-                    placedAll = false;
-                }
-            }
-        }
+            World = World,
+            TargetTile = tile,
+            UserCollider = collider.ToBodyCollider(playerPosition),
+            MainAction = true,
+            UseRangeTiles = PlaceRange
+        };
 
-        if (!placedAll)
+        if (!tileItem.CanPlace(context) ||
+            !TryUseCooldown(PlaceCooldownTicks) ||
+            !tileItem.OnUse(AppContext, context))
         {
             return;
         }
 
-        var consumed = GameWorld.Inventory.ConsumeSelectedItem();
-        var remaining = GameWorld.Inventory.SelectedItem?.Count ?? 0;
+        stack.Count = itemStatus.Count;
+        var hotbarIndex = GameWorld.Inventory.SelectedIndex;
+        GameWorld.Inventory.SetHotbarSlot(hotbarIndex, stack.Count > 0 ? stack : null);
+
+        var width = Math.Max(1, tileResource.Width);
+        var height = Math.Max(1, tileResource.Height);
         LogCat.Info(
             $"[ItemUse] place item={item.ResourceId} origin=({tile.X},{tile.Y}) " +
-            $"size={width}x{height} layer={tileResource.TileLayerType} remaining={remaining}");
-        if (!consumed)
-        {
-            LogCat.Warn("[ItemUse] placed a tile but failed to consume the selected item.");
-        }
+            $"size={width}x{height} layer={tileResource.TileLayerTypes} remaining={stack.Count}");
     }
 
-    private TileLayerType? FindMineLayer(TileVector tile, int mineableLayers)
+    private bool TryUseCooldown(int cooldownTicks)
     {
-        foreach (var layer in MiningLayerOrder)
-        {
-            if ((mineableLayers & (int)layer) == 0 || World.IsTileLayerEmpty(tile, layer))
-            {
-                continue;
-            }
-
-            return layer;
-        }
-
-        return null;
-    }
-
-    private bool TryUseCooldown(int cooldownMs)
-    {
-        var now = Environment.TickCount64;
-        if (now - _lastActionTimestamp < System.Math.Max(0, cooldownMs))
+        var now = Volatile.Read(ref _currentTick);
+        if (now - _lastActionTick < Math.Max(0, cooldownTicks))
         {
             return false;
         }
 
-        _lastActionTimestamp = now;
+        _lastActionTick = now;
         return true;
-    }
-
-    private static bool IsInRange(TileVector tile, Vector2 playerPosition, float rangeTiles)
-    {
-        var tileCenterX = (tile.X + 0.5F) * EngineConstant.TilePixelSize;
-        var tileCenterY = (tile.Y + 0.5F) * EngineConstant.TilePixelSize;
-        var dx = tileCenterX - playerPosition.X;
-        var dy = tileCenterY - playerPosition.Y;
-        var rangePixels = System.Math.Max(0.0F, rangeTiles) * EngineConstant.TilePixelSize;
-        return dx * dx + dy * dy <= rangePixels * rangePixels;
-    }
-
-    private static bool OverlapsPlayer(TileVector tile, Vector2 playerPosition, Size bodySize)
-    {
-        var halfWidth = bodySize.X * 0.5F;
-        var halfHeight = bodySize.Y * 0.5F;
-        var left = tile.X * (float)EngineConstant.TilePixelSize;
-        var right = left + EngineConstant.TilePixelSize;
-        var bottom = tile.Y * (float)EngineConstant.TilePixelSize;
-        var top = bottom + EngineConstant.TilePixelSize;
-        return left < playerPosition.X + halfWidth && right > playerPosition.X - halfWidth &&
-               bottom < playerPosition.Y + halfHeight && top > playerPosition.Y - halfHeight;
     }
 
     private static TileVector GetTargetTile(float mouseX, float mouseY, Vector2 cameraPosition, float cameraZoom)

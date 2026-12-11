@@ -7,9 +7,9 @@ using GlimmerWorks.Game.World;
 using Myra;
 using Myra.Events;
 using Myra.Graphics2D;
-using Myra.Graphics2D.Brushes;
 using Myra.Graphics2D.UI;
 using Label = GlimmerWorks.Game.Widgets.Label;
+using GlimmerWorks.Engine.Items;
 
 namespace GlimmerWorks.Game.Ui;
 
@@ -50,17 +50,16 @@ public sealed class InventoryDragController : IDisposable
 
         _ghost = new Panel
         {
-            Width = InventorySlotStyle.SlotSize,
-            Height = InventorySlotStyle.SlotSize,
+            Width = _appContext.Theme.SlotSize,
+            Height = _appContext.Theme.SlotSize,
             HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Top,
-            Visible = false,
-            Background = new SolidBrush(new FSColor(0, 0, 0, 200))
+            Visible = false
         };
         _ghostIconHost = new Panel
         {
-            Width = InventorySlotStyle.IconSize,
-            Height = InventorySlotStyle.IconSize,
+            Width = _appContext.Theme.SlotIconSize,
+            Height = _appContext.Theme.SlotIconSize,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center
         };
@@ -160,7 +159,7 @@ public sealed class InventoryDragController : IDisposable
         _dragging = true;
         _appContext.Ui?.Desktop.HideTooltip();
         _ghostIconHost.Widgets.Clear();
-        var icon = ItemIconFactory.Create(_appContext, stack, InventorySlotStyle.IconSize);
+        var icon = ItemIconFactory.Create(_appContext, stack, _appContext.Theme.SlotIconSize);
         if (icon != null)
         {
             _ghostIconHost.Widgets.Add(icon);
@@ -304,8 +303,8 @@ public sealed class InventoryDragController : IDisposable
     private void UpdateGhostPosition()
     {
         var position = MyraEnvironment.MouseInfoGetter().Position;
-        _ghost.Left = position.X - InventorySlotStyle.SlotSize / 2;
-        _ghost.Top = position.Y - InventorySlotStyle.SlotSize / 2;
+        _ghost.Left = position.X - _appContext.Theme.SlotSize / 2;
+        _ghost.Top = position.Y - _appContext.Theme.SlotSize / 2;
     }
 
     public void Dispose()

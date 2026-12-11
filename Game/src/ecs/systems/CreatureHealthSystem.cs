@@ -3,6 +3,7 @@ using GlimmerWorks.Game.Ecs.Components;
 using GlimmerWorks.Game.Items;
 using GlimmerWorks.Game.World;
 using JetBrains.Annotations;
+using GlimmerWorks.Engine.Items;
 
 namespace GlimmerWorks.Game.Ecs.systems;
 

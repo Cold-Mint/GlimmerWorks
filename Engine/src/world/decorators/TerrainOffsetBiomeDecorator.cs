@@ -16,7 +16,7 @@ namespace GlimmerWorks.Engine.World.Decorators;
 /// </summary>
 public sealed class TerrainOffsetBiomeDecorator(BiomeDecoratorResource resource) : IBiomeDecorator
 {
-    public void Decorate(BiomeDecorationContext context, BiomeDecorationRegion region, TileLayerType tileLayerType)
+    public void Decorate(BiomeDecorationContext context, BiomeDecorationRegion region, TileLayerTypes tileLayerType)
     {
         if ((tileLayerType & resource.Layer) == 0)
         {

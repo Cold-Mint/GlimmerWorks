@@ -1,6 +1,8 @@
 using System.Numerics;
+using GlimmerWorks.Engine.Items;
 using GlimmerWorks.Engine.Log;
 using GlimmerWorks.Engine.Math;
+using GlimmerWorks.Engine.Mods;
 using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Engine.World;
 using GlimmerWorks.Engine.World.Ecs;
@@ -110,6 +112,32 @@ public static class SaveGameMapper
             });
         }
 
+        foreach (var container in world.Containers.CaptureSnapshot())
+        {
+            var saved = new SavedContainer
+            {
+                X = container.Tile.X,
+                Y = container.Tile.Y,
+                Station = SavedResourceRef.From(CreateStationReference(container.Station))
+            };
+            for (var index = 0; index < container.Slots.Count; index++)
+            {
+                var stack = container.Slots[index];
+                if (stack == null)
+                {
+                    continue;
+                }
+
+                saved.Slots.Add(new SavedContainerSlot
+                {
+                    Index = index,
+                    Stack = SaveStack(stack)
+                });
+            }
+
+            data.Containers.Add(saved);
+        }
+
         return data;
     }
 
@@ -122,7 +150,7 @@ public static class SaveGameMapper
             var tileResource = appContext.DataRepository.Get<TileResource>(reference);
             world.DimensionRuntime.RestoreTileEdit(
                 new ChunkVertexVector(edit.ChunkX, edit.ChunkY),
-                (TileLayerType)edit.Layer,
+                (TileLayerTypes)edit.Layer,
                 edit.Index,
                 new TileStatus
                 {
@@ -139,10 +167,12 @@ public static class SaveGameMapper
         {
             world.DimensionRuntime.RestoreMiningProgress(
                 new ChunkVertexVector(progress.ChunkX, progress.ChunkY),
-                (TileLayerType)progress.Layer,
+                (TileLayerTypes)progress.Layer,
                 progress.Index,
                 progress.Progress);
         }
+
+        RestoreContainers(appContext, world, data);
 
         foreach (var drop in data.DroppedItems)
         {
@@ -157,7 +187,59 @@ public static class SaveGameMapper
 
         LogCat.Info(
             $"[Save] restored dimension={data.PackId}:{data.ResourceId} " +
-            $"edits={data.TileEdits.Count} progress={data.MiningProgress.Count} drops={data.DroppedItems.Count}");
+            $"edits={data.TileEdits.Count} progress={data.MiningProgress.Count} " +
+            $"drops={data.DroppedItems.Count} containers={data.Containers.Count}");
+    }
+
+    private static void RestoreContainers(GameAppContext appContext, GameWorldContext world,
+        DimensionSaveData data)
+    {
+        var snapshots = new List<ContainerSnapshot>(data.Containers.Count);
+        foreach (var saved in data.Containers)
+        {
+            var station = appContext.DataRepository.Get<StationResource>(saved.Station.ToResourceRef());
+            if (station == null)
+            {
+                continue;
+            }
+
+            var slotCount = 0;
+            foreach (var zone in station.GetEffectiveZones())
+            {
+                slotCount += System.Math.Max(0, zone.GetMaxSlots());
+            }
+
+            var slots = new ItemStack?[slotCount];
+            foreach (var savedSlot in saved.Slots)
+            {
+                if (savedSlot.Index < 0 || savedSlot.Index >= slots.Length)
+                {
+                    continue;
+                }
+
+                slots[savedSlot.Index] = LoadStack(savedSlot.Stack);
+            }
+
+            snapshots.Add(new ContainerSnapshot
+            {
+                Tile = new TileVector(saved.X, saved.Y),
+                Station = station,
+                Slots = slots
+            });
+        }
+
+        world.Containers.RestoreSnapshot(snapshots);
+    }
+
+    private static ResourceRef CreateStationReference(StationResource station)
+    {
+        return new ResourceRef
+        {
+            RequesterPackId = station.PackId,
+            TargetPackId = station.PackId,
+            ResourceType = "station",
+            ResourceId = station.ResourceId
+        };
     }
 
     private static SavedItemStack SaveStack(ItemStack stack)

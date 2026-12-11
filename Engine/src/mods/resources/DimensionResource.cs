@@ -110,13 +110,13 @@ public class DimensionResource : Resource
     /// </summary>
     private static readonly TileOverRide[] DefaultTileOverrides =
     [
-        CreateDefaultTile("air_wall", TileLayerType.BackGroud, TerrainType.Air),
-        CreateDefaultTile("air_decoration", TileLayerType.BackgroundDecoration, TerrainType.Air),
-        CreateDefaultTile("air", TileLayerType.Ground, TerrainType.Air),
+        CreateDefaultTile("air_wall", TileLayerTypes.BackGroud, TerrainType.Air),
+        CreateDefaultTile("air_decoration", TileLayerTypes.BackgroundDecoration, TerrainType.Air),
+        CreateDefaultTile("air", TileLayerTypes.Ground, TerrainType.Air),
 
-        CreateDefaultTile("void_wall", TileLayerType.BackGroud, TerrainType.BedRock),
-        CreateDefaultTile("void_decoration", TileLayerType.BackgroundDecoration, TerrainType.BedRock),
-        CreateDefaultTile("bedrock", TileLayerType.Ground, TerrainType.BedRock)
+        CreateDefaultTile("void_wall", TileLayerTypes.BackGroud, TerrainType.BedRock),
+        CreateDefaultTile("void_decoration", TileLayerTypes.BackgroundDecoration, TerrainType.BedRock),
+        CreateDefaultTile("bedrock", TileLayerTypes.Ground, TerrainType.BedRock)
     ];
 
     /// <summary>
@@ -134,14 +134,14 @@ public class DimensionResource : Resource
     /// <param name="terrainType"></param>
     /// <param name="tileLayerType"></param>
     /// <returns></returns>
-    public ResourceRef GetTileRef(TerrainType terrainType, TileLayerType tileLayerType)
+    public ResourceRef GetTileRef(TerrainType terrainType, TileLayerTypes tileLayerType)
     {
         var overRide = TileOverRide.FirstOrDefault(
                            candidate => candidate.TerrainType == terrainType &&
-                                        candidate.TileLayerType == tileLayerType)
+                                        candidate.TileLayerTypes == tileLayerType)
                        ?? DefaultTileOverrides.FirstOrDefault(
                            candidate => candidate.TerrainType == terrainType &&
-                                        candidate.TileLayerType == tileLayerType);
+                                        candidate.TileLayerTypes == tileLayerType);
 
         return overRide != null
             ? overRide.ResourceRef.Clone()
@@ -154,28 +154,28 @@ public class DimensionResource : Resource
     /// </summary>
     /// <param name="tileLayerType"></param>
     /// <returns></returns>
-    public ResourceRef GetVoidTileRef(TileLayerType tileLayerType)
+    public ResourceRef GetVoidTileRef(TileLayerTypes tileLayerType)
     {
         return ResourceRef.Create(TileResourceType, ResourceRef.CoreDataPackId, GetVoidTileId(tileLayerType));
     }
 
-    private static TileOverRide CreateDefaultTile(string resourceId, TileLayerType tileLayerType,
+    private static TileOverRide CreateDefaultTile(string resourceId, TileLayerTypes tileLayerType,
         TerrainType terrainType)
     {
         return new TileOverRide
         {
             ResourceRef = ResourceRef.Create(TileResourceType, ResourceRef.CoreDataPackId, resourceId),
-            TileLayerType = tileLayerType,
+            TileLayerTypes = tileLayerType,
             TerrainType = terrainType
         };
     }
 
-    private static string GetVoidTileId(TileLayerType tileLayerType)
+    private static string GetVoidTileId(TileLayerTypes tileLayerType)
     {
         return tileLayerType switch
         {
-            TileLayerType.BackGroud => "void_wall",
-            TileLayerType.BackgroundDecoration => "void_decoration",
+            TileLayerTypes.BackGroud => "void_wall",
+            TileLayerTypes.BackgroundDecoration => "void_decoration",
             _ => "void"
         };
     }

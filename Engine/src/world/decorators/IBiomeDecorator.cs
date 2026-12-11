@@ -13,5 +13,5 @@ public interface IBiomeDecorator
     /// <param name="context"></param>
     /// <param name="region"></param>
     /// <param name="tileLayerType"></param>
-    void Decorate(BiomeDecorationContext context, BiomeDecorationRegion region, TileLayerType tileLayerType);
+    void Decorate(BiomeDecorationContext context, BiomeDecorationRegion region, TileLayerTypes tileLayerType);
 }

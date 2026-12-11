@@ -6,6 +6,7 @@ using Myra.Graphics2D.Brushes;
 using Myra.Graphics2D.TextureAtlases;
 using Myra.Graphics2D.UI;
 using Rectangle = System.Drawing.Rectangle;
+using GlimmerWorks.Engine.Items;
 
 namespace GlimmerWorks.Game.Ui;
 

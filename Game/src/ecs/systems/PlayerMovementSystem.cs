@@ -21,7 +21,8 @@ public class PlayerMovementSystem : GameSystem
     public override int Order => -200;
 
     public override IReadOnlyList<Type> DependentComponents { get; } =
-        [typeof(PlayerComponent), typeof(CreatureComponent), typeof(Transform2D), typeof(VelocityComponent), typeof(PlayerInputComponent)];
+        [typeof(PlayerComponent), typeof(CreatureComponent), typeof(ColliderComponent),
+            typeof(Transform2D), typeof(VelocityComponent), typeof(PlayerInputComponent)];
 
     public override void OnTick(long deltaMs, long globalTick)
     {
@@ -31,6 +32,7 @@ public class PlayerMovementSystem : GameSystem
             !Entities.TryGetComponent<Transform2D>(playerEntity, out var transform) ||
             !Entities.TryGetComponent<VelocityComponent>(playerEntity, out var velocityComponent) ||
             !Entities.TryGetComponent<CreatureComponent>(playerEntity, out var creature) ||
+            !Entities.TryGetComponent<ColliderComponent>(playerEntity, out var collider) ||
             !Entities.TryGetComponent<PlayerInputComponent>(playerEntity, out var input))
         {
             return;
@@ -39,8 +41,9 @@ public class PlayerMovementSystem : GameSystem
         {
             var velocity = velocityComponent.Value;
             var grounded = creature.Grounded;
-            var halfWidth = creature.BodySize.X * 0.5F;
-            var halfHeight = creature.BodySize.Y * 0.5F;
+            var bodySize = collider.Size;
+            var halfWidth = bodySize.X * 0.5F;
+            var halfHeight = bodySize.Y * 0.5F;
 
             velocity.X = input.MoveAxis * creature.MoveSpeed;
             if (input.JumpRequested && grounded)
@@ -59,8 +62,8 @@ public class PlayerMovementSystem : GameSystem
             var stepSeconds = deltaSeconds / stepCount;
             for (var step = 0; step < stepCount; step++)
             {
-                MoveHorizontal(ref position, ref velocity, halfWidth, stepSeconds, creature.BodySize);
-                MoveVertical(ref position, ref velocity, halfHeight, stepSeconds, creature.BodySize, ref grounded);
+                MoveHorizontal(ref position, ref velocity, halfWidth, stepSeconds, bodySize);
+                MoveVertical(ref position, ref velocity, halfHeight, stepSeconds, bodySize, ref grounded);
             }
 
             ClampToWorld(ref position, ref velocity, halfWidth, halfHeight, ref grounded);

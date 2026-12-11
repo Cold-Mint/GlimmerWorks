@@ -1,5 +1,6 @@
 using GlimmerWorks.Engine.Attributes;
 using GlimmerWorks.Engine.World;
+using GlimmerWorks.Engine.World.Terrain;
 using JetBrains.Annotations;
 using Tomlyn.Serialization;
 
@@ -14,8 +15,8 @@ namespace GlimmerWorks.Engine.Mods.Resources;
 public class BiomeDecoratorResource : Resource
 {
     /// <summary>
-    /// <para>Decorator implementation type: fill, random or noise_threshold.</para>
-    /// <para>装饰器实现类型：fill、random 或 noise_threshold。</para>
+    /// <para>Decorator implementation type: fill, random, noise_threshold, terrain_offset or ore_vein.</para>
+    /// <para>装饰器实现类型：fill、random、noise_threshold、terrain_offset 或 ore_vein。</para>
     /// </summary>
     [UsedImplicitly]
     [TomlPropertyName("type")]
@@ -76,6 +77,117 @@ public class BiomeDecoratorResource : Resource
     [UsedImplicitly]
     [TomlPropertyName("invert")]
     public bool Invert { get; set; }
+
+    /// <summary>
+    /// <para>Horizontal offset used by the terrain_offset decorator, in tiles.</para>
+    /// <para>terrain_offset 装饰器使用的水平偏移，单位为瓦片。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("offset_x")]
+    public int OffsetX { get; set; }
+
+    /// <summary>
+    /// <para>Vertical offset used by the terrain_offset decorator, in tiles.</para>
+    /// <para>terrain_offset 装饰器使用的垂直偏移，单位为瓦片。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("offset_y")]
+    public int OffsetY { get; set; }
+
+    /// <summary>
+    /// <para>
+    /// Terrain type checked by the terrain_offset decorator: air, solid, structure or bedrock.
+    /// </para>
+    /// <para>
+    /// terrain_offset 装饰器检查的地形类型：air、solid、structure 或 bedrock。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("terrain")]
+    public string Terrain { get; set; } = "air";
+
+    /// <summary>
+    /// <para>Minimum normalized depth below the surface for the ore_vein decorator.</para>
+    /// <para>ore_vein 装饰器允许生成的最小归一化地表下深度。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("min_depth")]
+    public float MinDepth { get; set; }
+
+    /// <summary>
+    /// <para>Maximum normalized depth below the surface for the ore_vein decorator.</para>
+    /// <para>ore_vein 装饰器允许生成的最大归一化地表下深度。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("max_depth")]
+    public float MaxDepth { get; set; } = 1.0F;
+
+    /// <summary>
+    /// <para>Reverse the depth-based vein size curve. Use this for more ore near the surface.</para>
+    /// <para>反转基于深度的矿脉尺寸曲线。开启后越靠近地表矿脉越大。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("invert_depth")]
+    public bool InvertDepth { get; set; }
+
+    /// <summary>
+    /// <para>Whether vein radius grows from the shallow end to the deep end of the depth range.</para>
+    /// <para>矿脉半径是否从深度范围的上端到下端逐渐增大。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("size_grows_with_depth")]
+    public bool SizeGrowsWithDepth { get; set; }
+
+    /// <summary>
+    /// <para>Base vein radius used by the ore_vein decorator, in tiles.</para>
+    /// <para>ore_vein 装饰器使用的基础矿脉半径，单位为瓦片。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("vein_radius")]
+    public float VeinRadius { get; set; } = 2.0F;
+
+    /// <summary>
+    /// <para>Additional radius applied at the deep end when size_grows_with_depth is enabled.</para>
+    /// <para>开启 size_grows_with_depth 时，在深度范围下端额外增加的半径。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("depth_radius_bonus")]
+    public float DepthRadiusBonus { get; set; }
+
+    /// <summary>
+    /// <para>How many vein centers are attempted per chunk.</para>
+    /// <para>每个区块尝试生成的矿脉中心数量。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("veins_per_chunk")]
+    public int VeinsPerChunk { get; set; } = 1;
+
+    /// <summary>
+    /// <para>Parse the configured terrain condition.</para>
+    /// <para>解析配置的地形条件。</para>
+    /// </summary>
+    public bool TryGetTerrainType(out TerrainType terrainType)
+    {
+        switch (Terrain?.Trim().ToLowerInvariant())
+        {
+            case "air":
+                terrainType = TerrainType.Air;
+                return true;
+            case "solid":
+                terrainType = TerrainType.Solid;
+                return true;
+            case "structure":
+                terrainType = TerrainType.Structure;
+                return true;
+            case "bedrock":
+            case "bed_rock":
+                terrainType = TerrainType.BedRock;
+                return true;
+            default:
+                terrainType = default;
+                return false;
+        }
+    }
 
     public override void BeforeRegister(string selfPackId)
     {

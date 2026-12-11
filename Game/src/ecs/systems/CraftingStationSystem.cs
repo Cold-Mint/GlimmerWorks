@@ -1248,7 +1248,7 @@ public class CraftingStationSystem : GameSystem
             }
 
             var resource = AppContext.DataRepository.Get<StationResource>(stationRef);
-            if (resource != null)
+            if (resource is { IsCreatureEditor: false })
             {
                 station = resource;
                 return true;

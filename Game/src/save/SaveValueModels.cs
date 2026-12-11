@@ -40,6 +40,21 @@ public sealed partial class SavedItemStack
     public SavedResourceRef Item { get; set; } = new();
     public int Count { get; set; } = 1;
     public List<SavedResourceRef> Abilities { get; set; } = [];
+    public SavedCapturedCreature? CapturedCreature { get; set; }
+}
+
+[MemoryPackable]
+public sealed partial class SavedCapturedCreature
+{
+    public SavedResourceRef Definition { get; set; } = new();
+    public List<SavedCapturedPart> Parts { get; set; } = [];
+}
+
+[MemoryPackable]
+public sealed partial class SavedCapturedPart
+{
+    public string SlotPath { get; set; } = string.Empty;
+    public SavedResourceRef Part { get; set; } = new();
 }
 
 [MemoryPackable]

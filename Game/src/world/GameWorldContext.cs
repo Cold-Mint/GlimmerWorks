@@ -1,6 +1,7 @@
 using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Engine.World;
 using GlimmerWorks.Engine.World.Ecs;
+using GlimmerWorks.Game.Audio;
 using GlimmerWorks.Game.Items;
 using GlimmerWorks.Game.Ui;
 
@@ -19,6 +20,12 @@ public sealed class GameWorldContext : WorldContext
     }
 
     public RenderSnapshotState RenderSnapshot { get; } = new();
+
+    /// <summary>
+    /// <para>The global audio manager.</para>
+    /// <para>全局音频管理器。</para>
+    /// </summary>
+    public AudioManager Audio => ((GameAppContext)AppContext).Audio;
 
     private InventoryDragController? _dragController;
     private CraftingComponent? _crafting;

@@ -10,6 +10,7 @@ using GlimmerWorks.Game.Graphics.Uniform;
 using GlimmerWorks.Game.Configuration;
 using GlimmerWorks.Game.Graphics.Vertex;
 using GlimmerWorks.Game.Mods;
+using GlimmerWorks.Game.Audio;
 using GlimmerWorks.Game.Scene;
 using GlimmerWorks.Game.Ui;
 using GlimmerWorks.Game.Ui.Theme;
@@ -36,6 +37,14 @@ public class GameAppContext : AppContext
     public RuntimeUniformManager RuntimeUniformManager { get; } = new();
 
     public DataPackManager DataPackManager { get; } = new();
+
+    private AudioManager? _audio;
+
+    /// <summary>
+    /// <para>The global audio manager for music and world sound effects.</para>
+    /// <para>用于音乐和世界音效的全局音频管理器。</para>
+    /// </summary>
+    public AudioManager Audio => _audio ??= new AudioManager(this);
 
     public LocalizationManager LocalizationManager { get; } = new();
     public IStringLocalizer Localizer => LocalizationManager;

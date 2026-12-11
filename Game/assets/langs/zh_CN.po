@@ -471,3 +471,59 @@ msgstr "刷新"
 #: src/game/MainScene.cs
 msgid "Confirm exit game"
 msgstr "确定要退出游戏吗？"
+
+#: src/game/ecs/systems/CreatureStationSystem.cs
+msgid "Close"
+msgstr "关闭"
+
+#: src/game/ecs/systems/CreatureStationSystem.cs
+msgid "Capsule Slot"
+msgstr "胶囊槽"
+
+#: src/game/ecs/systems/CreatureStationSystem.cs
+msgid "Drag a creature capsule here."
+msgstr "把生物胶囊拖到这里。"
+
+#: src/game/ecs/systems/CreatureStationSystem.cs
+msgid "Hold a captured creature capsule and right-click the station."
+msgstr "手持装有生物的生物胶囊，右键点击站台。"
+
+#: src/game/ecs/systems/CreatureStationSystem.cs
+msgid "This capsule is empty. Capture a creature first."
+msgstr "这个胶囊是空的，请先捕获一个生物。"
+
+#: src/game/ecs/systems/CreatureStationSystem.cs
+msgid "Capsule contains: {0}"
+msgstr "胶囊内生物：{0}"
+
+#: src/game/ecs/systems/CreatureStationSystem.cs
+msgid "(Empty)"
+msgstr "（空）"
+
+#: src/game/ecs/systems/CreatureStationSystem.cs
+msgid "Remove"
+msgstr "拆下"
+
+#: src/game/ecs/systems/CreatureStationSystem.cs
+msgid "Equip"
+msgstr "装上"
+
+#: src/game/ecs/systems/CreatureStationSystem.cs
+msgid "No matching parts."
+msgstr "没有匹配的部件。"
+
+#: src/game/ecs/systems/CreatureStationSystem.cs
+msgid "Release"
+msgstr "释放"
+
+#: src/game/ecs/systems/CreatureStationSystem.cs
+msgid "Releasing..."
+msgstr "正在释放……"
+
+#: src/game/ecs/systems/CreatureStationSystem.cs
+msgid "Eject Capsule"
+msgstr "取出胶囊"
+
+#: src/game/ecs/systems/CreatureStationSystem.cs
+msgid "Ejecting..."
+msgstr "正在取出胶囊……"

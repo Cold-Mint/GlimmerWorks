@@ -172,6 +172,22 @@ public static class SaveGameMapper
             saved.Abilities.Add(SavedResourceRef.From(ability));
         }
 
+        if (stack.CapturedCreature != null)
+        {
+            saved.CapturedCreature = new SavedCapturedCreature
+            {
+                Definition = SavedResourceRef.From(stack.CapturedCreature.Definition)
+            };
+            foreach (var part in stack.CapturedCreature.Parts)
+            {
+                saved.CapturedCreature.Parts.Add(new SavedCapturedPart
+                {
+                    SlotPath = part.SlotPath,
+                    Part = SavedResourceRef.From(part.Part)
+                });
+            }
+        }
+
         return saved;
     }
 
@@ -190,6 +206,24 @@ public static class SaveGameMapper
         foreach (var ability in saved.Abilities)
         {
             stack.Abilities.Add(ability.ToResourceRef());
+        }
+
+        if (saved.CapturedCreature != null)
+        {
+            var captured = new CapturedCreatureData
+            {
+                Definition = saved.CapturedCreature.Definition.ToResourceRef()
+            };
+            foreach (var part in saved.CapturedCreature.Parts)
+            {
+                captured.Parts.Add(new CapturedPartInstallation
+                {
+                    SlotPath = part.SlotPath,
+                    Part = part.Part.ToResourceRef()
+                });
+            }
+
+            stack.CapturedCreature = captured;
         }
 
         return stack;

@@ -16,36 +16,36 @@
     <Target Name="PrepareModRepositories" BeforeTargets="PrepareForBuild">
         <!-- Use the commit pinned by the superproject. Do not fetch from the remote on every build. -->
         <!-- 使用主仓库固定的子模块提交，避免每次构建都联网拉取远端。 -->
-        <Exec Command="git submodule update --init &quot;Game/$(ModsDirectory)/data_packs/glimmerworks&quot; &quot;Game/$(ModsDirectory)/assets_pack/glimmerworks_res&quot;"
-              WorkingDirectory="$(RepositoryRoot)"/>
+        <Exec Command="git submodule update --init &quot;Game/$(ModsDirectory)/data_packs/glimmerworks&quot; &quot;Game/$(ModsDirectory)/assets_pack/glimmerworks_res&quot;" WorkingDirectory="$(RepositoryRoot)" />
         <ItemGroup>
-            <ModFile Include="$(ModsDirectory)/**/*"
-                     Exclude="$(ModsDirectory)/**/.git/**/*;$(ModsDirectory)/**/.git"/>
+            <ModFile Include="$(ModsDirectory)/**/*" Exclude="$(ModsDirectory)/**/.git/**/*;$(ModsDirectory)/**/.git" />
             <ModFile>
                 <Link>mods/%(RecursiveDir)%(Filename)%(Extension)</Link>
                 <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
                 <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
             </ModFile>
-            <None Include="@(ModFile)"/>
+            <None Include="@(ModFile)" />
         </ItemGroup>
     </Target>
 
     <ItemGroup>
-        <ProjectReference Include="../Engine/Engine.csproj"/>
-        <PackageReference Include="Microsoft.Extensions.Localization.Abstractions" Version="11.0.0"/>
-        <PackageReference Include="Myra.PlatformAgnostic" Version="1.6.8"/>
-        <PackageReference Include="Karambolo.PO" Version="1.13.0"/>
-        <PackageReference Include="SDL3-CS" Version="3.4.20"/>
-        <PackageReference Include="SDL3-CS.Windows" Version="3.4.20"/>
-        <PackageReference Include="SDL3-CS.Windows.Image" Version="3.4.8.1"/>
-        <PackageReference Include="SDL3-CS.Linux" Version="3.4.20"/>
-        <PackageReference Include="SDL3-CS.Linux.Image" Version="3.4.8.1"/>
-        <PackageReference Include="Silk.NET.Shaderc" Version="2.23.0"/>
+        <PackageReference Include="SDL3-CS.Linux.Mixer" Version="3.2.4.15" />
+        <PackageReference Include="SDL3-CS.Windows.Mixer" Version="3.2.4.15" />
+        <ProjectReference Include="../Engine/Engine.csproj" />
+        <PackageReference Include="Microsoft.Extensions.Localization.Abstractions" Version="11.0.0" />
+        <PackageReference Include="Myra.PlatformAgnostic" Version="1.6.8" />
+        <PackageReference Include="Karambolo.PO" Version="1.13.0" />
+        <PackageReference Include="SDL3-CS" Version="3.4.20" />
+        <PackageReference Include="SDL3-CS.Windows" Version="3.4.20" />
+        <PackageReference Include="SDL3-CS.Windows.Image" Version="3.4.8.1" />
+        <PackageReference Include="SDL3-CS.Linux" Version="3.4.20" />
+        <PackageReference Include="SDL3-CS.Linux.Image" Version="3.4.8.1" />
+        <PackageReference Include="Silk.NET.Shaderc" Version="2.23.0" />
     </ItemGroup>
 
     <ItemGroup>
-        <None Update="assets/config.toml" CopyToOutputDirectory="PreserveNewest"/>
-        <None Update="assets/langs/*.po" CopyToOutputDirectory="PreserveNewest"/>
+        <None Update="assets/config.toml" CopyToOutputDirectory="PreserveNewest" />
+        <None Update="assets/langs/*.po" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
 </Project>

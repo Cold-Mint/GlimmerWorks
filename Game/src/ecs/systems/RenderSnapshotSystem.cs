@@ -1,3 +1,4 @@
+using System.Numerics;
 using GlimmerWorks.Engine.World.Ecs;
 using GlimmerWorks.Game.Ecs.Components;
 using GlimmerWorks.Game.World;
@@ -13,11 +14,12 @@ namespace GlimmerWorks.Game.Ecs.systems;
 public class RenderSnapshotSystem : GameSystem
 {
     private readonly List<Entity> _spriteEntities = [];
+    private readonly List<Entity> _creatureEntities = [];
 
     public override int Order => 900;
 
     public override IReadOnlyList<Type> DependentComponents { get; } =
-        [typeof(PlayerComponent), typeof(CameraComponent), typeof(Transform2D)];
+        [typeof(PlayerComponent), typeof(CreatureComponent), typeof(CameraComponent), typeof(Transform2D)];
 
     public override void OnTick(long deltaMs, long globalTick)
     {
@@ -45,17 +47,52 @@ public class RenderSnapshotSystem : GameSystem
             sprites[entity] = Entities.GetComponent<SpriteComponent>(entity);
         }
 
+        // Assembled creatures are drawn part by part. Their whole-creature SpriteComponent,
+        // when present, is ignored so the body is not drawn twice.
+        // 已装配生物按部件绘制；即使存在整只生物的 SpriteComponent 也忽略它，避免重复绘制。
+        var partSprites = new List<RenderPartSprite>();
+        Entities.Query<Transform2D, CreatureComponent>(_creatureEntities);
+        foreach (var entity in _creatureEntities)
+        {
+            if (!Entities.TryGetComponent<Transform2D>(entity, out var creatureTransform) ||
+                !Entities.TryGetComponent<CreatureComponent>(entity, out var assembledCreature))
+            {
+                continue;
+            }
+
+            transforms[entity] = new RenderTransform(creatureTransform.PreviousPosition, creatureTransform.Position);
+            sprites.Remove(entity);
+            foreach (var part in assembledCreature.Parts)
+            {
+                if (part.SpriteSize.X <= 0 || part.SpriteSize.Y <= 0)
+                {
+                    continue;
+                }
+
+                partSprites.Add(new RenderPartSprite(
+                    entity,
+                    new Vector2(part.WorldOffsetX, part.WorldOffsetY),
+                    new SpriteComponent
+                    {
+                        Size = part.SpriteSize,
+                        Tint = part.SpriteColor,
+                        ZOrder = part.SpriteZOrder,
+                        Material = part.Material
+                    }));
+            }
+        }
+
         var playerEntity = default(Entity);
         var playerTransform = default(Transform2D);
-        var playerComponent = default(PlayerComponent);
+        var creature = default(CreatureComponent);
         var hasPlayer = false;
         if (GameWorld.PlayerEntity is { } storedPlayer && Entities.IsAlive(storedPlayer) &&
             Entities.TryGetComponent<Transform2D>(storedPlayer, out var foundPlayerTransform) &&
-            Entities.TryGetComponent<PlayerComponent>(storedPlayer, out var foundPlayerComponent))
+            Entities.TryGetComponent<CreatureComponent>(storedPlayer, out var foundCreature))
         {
             playerEntity = storedPlayer;
             playerTransform = foundPlayerTransform;
-            playerComponent = foundPlayerComponent;
+            creature = foundCreature;
             hasPlayer = true;
         }
 
@@ -73,15 +110,25 @@ public class RenderSnapshotSystem : GameSystem
             hasCamera = true;
         }
 
+        if (hasPlayer)
+        {
+            GameWorld.Audio.SetListener(playerTransform.Position);
+        }
+        else if (hasCamera)
+        {
+            GameWorld.Audio.SetListener(cameraTransform.Position);
+        }
+
         GameWorld.RenderSnapshot.Publish(new RenderFrameSnapshot
         {
             Transforms = transforms,
             Sprites = sprites,
+            PartSprites = partSprites,
             HasPlayer = hasPlayer,
             PlayerEntity = playerEntity,
             PlayerPrevious = playerTransform.PreviousPosition,
             PlayerCurrent = playerTransform.Position,
-            PlayerBodySize = playerComponent.BodySize,
+            PlayerBodySize = creature.BodySize,
             HasCamera = hasCamera,
             CameraPrevious = cameraTransform.PreviousPosition,
             CameraCurrent = cameraTransform.Position,

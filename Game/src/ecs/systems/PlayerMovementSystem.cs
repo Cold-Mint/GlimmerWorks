@@ -21,7 +21,7 @@ public class PlayerMovementSystem : GameSystem
     public override int Order => -200;
 
     public override IReadOnlyList<Type> DependentComponents { get; } =
-        [typeof(PlayerComponent), typeof(Transform2D), typeof(VelocityComponent), typeof(PlayerInputComponent)];
+        [typeof(PlayerComponent), typeof(CreatureComponent), typeof(Transform2D), typeof(VelocityComponent), typeof(PlayerInputComponent)];
 
     public override void OnTick(long deltaMs, long globalTick)
     {
@@ -30,7 +30,7 @@ public class PlayerMovementSystem : GameSystem
         if (deltaSeconds <= 0.0F || !GameWorld.PlayerEntity.HasValue || !Entities.IsAlive(playerEntity) ||
             !Entities.TryGetComponent<Transform2D>(playerEntity, out var transform) ||
             !Entities.TryGetComponent<VelocityComponent>(playerEntity, out var velocityComponent) ||
-            !Entities.TryGetComponent<PlayerComponent>(playerEntity, out var player) ||
+            !Entities.TryGetComponent<CreatureComponent>(playerEntity, out var creature) ||
             !Entities.TryGetComponent<PlayerInputComponent>(playerEntity, out var input))
         {
             return;
@@ -38,19 +38,19 @@ public class PlayerMovementSystem : GameSystem
 
         {
             var velocity = velocityComponent.Value;
-            var grounded = player.Grounded;
-            var halfWidth = player.BodySize.X * 0.5F;
-            var halfHeight = player.BodySize.Y * 0.5F;
+            var grounded = creature.Grounded;
+            var halfWidth = creature.BodySize.X * 0.5F;
+            var halfHeight = creature.BodySize.Y * 0.5F;
 
-            velocity.X = input.MoveAxis * player.MoveSpeed;
+            velocity.X = input.MoveAxis * creature.MoveSpeed;
             if (input.JumpRequested && grounded)
             {
-                velocity.Y = player.JumpSpeed;
+                velocity.Y = creature.JumpSpeed;
                 grounded = false;
             }
 
-            velocity.Y -= player.Gravity * deltaSeconds;
-            velocity.Y = MathF.Max(velocity.Y, -player.MaxFallSpeed);
+            velocity.Y -= creature.Gravity * deltaSeconds;
+            velocity.Y = MathF.Max(velocity.Y, -creature.MaxFallSpeed);
 
             var position = transform.Position;
             var travelDistance = MathF.Max(MathF.Abs(velocity.X), MathF.Abs(velocity.Y)) * deltaSeconds;
@@ -59,18 +59,18 @@ public class PlayerMovementSystem : GameSystem
             var stepSeconds = deltaSeconds / stepCount;
             for (var step = 0; step < stepCount; step++)
             {
-                MoveHorizontal(ref position, ref velocity, halfWidth, stepSeconds, player.BodySize);
-                MoveVertical(ref position, ref velocity, halfHeight, stepSeconds, player.BodySize, ref grounded);
+                MoveHorizontal(ref position, ref velocity, halfWidth, stepSeconds, creature.BodySize);
+                MoveVertical(ref position, ref velocity, halfHeight, stepSeconds, creature.BodySize, ref grounded);
             }
 
             ClampToWorld(ref position, ref velocity, halfWidth, halfHeight, ref grounded);
             transform.Position = position;
 
             velocityComponent.Value = velocity;
-            player.Grounded = grounded;
+            creature.Grounded = grounded;
             Entities.SetComponent(playerEntity, transform);
             Entities.SetComponent(playerEntity, velocityComponent);
-            Entities.SetComponent(playerEntity, player);
+            Entities.SetComponent(playerEntity, creature);
         }
     }
 

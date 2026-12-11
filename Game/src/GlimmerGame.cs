@@ -15,7 +15,7 @@ public class GlimmerGame
 
     public GlimmerGame()
     {
-        if (!SDL.Init(SDL.InitFlags.Video))
+        if (!SDL.Init(SDL.InitFlags.Video | SDL.InitFlags.Audio))
         {
             LogCat.Error($"SDL could not initialize: {SDL.GetError()}");
         }
@@ -36,6 +36,7 @@ public class GlimmerGame
         // 内置包是基础层：必须在 UI 和用户包之前可用，因此在初始化图形前只加载一次。
         _appContext.LoadBuiltInPacks();
         _appContext.LoadUserAssetPacks();
+        _appContext.Audio.Initialize();
         if (!_appContext.LoadThemeFonts())
         {
             LogCat.Error("Cannot initialize the UI without a font.");
@@ -124,6 +125,7 @@ public class GlimmerGame
             }
 
             PollEvents(topScene);
+            _appContext.Audio.Update();
             DrawFrame(topScene);
             // Re-read the frame rate each iteration so settings changes apply immediately.
             // 每帧重新读取帧率，使设置修改立即生效。
@@ -211,6 +213,7 @@ public class GlimmerGame
     {
         _appContext.TickTask.Stop();
         _appContext.DisposeDeferred();
+        _appContext.Audio.Dispose();
         _appContext.Ui?.Dispose();
         SDL.StopTextInput(Window);
         SDL.ReleaseWindowFromGPUDevice(GpuDevice, Window);

@@ -94,6 +94,14 @@ public class DimensionResource : Resource
     [TomlPropertyName("structures")]
     public List<ResourceRef> Structures { get; set; } = [];
 
+    /// <summary>
+    /// <para>Background music played in this dimension.</para>
+    /// <para>该维度播放的背景音乐。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("music")]
+    public ResourceRef Music { get; set; } = new();
+
     private const string TileResourceType = "tile";
 
     /// <summary>
@@ -188,6 +196,11 @@ public class DimensionResource : Resource
         foreach (var structure in Structures)
         {
             structure.RequesterPackId = selfPackId;
+        }
+
+        if (!string.IsNullOrEmpty(Music.ResourceType) || !string.IsNullOrEmpty(Music.ResourceId))
+        {
+            Music.RequesterPackId = selfPackId;
         }
 
         foreach (var tileOverRide in TileOverRide)

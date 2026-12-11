@@ -52,9 +52,9 @@ public static class DeterministicRandom
         var worldY = chunkY + localY;
 
         var hash = (ulong)(uint)worldSeed;
-        hash = Mix(hash ^ (ulong)(uint)worldX);
-        hash = Mix(hash ^ (ulong)(uint)worldY);
-        hash = Mix(hash ^ (ulong)(uint)tileLayerType);
+        hash = Mix(hash ^ (uint)worldX);
+        hash = Mix(hash ^ (uint)worldY);
+        hash = Mix(hash ^ (uint)tileLayerType);
         hash = Mix(hash ^ decoratorSeed);
         return (int)(hash % (ulong)count);
     }

@@ -71,7 +71,7 @@ public sealed class EntityManager : IDisposable
         ThrowIfDisposed();
         results.Clear();
         var description = new ArchQueryDescription().WithAll<T1>();
-        _world.Query(in description, (ArchEntity entity) => results.Add(new Entity(entity)));
+        _world.Query(in description, entity => results.Add(new Entity(entity)));
     }
 
     /// <summary>
@@ -83,7 +83,7 @@ public sealed class EntityManager : IDisposable
         ThrowIfDisposed();
         results.Clear();
         var description = new ArchQueryDescription().WithAll<T1>().WithAll<T2>();
-        _world.Query(in description, (ArchEntity entity) => results.Add(new Entity(entity)));
+        _world.Query(in description, entity => results.Add(new Entity(entity)));
     }
 
     /// <summary>
@@ -101,7 +101,7 @@ public sealed class EntityManager : IDisposable
             .WithAll<T1>()
             .WithAll<T2>()
             .WithAll<T3>();
-        _world.Query(in description, (ArchEntity entity) => results.Add(new Entity(entity)));
+        _world.Query(in description, entity => results.Add(new Entity(entity)));
     }
 
     /// <summary>
@@ -121,7 +121,7 @@ public sealed class EntityManager : IDisposable
             .WithAll<T2>()
             .WithAll<T3>()
             .WithAll<T4>();
-        _world.Query(in description, (ArchEntity entity) => results.Add(new Entity(entity)));
+        _world.Query(in description, entity => results.Add(new Entity(entity)));
     }
 
     /// <summary>
@@ -134,7 +134,7 @@ public sealed class EntityManager : IDisposable
         var description = new ArchQueryDescription().WithAll<T1>();
         var found = default(ArchEntity);
         var hasFound = false;
-        _world.Query(in description, (ArchEntity candidate) =>
+        _world.Query(in description, candidate =>
         {
             if (hasFound)
             {
@@ -161,7 +161,7 @@ public sealed class EntityManager : IDisposable
         var description = new ArchQueryDescription().WithAll<T1>().WithAll<T2>();
         var found = default(ArchEntity);
         var hasFound = false;
-        _world.Query(in description, (ArchEntity candidate) =>
+        _world.Query(in description, candidate =>
         {
             if (hasFound)
             {

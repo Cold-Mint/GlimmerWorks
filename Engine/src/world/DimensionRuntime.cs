@@ -17,7 +17,7 @@ public class DimensionRuntime
         _tileEdits = new();
     private readonly Dictionary<(ChunkVertexVector Chunk, TileLayerType Layer, int Index), float>
         _miningProgress = new();
-    private readonly object _chunkLock = new();
+    private readonly Lock _chunkLock = new();
 
     private readonly TerrainGenerator _terrainGenerator = new();
 
@@ -186,7 +186,7 @@ public class DimensionRuntime
     }
 
     /// <summary>
-    /// <para>Get the accumulated mining damage of a tile.</para>
+    /// <para>Get the accumulated mining damage to a tile.</para>
     /// <para>获取某个瓦片已经累积的挖掘伤害。</para>
     /// </summary>
     public float GetMiningProgress(ChunkVertexVector chunkVertexVector, TileLayerType layer, int index)
@@ -214,7 +214,7 @@ public class DimensionRuntime
     }
 
     /// <summary>
-    /// <para>Clear the mining damage of a tile.</para>
+    /// <para>Clear the mining damage to a tile.</para>
     /// <para>清除某个瓦片的挖掘伤害。</para>
     /// </summary>
     public void ClearMiningProgress(ChunkVertexVector chunkVertexVector, TileLayerType layer, int index)
@@ -514,13 +514,6 @@ public class DimensionRuntime
                 tileStatus.CollisionMask = tileResource?.EffectiveCollisionMask ?? TileCollisionMask.None;
             }
         }
-    }
-
-    private sealed class BiomeRegionData(BiomeResource biome)
-    {
-        public BiomeResource Biome { get; } = biome;
-
-        public List<ChunkRelativeVector> Cells { get; } = [];
     }
 
     /// <summary>

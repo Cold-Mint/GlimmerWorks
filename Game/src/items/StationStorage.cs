@@ -612,7 +612,11 @@ public sealed class StationStorage : IItemStore
         return output.Count > 0 ? output : GetSlotIndices(StationZoneRole.Storage);
     }
 
-    private List<int> GetSlotIndices(StationZoneRole role)
+    /// <summary>
+    /// <para>Get the flat slot indices belonging to one zone role.</para>
+    /// <para>获取某个角色存储区对应的扁平槽位索引。</para>
+    /// </summary>
+    public List<int> GetSlotIndices(StationZoneRole role)
     {
         var result = new List<int>();
         foreach (var zone in _zones)

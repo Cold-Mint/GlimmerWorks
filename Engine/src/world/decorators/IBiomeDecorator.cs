@@ -1,5 +1,3 @@
-using GlimmerWorks.Engine.World;
-
 namespace GlimmerWorks.Engine.World.Decorators;
 
 /// <summary>

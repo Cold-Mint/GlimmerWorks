@@ -17,6 +17,12 @@ public readonly record struct RenderTransform(Vector2 Previous, Vector2 Current)
     }
 }
 
+/// <summary>
+/// <para>One part sprite of a creature, positioned relative to the creature center.</para>
+/// <para>生物的一个部件精灵，位置相对生物中心。</para>
+/// </summary>
+public readonly record struct RenderPartSprite(Entity Owner, Vector2 Offset, SpriteComponent Sprite);
+
 public sealed class RenderFrameSnapshot
 {
     public static RenderFrameSnapshot Empty { get; } = new();
@@ -34,6 +40,12 @@ public sealed class RenderFrameSnapshot
     /// </summary>
     public IReadOnlyDictionary<Entity, SpriteComponent> Sprites { get; init; } =
         new Dictionary<Entity, SpriteComponent>();
+
+    /// <summary>
+    /// <para>Part sprites of assembled creatures. Each entry is offset from its owner transform.</para>
+    /// <para>已装配生物的部件精灵。每个条目相对其拥有者变换有一个偏移。</para>
+    /// </summary>
+    public IReadOnlyList<RenderPartSprite> PartSprites { get; init; } = [];
 
     public bool HasPlayer { get; init; }
 

@@ -18,6 +18,8 @@ public static class BiomeDecoratorFactory
             "fill" => new FillBiomeDecorator(resource),
             "random" => new RandomBiomeDecorator(resource),
             "noise_threshold" => CreateNoiseThreshold(resource, dataRepository, worldSeed),
+            "terrain_offset" => new TerrainOffsetBiomeDecorator(resource),
+            "ore_vein" => new OreVeinBiomeDecorator(resource),
             _ => LogUnknownType(resource)
         };
     }
@@ -26,7 +28,7 @@ public static class BiomeDecoratorFactory
         DataRepository? dataRepository, long worldSeed)
     {
         NoiseResource? noiseResource = null;
-        if (dataRepository != null && !string.IsNullOrEmpty(resource.Noise.ResourceId))
+        if (dataRepository != null && resource.Noise.IsValid)
         {
             noiseResource = dataRepository.Get<NoiseResource>(resource.Noise);
         }

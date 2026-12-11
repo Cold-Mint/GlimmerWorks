@@ -42,7 +42,7 @@ public class ItemUseSystem : GameSystem
     public override int Order => 200;
 
     public override IReadOnlyList<Type> DependentComponents { get; } =
-        [typeof(PlayerComponent), typeof(Transform2D)];
+        [typeof(PlayerComponent), typeof(CreatureComponent), typeof(Transform2D)];
 
     public override bool Input(SDL.Event sdlEvent)
     {
@@ -140,14 +140,14 @@ public class ItemUseSystem : GameSystem
         }
 
         var playerTransform = default(Transform2D);
-        var player = default(PlayerComponent);
+        var creature = default(CreatureComponent);
         var hasPlayer = false;
         if (GameWorld.PlayerEntity is { } storedPlayer && Entities.IsAlive(storedPlayer) &&
             Entities.TryGetComponent<Transform2D>(storedPlayer, out var foundPlayerTransform) &&
-            Entities.TryGetComponent<PlayerComponent>(storedPlayer, out var foundPlayer))
+            Entities.TryGetComponent<CreatureComponent>(storedPlayer, out var foundCreature))
         {
             playerTransform = foundPlayerTransform;
-            player = foundPlayer;
+            creature = foundCreature;
             hasPlayer = true;
         }
 
@@ -180,7 +180,7 @@ public class ItemUseSystem : GameSystem
 
         if (placingHeld)
         {
-            TryPlace(target, playerTransform.Position, player.BodySize);
+            TryPlace(target, playerTransform.Position, creature.BodySize);
         }
     }
 
@@ -223,6 +223,12 @@ public class ItemUseSystem : GameSystem
         }
 
         var ability = item.Ability;
+        if (string.Equals(ability.Type, "ranged", StringComparison.OrdinalIgnoreCase))
+        {
+            TryShoot(tile, playerPosition, ability, item.ResourceId);
+            return;
+        }
+
         if (!string.Equals(ability.Type, "mining", StringComparison.OrdinalIgnoreCase) ||
             ability.MineableLayers == 0 ||
             !IsInRange(tile, playerPosition, ability.MiningRange))
@@ -255,54 +261,92 @@ public class ItemUseSystem : GameSystem
         }
 
         var previousProgress = World.GetMiningProgress(origin, layer.Value);
-        var progress = World.AddMiningProgress(origin, layer.Value, damage);
-        if (previousProgress <= 0.0F)
+        var result = TileDamageService.ApplyDamage(GameWorld, origin, layer.Value, damage,
+            $"tool={item.ResourceId}", 220);
+        if (previousProgress <= 0.0F && result != TileDamageResult.None)
         {
             LogCat.Debug(
                 $"[ItemUse] start mining item={item.ResourceId} tile=({tile.X},{tile.Y}) " +
                 $"layer={layer.Value} hardness={hardness:F1} efficiency={ability.MiningEfficiency:F2}");
         }
+    }
 
-        if (progress < hardness)
+    private void TryShoot(TileVector target, Vector2 playerPosition, ItemAbilityDefinition ability, string itemId)
+    {
+        if (ability.Damage <= 0.0F || ability.ProjectileSpeed <= 0.0F ||
+            !GameWorld.PlayerEntity.HasValue)
         {
             return;
         }
 
-        var minedTile = status.TileResource;
-        var width = System.Math.Max(1, minedTile?.Width ?? 1);
-        var height = System.Math.Max(1, minedTile?.Height ?? 1);
-        var airReference = World.Dimension.GetTileRef(TerrainType.Air, layer.Value);
-        var clearedAll = true;
-        for (var offsetY = 0; offsetY < height; offsetY++)
+        if (!TryUseCooldown(ability.CooldownMs))
         {
-            for (var offsetX = 0; offsetX < width; offsetX++)
-            {
-                var cell = new TileVector(origin.X + offsetX, origin.Y + offsetY);
-                if (!World.SetTile(cell, layer.Value, airReference, TerrainType.Air))
-                {
-                    clearedAll = false;
-                }
-            }
+            return;
         }
 
-        if (clearedAll)
+        var targetPosition = new Vector2(
+            (target.X + 0.5F) * EngineConstant.TilePixelSize,
+            (target.Y + 0.5F) * EngineConstant.TilePixelSize);
+        var direction = targetPosition - playerPosition;
+        if (direction.LengthSquared() <= 0.0001F)
         {
-            LogCat.Info(
-                $"[ItemUse] mine item={item.ResourceId} origin=({origin.X},{origin.Y}) " +
-                $"size={width}x{height} layer={layer.Value}");
-
-            if (minedTile?.LootTable is { IsValid: true } lootTable)
-            {
-                var drops = LootTableService.Roll(AppContext, lootTable);
-                var dropPosition = new Vector2(
-                    (origin.X + width * 0.5F) * EngineConstant.TilePixelSize,
-                    (origin.Y + height * 0.5F) * EngineConstant.TilePixelSize);
-                foreach (var drop in drops)
-                {
-                    ItemDropFactory.Spawn(GameWorld, dropPosition, drop);
-                }
-            }
+            return;
         }
+
+        direction = Vector2.Normalize(direction);
+        var projectileSize = MathF.Max(2.0F, ability.ProjectileSize);
+        var projectileEntity = Entities.CreateEntity(new Transform2D
+        {
+            Position = playerPosition,
+            PreviousPosition = playerPosition
+        });
+        Entities.AddComponent(projectileEntity, new VelocityComponent
+        {
+            Value = direction * ability.ProjectileSpeed
+        });
+        Entities.AddComponent(projectileEntity, new ProjectileComponent
+        {
+            Owner = GameWorld.PlayerEntity.Value,
+            Damage = ability.Damage,
+            RemainingSeconds = MathF.Max(0.05F,
+                ability.Range * EngineConstant.TilePixelSize / ability.ProjectileSpeed),
+            Radius = projectileSize * 0.5F
+        });
+        Entities.AddComponent(projectileEntity, new SpriteComponent
+        {
+            Size = new Size(
+                (int)MathF.Round(projectileSize),
+                (int)MathF.Round(projectileSize)),
+            Tint = ParseColor(ability.ProjectileColor, new Color(255, 224, 102, 255)),
+            ZOrder = 11
+        });
+
+        LogCat.Debug($"[ItemUse] shoot item={itemId} damage={ability.Damage:F1}");
+        GameWorld.Audio.PlaySound2D(ability.ShootSound);
+    }
+
+    private static Color ParseColor(string? value, Color fallback)
+    {
+        var text = value?.Trim().TrimStart('#');
+        if (string.IsNullOrEmpty(text) || text.Length is not (6 or 8) ||
+            !uint.TryParse(text, System.Globalization.NumberStyles.HexNumber, null, out var packed))
+        {
+            return fallback;
+        }
+
+        if (text.Length == 6)
+        {
+            return new Color(
+                (int)((packed >> 16) & 0xFF),
+                (int)((packed >> 8) & 0xFF),
+                (int)(packed & 0xFF));
+        }
+
+        return new Color(
+            (int)((packed >> 24) & 0xFF),
+            (int)((packed >> 16) & 0xFF),
+            (int)((packed >> 8) & 0xFF),
+            (int)(packed & 0xFF));
     }
 
     private void TryPlace(TileVector tile, Vector2 playerPosition, Size bodySize)

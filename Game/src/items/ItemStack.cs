@@ -28,6 +28,12 @@ public sealed class ItemStack
     public List<ResourceRef> Abilities { get; } = [];
 
     /// <summary>
+    /// <para>The creature stored in a capsule item, or <c>null</c> for an empty capsule.</para>
+    /// <para>胶囊物品中保存的生物；空胶囊为 <c>null</c>。</para>
+    /// </summary>
+    public CapturedCreatureData? CapturedCreature { get; set; }
+
+    /// <summary>
     /// <para>Resolve the item resource.</para>
     /// <para>解析物品资源。</para>
     /// </summary>

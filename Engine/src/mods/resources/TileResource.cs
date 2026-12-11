@@ -33,6 +33,22 @@ public class TileResource : Resource
     public ResourceRef LootTable { get; set; } = new();
 
     /// <summary>
+    /// <para>Sound played when this tile is destroyed.</para>
+    /// <para>该瓦片被破坏时播放的音效。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("break_sound")]
+    public ResourceRef BreakSound { get; set; } = new();
+
+    /// <summary>
+    /// <para>Sound played when this tile is hit but not destroyed.</para>
+    /// <para>该瓦片受击但尚未被破坏时播放的音效。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("hit_sound")]
+    public ResourceRef HitSound { get; set; } = new();
+
+    /// <summary>
     /// <para>Mining health. Tools deal efficiency-based damage until this reaches zero.</para>
     /// <para>挖掘血量。工具按效率造成伤害，降到零时方块被破坏。</para>
     /// </summary>
@@ -160,6 +176,16 @@ public class TileResource : Resource
         if (!string.IsNullOrEmpty(LootTable.ResourceType) || !string.IsNullOrEmpty(LootTable.ResourceId))
         {
             LootTable.RequesterPackId = selfPackId;
+        }
+
+        if (!string.IsNullOrEmpty(BreakSound.ResourceType) || !string.IsNullOrEmpty(BreakSound.ResourceId))
+        {
+            BreakSound.RequesterPackId = selfPackId;
+        }
+
+        if (!string.IsNullOrEmpty(HitSound.ResourceType) || !string.IsNullOrEmpty(HitSound.ResourceId))
+        {
+            HitSound.RequesterPackId = selfPackId;
         }
 
         if (!string.IsNullOrEmpty(Station.ResourceType) || !string.IsNullOrEmpty(Station.ResourceId))

@@ -23,8 +23,6 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
     SaveLoadResult? save = null)
     : BaseScene(appContext)
 {
-    private const int PlayerBodyHeight = 28;
-
     private readonly GameWorldContext _worldContext = new(settings, appContext, startingDimension);
     private readonly SaveLoadResult? _save = save;
     private readonly string _saveSlotId = save?.SlotId ?? Guid.NewGuid().ToString("N");
@@ -61,6 +59,8 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
 
         LogCat.Debug("[GameScene] OnCreate");
 
+        var playerDefinition = FindPlayerEntityDefinition();
+        var playerBodyHeight = MathF.Max(1.0F, playerDefinition.BodySize.Y);
         Vector2 spawnPosition;
         if (_save == null)
         {
@@ -68,14 +68,15 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
             // 在放置玩家之前生成出生点附近的地形。
             _worldContext.DimensionRuntime.GenerateTerrain(AppContext, startingDimension,
                 new TerrainVertexVector(0, 0), settings);
-            spawnPosition = FindSpawnPosition();
+            spawnPosition = FindSpawnPosition(playerBodyHeight);
         }
         else
         {
             spawnPosition = new Vector2(_save.Player.X, _save.Player.Y);
         }
 
-        var playerEntity = CreatePlayer(spawnPosition);
+        var playerEntity = CreatePlayer(spawnPosition, playerDefinition);
+        AppContext.Audio.PlayMusic(startingDimension.Music);
         if (_save == null)
         {
             CreateStartingInventory();
@@ -103,6 +104,7 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
         var hotbar = activatedSystems.OfType<HotbarSystem>().FirstOrDefault();
         var backpack = activatedSystems.OfType<BackpackSystem>().FirstOrDefault();
         var crafting = activatedSystems.OfType<CraftingStationSystem>().FirstOrDefault();
+        var creatureStation = activatedSystems.OfType<CreatureStationSystem>().FirstOrDefault();
         var uiRoot = new PassthroughPanel
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -126,6 +128,11 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
         if (crafting?.Overlay != null)
         {
             uiRoot.Widgets.Add(crafting.Overlay);
+        }
+
+        if (creatureStation?.Overlay != null)
+        {
+            uiRoot.Widgets.Add(creatureStation.Overlay);
         }
 
         uiRoot.Widgets.Add(_worldContext.DragController.Layer);
@@ -159,6 +166,13 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
         if (crafting is { IsOpen: true })
         {
             crafting.Close();
+            return true;
+        }
+
+        var creatureStation = systems.OfType<CreatureStationSystem>().FirstOrDefault();
+        if (creatureStation is { IsOpen: true })
+        {
+            creatureStation.Close();
             return true;
         }
 
@@ -278,6 +292,7 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
             AppContext.Ui.LetSceneHandleWheel = false;
         }
 
+        AppContext.Audio.StopMusic();
         _worldContext.DragController.Dispose();
         AppContext.DeferDispose(_worldContext);
         base.OnDestroy();
@@ -287,7 +302,7 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
     /// <para>Find the topmost solid tile at the spawn column and place the player above it.</para>
     /// <para>在出生点所在列找到最高的实心瓦片，并把玩家放在其上方。</para>
     /// </summary>
-    private Vector2 FindSpawnPosition()
+    private Vector2 FindSpawnPosition(float playerBodyHeight)
     {
         var maxTileY = Math.Max(0, settings.Height - 1);
         var minTileY = 0;
@@ -314,7 +329,7 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
 
             var surfaceTop = box.Top;
             return new Vector2(SpawnTileX * (float)EngineConstant.TilePixelSize,
-                surfaceTop + PlayerBodyHeight * 0.5F + 0.01F);
+                surfaceTop + playerBodyHeight * 0.5F + 0.01F);
         }
 
         return new Vector2(SpawnTileX * (float)EngineConstant.TilePixelSize,
@@ -331,6 +346,9 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
         inventory.SetHotbarSlot(3, CreateItemStack("large_block_item"));
         inventory.SetHotbarSlot(4, CreateItemStack("workbench_item"));
         inventory.SetHotbarSlot(5, CreateItemStack("furnace_item"));
+        inventory.SetHotbarSlot(6, CreateItemStack("pistol"));
+        inventory.SetHotbarSlot(7, CreateItemStack("creature_capsule"));
+        inventory.SetHotbarSlot(8, CreateItemStack("creature_editor_item"));
         inventory.SetBackpackSlot(0, CreateItemStack("tool_handle"));
         inventory.SelectedIndex = 0;
     }
@@ -363,7 +381,27 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
         };
     }
 
-    private Entity CreatePlayer(Vector2 spawnPosition)
+    private EntityResource FindPlayerEntityDefinition()
+    {
+        var entities = AppContext.DataRepository.GetResourceList<EntityResource>().ToArray();
+        var definition = entities.FirstOrDefault(entity => entity.IsPlayerController) ??
+                         entities.FirstOrDefault(entity =>
+                             string.Equals(entity.ResourceId, "player", StringComparison.OrdinalIgnoreCase));
+        if (definition != null)
+        {
+            return definition;
+        }
+
+        LogCat.Warn("[GameScene] no player entity definition found; using defaults.");
+        return new EntityResource
+        {
+            ResourceId = "player",
+            PackId = "glimmerworks",
+            Controller = "player"
+        };
+    }
+
+    private Entity CreatePlayer(Vector2 spawnPosition, EntityResource definition)
     {
         var entityManager = _worldContext.EntityManager;
         var playerEntity = entityManager.CreateEntity(new Transform2D
@@ -371,17 +409,21 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
             Position = spawnPosition,
             PreviousPosition = spawnPosition
         });
+        var creature = CreatureComponent.From(definition, AppContext.DataRepository);
         entityManager.AddComponent(playerEntity, new VelocityComponent());
         entityManager.AddComponent(playerEntity, new PlayerComponent());
         entityManager.AddComponent(playerEntity, new PlayerInputComponent());
+        entityManager.AddComponent(playerEntity, creature);
         entityManager.AddComponent(playerEntity, new SpriteComponent
         {
-            Size = new Size(12, PlayerBodyHeight),
-            Tint = new Color(88, 180, 255),
-            ZOrder = 10
+            Size = creature.SpriteSize,
+            Tint = creature.SpriteColor,
+            ZOrder = creature.SpriteZOrder
         });
         _worldContext.PlayerEntity = playerEntity;
-        LogCat.Debug($"[GameScene] create player id={playerEntity.Id} version={playerEntity.Version}");
+        LogCat.Debug(
+            $"[GameScene] create player entity={definition.PackId}:{definition.ResourceId} " +
+            $"health={creature.Health:F0}/{creature.MaxHealth:F0} id={playerEntity.Id} version={playerEntity.Version}");
         return playerEntity;
     }
 

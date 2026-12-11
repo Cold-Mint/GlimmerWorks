@@ -20,6 +20,27 @@ namespace GlimmerWorks.Engine.Mods.Resources;
 public class StationResource : Resource
 {
     /// <summary>
+    /// <para>
+    /// Station UI kind. Use <c>crafting</c> for normal recipe/storage stations and
+    /// <c>creature_editor</c> for the creature part editor.
+    /// </para>
+    /// <para>
+    /// 站台界面类型。普通配方/存储站台使用 <c>crafting</c>，生物部件编辑站台使用
+    /// <c>creature_editor</c>。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("ui")]
+    public string Ui { get; set; } = "crafting";
+
+    /// <summary>
+    /// <para>Whether this station opens the creature part editor.</para>
+    /// <para>该站台是否打开生物部件编辑器。</para>
+    /// </summary>
+    public bool IsCreatureEditor =>
+        string.Equals(Ui?.Trim(), "creature_editor", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
     /// <para>The recipe group shown by this station.</para>
     /// <para>该加工站显示的配方组。</para>
     /// </summary>
@@ -256,7 +277,13 @@ public enum StationZoneRole
     /// <para>Passive storage that is neither read nor written by recipes.</para>
     /// <para>不参与配方读写的普通存储。</para>
     /// </summary>
-    Storage
+    Storage,
+
+    /// <summary>
+    /// <para>A held creature capsule used by the creature editor.</para>
+    /// <para>生物编辑站台使用的生物胶囊槽。</para>
+    /// </summary>
+    Capsule
 }
 
 /// <summary>
@@ -269,6 +296,7 @@ public static class StationZoneRoles
     public const string Fuel = "fuel";
     public const string Output = "output";
     public const string Storage = "storage";
+    public const string Capsule = "capsule";
 }
 
 /// <summary>
@@ -435,6 +463,7 @@ public class StationZoneResource
             StationZoneRoles.Input or "recipe_input" => StationZoneRole.Input,
             StationZoneRoles.Fuel => StationZoneRole.Fuel,
             StationZoneRoles.Output or "recipe_output" => StationZoneRole.Output,
+            StationZoneRoles.Capsule => StationZoneRole.Capsule,
             _ => StationZoneRole.Storage
         };
     }

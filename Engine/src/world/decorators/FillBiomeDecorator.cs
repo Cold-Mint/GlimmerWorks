@@ -16,7 +16,7 @@ public sealed class FillBiomeDecorator(BiomeDecoratorResource resource) : IBiome
             return;
         }
 
-        if (string.IsNullOrEmpty(resource.Tile.ResourceId))
+        if (!resource.Tile.IsValid)
         {
             LogCat.Warn($"Fill biome decorator {resource.PackId}:{resource.ResourceId} has no tile.");
             return;

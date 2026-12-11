@@ -150,6 +150,8 @@ public sealed class PlayerInventory : IItemStore
                 var existing = slots[index];
                 if (existing != null &&
                     existing.Abilities.Count == 0 &&
+                    existing.CapturedCreature == null &&
+                    stack.CapturedCreature == null &&
                     existing.Item.TargetPackId == stack.Item.TargetPackId &&
                     existing.Item.ResourceId == stack.Item.ResourceId)
                 {

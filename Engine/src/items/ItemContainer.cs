@@ -271,8 +271,7 @@ public class ItemContainer
     protected virtual bool CanMerge(BaseItem existing, BaseItem incoming)
     {
         return !incoming.HasChildItems &&
-               existing is { HasChildItems: false, CapturedCreature: null } &&
-               incoming.CapturedCreature == null &&
+               !existing.HasChildItems &&
                existing.DefinitionRef.TargetPackId == incoming.DefinitionRef.TargetPackId &&
                existing.DefinitionRef.ResourceType == incoming.DefinitionRef.ResourceType &&
                existing.DefinitionRef.ResourceId == incoming.DefinitionRef.ResourceId &&

@@ -21,6 +21,4 @@ public sealed class ToolWindowContext
     public TileVector StationTile { get; init; }
 
     public StationStorage? Storage { get; init; }
-
-    public bool IsCreatureEditor => Station?.IsCreatureEditor == true;
 }

@@ -322,8 +322,7 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
         inventory.SetHotbarSlot(4, CreateItem("workbench_item"));
         inventory.SetHotbarSlot(5, CreateItem("furnace_item"));
         inventory.SetHotbarSlot(6, CreateItem("pistol"));
-        inventory.SetHotbarSlot(7, CreateItem("creature_capsule"));
-        inventory.SetHotbarSlot(8, CreateItem("creature_editor_item"));
+
         inventory.SetBackpackSlot(0, CreateItem("tool_handle"));
         inventory.SetBackpackSlot(1, CreateItem("refactor_table_item"));
         inventory.SetBackpackSlot(2, CreateItem("pickaxe_head_wood"));

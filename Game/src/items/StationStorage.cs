@@ -486,7 +486,7 @@ public class StationStorage : ItemContainer, IItemStore
                 continue;
             }
 
-            if (!existing.HasChildItems && existing.CapturedCreature == null)
+            if (!existing.HasChildItems)
             {
                 mergeKeys.Add((existing.DefinitionRef.TargetPackId, existing.DefinitionRef.ResourceId, existing.CustomName));
             }
@@ -501,7 +501,7 @@ public class StationStorage : ItemContainer, IItemStore
             }
 
             var key = (stack.DefinitionRef.TargetPackId, stack.DefinitionRef.ResourceId, stack.CustomName);
-            if (!stack.HasChildItems && stack.CapturedCreature == null && mergeKeys.Contains(key))
+            if (!stack.HasChildItems && mergeKeys.Contains(key))
             {
                 continue;
             }
@@ -522,7 +522,7 @@ public class StationStorage : ItemContainer, IItemStore
             }
 
             usedEmpty.Add(chosen);
-            if (!stack.HasChildItems && stack.CapturedCreature == null)
+            if (!stack.HasChildItems)
             {
                 mergeKeys.Add(key);
             }
@@ -552,13 +552,12 @@ public class StationStorage : ItemContainer, IItemStore
             }
 
             var merged = false;
-            if (!stack.HasChildItems && stack.CapturedCreature == null)
+            if (!stack.HasChildItems)
             {
                 foreach (var index in indices)
                 {
                     var existing = Slots[index];
                     if (existing == null || existing.HasChildItems ||
-                        existing.CapturedCreature != null ||
                         existing.DefinitionRef.TargetPackId != stack.DefinitionRef.TargetPackId ||
                         existing.DefinitionRef.ResourceId != stack.DefinitionRef.ResourceId ||
                         !string.Equals(existing.CustomName, stack.CustomName, StringComparison.Ordinal))

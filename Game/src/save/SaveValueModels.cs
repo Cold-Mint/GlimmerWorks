@@ -40,27 +40,12 @@ public sealed partial class SavedItem
     public SavedResourceRef Item { get; set; } = new();
     public int Count { get; set; } = 1;
     public List<SavedResourceRef> Abilities { get; set; } = [];
-    public SavedCapturedCreature? CapturedCreature { get; set; }
 
     /// <summary>
     /// <para>Optional player-given item name.</para>
     /// <para>可选的玩家自定义物品名称。</para>
     /// </summary>
     public string CustomName { get; set; } = string.Empty;
-}
-
-[MemoryPackable]
-public sealed partial class SavedCapturedCreature
-{
-    public SavedResourceRef Definition { get; set; } = new();
-    public List<SavedCapturedPart> Parts { get; set; } = [];
-}
-
-[MemoryPackable]
-public sealed partial class SavedCapturedPart
-{
-    public string SlotPath { get; set; } = string.Empty;
-    public SavedResourceRef Part { get; set; } = new();
 }
 
 [MemoryPackable]

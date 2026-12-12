@@ -94,20 +94,17 @@ public class ProjectileSystem : GameSystem
 
                     var relativeX = position.X - creatureTransform.Position.X;
                     var relativeY = position.Y - creatureTransform.Position.Y;
-                    var partIndex = creature.FindHitPart(relativeX, relativeY);
-                    if (partIndex < 0)
+                    if (!creature.ContainsPoint(relativeX, relativeY))
                     {
                         continue;
                     }
 
-                    var applied = creature.TakeDamage(partIndex, projectile.Damage);
-                    var part = creature.Parts[partIndex];
+                    var applied = creature.TakeDamage(projectile.Damage);
                     Entities.SetComponent(creatureEntity, creature);
                     GameWorld.Audio.PlaySound(creature.HurtSound, creatureTransform.Position);
                     LogCat.Info(
-                        $"[Projectile] hit creature={creature.Definition.ResourceId} part={part.Id} " +
-                        $"damage={applied:F1} part_health={part.Health:F1}/{part.MaxHealth:F1} " +
-                        $"total={creature.Health:F1}/{creature.MaxHealth:F1}");
+                        $"[Projectile] hit creature={creature.Definition.ResourceId} " +
+                        $"damage={applied:F1} health={creature.Health:F1}/{creature.MaxHealth:F1}");
                     hit = true;
                     break;
                 }

@@ -1,4 +1,7 @@
 using System.Numerics;
+using GlimmerWorks.Engine.Math;
+using GlimmerWorks.Engine.Mods;
+using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Engine.World;
 using GlimmerWorks.Engine.World.Ecs;
 using GlimmerWorks.Game.Ecs.Components;
@@ -63,24 +66,83 @@ public class RenderSnapshotSystem : GameSystem
 
             transforms[entity] = new RenderTransform(creatureTransform.PreviousPosition, creatureTransform.Position);
             sprites.Remove(entity);
-            foreach (var part in assembledCreature.Parts)
+
+            var animation = assembledCreature.SkeletalAnimation is { IsValid: true }
+                ? AppContext.DataRepository.Get<SkeletalAnimationResource>(assembledCreature.SkeletalAnimation)
+                : null;
+            var frame = animation?.GetFrame(assembledCreature.AnimationClip,
+                assembledCreature.AnimationTime);
+            Dictionary<string, SkeletalAnimationSlotFrameResource>? frameSlots = null;
+            if (frame != null)
             {
-                if (part.SpriteSize.X <= 0 || part.SpriteSize.Y <= 0)
+                frameSlots = new Dictionary<string, SkeletalAnimationSlotFrameResource>(
+                    StringComparer.OrdinalIgnoreCase);
+                foreach (var slot in frame.Slots)
                 {
-                    continue;
+                    if (!string.IsNullOrWhiteSpace(slot.Slot))
+                    {
+                        frameSlots[slot.Slot] = slot;
+                    }
+                }
+            }
+
+            var rig = assembledCreature.SkeletonRig;
+            if (rig != null)
+            {
+                foreach (var slot in rig.Slots)
+                {
+                    SkeletalAnimationSlotFrameResource? frameSlot = null;
+                    frameSlots?.TryGetValue(slot.Id, out frameSlot);
+
+                    var scaleX = MathF.Max(0.0F, frameSlot?.ScaleX ?? 1.0F);
+                    var scaleY = MathF.Max(0.0F, frameSlot?.ScaleY ?? 1.0F);
+                    var width = (int)MathF.Round(slot.SpriteWidth * scaleX);
+                    var height = (int)MathF.Round(slot.SpriteHeight * scaleY);
+                    if (width <= 0 || height <= 0)
+                    {
+                        continue;
+                    }
+
+                    var offsetX = rig.OffsetX + slot.OffsetX + (frameSlot?.OffsetX ?? 0.0F);
+                    var offsetY = rig.OffsetY + slot.OffsetY + (frameSlot?.OffsetY ?? 0.0F);
+                    var color = frameSlot != null && !string.IsNullOrWhiteSpace(frameSlot.SpriteColor)
+                        ? ColorParser.Parse(frameSlot.SpriteColor, slot.SpriteColor)
+                        : slot.SpriteColor;
+                    var zOrder = frameSlot?.SpriteZOrder ?? slot.SpriteZOrder;
+                    var material = frameSlot?.Material is { IsValid: true } frameMaterial
+                        ? frameMaterial
+                        : slot.GetMaterial();
+
+                    partSprites.Add(new RenderPartSprite(
+                        entity,
+                        new Vector2(offsetX, offsetY),
+                        new SpriteComponent
+                        {
+                            Size = new Size(width, height),
+                            Tint = color,
+                            ZOrder = zOrder,
+                            Material = material
+                        }));
                 }
 
-                partSprites.Add(new RenderPartSprite(
-                    entity,
-                    new Vector2(part.WorldOffsetX, part.WorldOffsetY),
-                    new SpriteComponent
-                    {
-                        Size = part.SpriteSize,
-                        Tint = part.SpriteColor,
-                        ZOrder = part.SpriteZOrder,
-                        Material = part.Material
-                    }));
+                continue;
             }
+
+            if (assembledCreature.SpriteSize.X <= 0 || assembledCreature.SpriteSize.Y <= 0)
+            {
+                continue;
+            }
+
+            partSprites.Add(new RenderPartSprite(
+                entity,
+                Vector2.Zero,
+                new SpriteComponent
+                {
+                    Size = assembledCreature.SpriteSize,
+                    Tint = assembledCreature.SpriteColor,
+                    ZOrder = assembledCreature.SpriteZOrder,
+                    Material = assembledCreature.Material is { IsValid: true } ? assembledCreature.Material : null
+                }));
         }
 
         var playerEntity = default(Entity);

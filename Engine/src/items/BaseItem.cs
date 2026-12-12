@@ -67,12 +67,6 @@ public abstract class BaseItem(ItemResource definition, ItemStatus itemStatus)
     }
 
     /// <summary>
-    /// <para>The creature stored in a capsule item, or <c>null</c> for an empty capsule.</para>
-    /// <para>胶囊物品中保存的生物；空胶囊为 <c>null</c>。</para>
-    /// </summary>
-    public CapturedCreatureData? CapturedCreature { get; set; }
-
-    /// <summary>
     /// <para>Get the material layers owned by this item's definition.</para>
     /// <para>获取该物品定义自身的材质图层。</para>
     /// </summary>

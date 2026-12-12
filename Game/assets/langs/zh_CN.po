@@ -70,10 +70,6 @@ msgstr "切换"
 msgid "Starting dimension:{0}"
 msgstr "初始维度:{0}"
 
-#: src/game/CreateWorldScene.cs:89
-msgid "Allow Cheating"
-msgstr "允许作弊"
-
 #: src/game/CreateWorldScene.cs:96
 msgid "Back"
 msgstr "返回"

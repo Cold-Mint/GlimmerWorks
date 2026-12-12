@@ -127,16 +127,20 @@ public class EntityResource : Resource
     public ResourceRef DeathSound { get; set; } = new();
 
     /// <summary>
-    /// <para>
-    /// Rectangular body parts. When empty, the whole body is treated as one part.
-    /// </para>
-    /// <para>
-    /// 矩形身体组件。为空时整个身体视为一个组件。
-    /// </para>
+    /// <para>Skeleton used to draw this entity. Empty means a single rectangular sprite.</para>
+    /// <para>用于绘制该实体的骨架。为空时使用单个矩形精灵。</para>
     /// </summary>
     [UsedImplicitly]
-    [TomlPropertyName("parts")]
-    public List<EntityPartResource> Parts { get; set; } = [];
+    [TomlPropertyName("skeleton")]
+    public ResourceRef Skeleton { get; set; } = new();
+
+    /// <summary>
+    /// <para>Skeletal animation used by this entity. Empty means no animation.</para>
+    /// <para>该实体使用的骨骼动画。为空表示不播放动画。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("skeletal_animation")]
+    public ResourceRef SkeletalAnimation { get; set; } = new();
 
     /// <summary>
     /// <para>Whether this entity is controlled by the player controller.</para>
@@ -151,26 +155,14 @@ public class EntityResource : Resource
     /// </summary>
     public Color GetSpriteColor()
     {
-        return PartResource.ParseColor(SpriteColor, new Color(255, 255, 255, 255));
+        return ColorParser.Parse(SpriteColor, new Color(255, 255, 255, 255));
     }
 
     public override void BeforeRegister(string selfPackId)
     {
         base.BeforeRegister(selfPackId);
-        foreach (var part in Parts)
-        {
-            SetRequesterPackId(part.Item, selfPackId);
-            if (part.Material != null)
-            {
-                SetRequesterPackId(part.Material, selfPackId);
-            }
-
-            foreach (var slot in part.Slots)
-            {
-                SetRequesterPackId(slot.Equipped, selfPackId);
-            }
-        }
-
+        SetRequesterPackId(Skeleton, selfPackId);
+        SetRequesterPackId(SkeletalAnimation, selfPackId);
         SetRequesterPackId(HurtSound, selfPackId);
         SetRequesterPackId(DeathSound, selfPackId);
     }
@@ -182,150 +174,4 @@ public class EntityResource : Resource
             resourceRef.RequesterPackId = selfPackId;
         }
     }
-}
-
-/// <summary>
-/// <para>One rectangular body part of an entity.</para>
-/// <para>实体的一个矩形身体组件。</para>
-/// </summary>
-[UsedImplicitly]
-public class EntityPartResource
-{
-    /// <summary>
-    /// <para>Stable part identifier, such as head, body, arm_left or leg_right.</para>
-    /// <para>稳定的组件标识，例如 head、body、arm_left、leg_right。</para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("id")]
-    public string Id { get; set; } = "body";
-
-    /// <summary>
-    /// <para>Optional item associated with this part. It is dropped when the part is destroyed.</para>
-    /// <para>该组件关联的可选物品。部件被摧毁时会掉落该物品。</para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("item")]
-    public ResourceRef Item { get; set; } = new();
-
-    /// <summary>
-    /// <para>Tags used by slot matching, for example <c>arm</c>, <c>leg</c> or <c>head</c>.</para>
-    /// <para>用于插槽匹配的标签，例如 <c>arm</c>、<c>leg</c> 或 <c>head</c>。</para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("tags")]
-    public List<string> Tags { get; set; } = [];
-
-    /// <summary>
-    /// <para>Parent part id when this part is installed into a slot of another part.</para>
-    /// <para>当该部件安装到另一个部件的插槽时，父部件的 id。</para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("parent")]
-    public string Parent { get; set; } = string.Empty;
-
-    /// <summary>
-    /// <para>Slot id on the parent part. Required when <see cref="Parent"/> is set.</para>
-    /// <para>父部件上的插槽 id。<see cref="Parent"/> 非空时必填。</para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("slot")]
-    public string Slot { get; set; } = string.Empty;
-
-    /// <summary>
-    /// <para>Slots provided by this part. Slots may be empty or equip another part.</para>
-    /// <para>该部件提供的插槽。插槽可以为空，也可以装配另一个部件。</para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("slots")]
-    public List<PartSlotResource> Slots { get; set; } = [];
-
-    /// <summary>
-    /// <para>Sprite width in pixels. Falls back to the hitbox width when not positive.</para>
-    /// <para>精灵宽度，单位为像素。不为正时回退到碰撞体宽度。</para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("sprite_width")]
-    public float SpriteWidth { get; set; }
-
-    [UsedImplicitly]
-    [TomlPropertyName("sprite_height")]
-    public float SpriteHeight { get; set; }
-
-    /// <summary>
-    /// <para>Sprite color in hexadecimal form. Empty inherits the owning entity color.</para>
-    /// <para>精灵颜色，十六进制格式。为空时继承所属实体的颜色。</para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("sprite_color")]
-    public string SpriteColor { get; set; } = string.Empty;
-
-    /// <summary>
-    /// <para>Sprite draw order. When omitted, the owning entity order is used.</para>
-    /// <para>精灵绘制顺序。省略时使用所属实体的顺序。</para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("sprite_z_order")]
-    public int? SpriteZOrder { get; set; }
-
-    /// <summary>
-    /// <para>Optional material used to draw this part.</para>
-    /// <para>绘制该部件时使用的可选材质。</para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("material")]
-    public ResourceRef? Material { get; set; }
-
-    public bool HasParent => !string.IsNullOrWhiteSpace(Parent);
-
-    /// <summary>
-    /// <para>Part center offset from the creature center, in pixels.</para>
-    /// <para>组件中心相对生物中心的偏移，单位为像素。</para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("offset_x")]
-    public float OffsetX { get; set; }
-
-    [UsedImplicitly]
-    [TomlPropertyName("offset_y")]
-    public float OffsetY { get; set; }
-
-    /// <summary>
-    /// <para>Part rectangle width in pixels.</para>
-    /// <para>组件矩形宽度，单位为像素。</para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("width")]
-    public float Width { get; set; } = 12.0F;
-
-    /// <summary>
-    /// <para>Part rectangle height in pixels.</para>
-    /// <para>组件矩形高度，单位为像素。</para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("height")]
-    public float Height { get; set; } = 12.0F;
-
-    /// <summary>
-    /// <para>Maximum health of this part.</para>
-    /// <para>该组件的最大生命值。</para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("max_health")]
-    public float MaxHealth { get; set; } = 10.0F;
-
-    /// <summary>
-    /// <para>Whether destroying this part can kill the creature.</para>
-    /// <para>摧毁该组件是否可能导致生物死亡。</para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("vital")]
-    public bool Vital { get; set; }
-
-    /// <summary>
-    /// <para>Hit priority. Higher priority parts are selected first when rectangles overlap.</para>
-    /// <para>命中优先级。矩形重叠时优先选择数值更高的组件。</para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("priority")]
-    public int Priority { get; set; }
 }

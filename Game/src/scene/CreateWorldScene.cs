@@ -33,8 +33,6 @@ public class CreateWorldScene(GameAppContext appContext) : BaseScene(appContext)
     private readonly FilledButton
         _createButton = new(appContext.Theme, appContext.Localizer["Create world"].Value);
 
-    private readonly CheckBox _allowCheatsCheck = new(appContext.Theme);
-
     public override void OnCreate()
     {
         base.OnCreate();
@@ -84,13 +82,6 @@ public class CreateWorldScene(GameAppContext appContext) : BaseScene(appContext)
         horizontalStackPanel.Widgets.Add(_switchDimensionLabel);
         horizontalStackPanel.Widgets.Add(switchDimensionButton);
         content.Widgets.Add(horizontalStackPanel);
-        var row = new HorizontalStackPanel();
-        row.Widgets.Add(_allowCheatsCheck);
-        row.Widgets.Add(new Label(AppContext.Theme)
-        {
-            Text = AppContext.Localizer["Allow Cheating"].Value
-        });
-        content.Widgets.Add(row);
         var buttonRow = new HorizontalStackPanel
         {
             HorizontalAlignment = HorizontalAlignment.Right, Spacing = 12, Margin = new Thickness(0, 12, 0, 0),

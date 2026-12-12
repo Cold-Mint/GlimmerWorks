@@ -22,25 +22,17 @@ public class StationResource : Resource
     /// <summary>
     /// <para>
     /// Station UI kind. Use <c>crafting</c> for normal recipe/storage stations,
-    /// <c>creature_editor</c> for the creature part editor, <c>refactor</c> for the
-    /// composable-item refactor table and <c>name_editor</c> for the item naming station.
+    /// <c>refactor</c> for the composable-item refactor table and <c>name_editor</c> for
+    /// the item naming station.
     /// </para>
     /// <para>
-    /// 站台界面类型。普通配方/存储站台使用 <c>crafting</c>，生物部件编辑站台使用
-    /// <c>creature_editor</c>，可组合物品重构台使用 <c>refactor</c>，物品命名台使用
-    /// <c>name_editor</c>。
+    /// 站台界面类型。普通配方/存储站台使用 <c>crafting</c>，可组合物品重构台使用
+    /// <c>refactor</c>，物品命名台使用 <c>name_editor</c>。
     /// </para>
     /// </summary>
     [UsedImplicitly]
     [TomlPropertyName("ui")]
     public string Ui { get; set; } = "crafting";
-
-    /// <summary>
-    /// <para>Whether this station opens the creature part editor.</para>
-    /// <para>该站台是否打开生物部件编辑器。</para>
-    /// </summary>
-    public bool IsCreatureEditor =>
-        string.Equals(Ui?.Trim(), "creature_editor", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// <para>Whether this station opens the composable-item refactor table.</para>
@@ -60,7 +52,7 @@ public class StationResource : Resource
     /// <para>Whether this station uses the normal crafting/storage UI.</para>
     /// <para>该站台是否使用普通的配方/存储界面。</para>
     /// </summary>
-    public bool IsCrafting => !IsCreatureEditor && !IsRefactor && !IsNameEditor;
+    public bool IsCrafting => !IsRefactor && !IsNameEditor;
 
     /// <summary>
     /// <para>The recipe group shown by this station.</para>
@@ -301,11 +293,6 @@ public enum StationZoneRole
     /// </summary>
     Storage,
 
-    /// <summary>
-    /// <para>A held creature capsule used by the creature editor.</para>
-    /// <para>生物编辑站台使用的生物胶囊槽。</para>
-    /// </summary>
-    Capsule
 }
 
 /// <summary>
@@ -318,7 +305,6 @@ public static class StationZoneRoles
     public const string Fuel = "fuel";
     public const string Output = "output";
     public const string Storage = "storage";
-    public const string Capsule = "capsule";
 }
 
 /// <summary>
@@ -485,7 +471,6 @@ public class StationZoneResource
             StationZoneRoles.Input or "recipe_input" => StationZoneRole.Input,
             StationZoneRoles.Fuel => StationZoneRole.Fuel,
             StationZoneRoles.Output or "recipe_output" => StationZoneRole.Output,
-            StationZoneRoles.Capsule => StationZoneRole.Capsule,
             _ => StationZoneRole.Storage
         };
     }

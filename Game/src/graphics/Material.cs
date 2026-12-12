@@ -1,4 +1,5 @@
 using GlimmerWorks.Engine.Mods;
+using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Game.Graphics.Pipeline;
 using JetBrains.Annotations;
 using Tomlyn.Serialization;
@@ -28,6 +29,12 @@ public sealed class Material
     /// <para>可选的默认染色。绘制调用没有传入染色时使用。</para>
     /// </summary>
     public GlimmerWorks.Engine.Mods.Color? Tint { get; set; }
+
+    /// <summary>
+    /// <para>Light emitted by this material. Tiles, items and entities inherit it.</para>
+    /// <para>该材质发出的光照。瓦片、物品和实体默认继承。</para>
+    /// </summary>
+    public ResolvedLightEmission Light { get; set; }
 }
 
 /// <summary>
@@ -59,4 +66,20 @@ public sealed class MaterialDefinition
     [UsedImplicitly]
     [TomlPropertyName("tint")]
     public ResourceRef? Tint { get; set; }
+
+    /// <summary>
+    /// <para>Inline light emitted by this material.</para>
+    /// <para>该材质的内联光照。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("light")]
+    public LightEmissionDefinition? Light { get; set; }
+
+    /// <summary>
+    /// <para>Optional reference to a reusable light asset.</para>
+    /// <para>可选：引用可复用的 light 资产。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("light_ref")]
+    public ResourceRef? LightRef { get; set; }
 }

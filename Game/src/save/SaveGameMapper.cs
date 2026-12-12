@@ -62,7 +62,8 @@ public static class SaveGameMapper
         var data = new DimensionSaveData
         {
             PackId = dimension.PackId,
-            ResourceId = dimension.ResourceId
+            ResourceId = dimension.ResourceId,
+            TimeOfDay = world.TimeOfDay
         };
 
         foreach (var edit in world.DimensionRuntime.GetTileEditsSnapshot())
@@ -143,6 +144,11 @@ public static class SaveGameMapper
     public static void RestoreDimension(GameAppContext appContext, GameWorldContext world,
         DimensionSaveData data)
     {
+        if (data.TimeOfDay >= 0.0F)
+        {
+            world.TimeOfDay = data.TimeOfDay % 1.0F;
+        }
+
         foreach (var edit in data.TileEdits)
         {
             var reference = edit.Tile.ToResourceRef();

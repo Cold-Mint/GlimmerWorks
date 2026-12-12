@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Numerics;
 using System.Diagnostics;
+using GlimmerWorks.Engine;
 using GlimmerWorks.Engine.Log;
 using GlimmerWorks.Engine.Mods;
 using GlimmerWorks.Game.Graphics.Pipeline;
@@ -8,6 +9,7 @@ using GlimmerWorks.Game.Graphics.Uniform;
 using GlimmerWorks.Game.Graphics.Vertex;
 using GlimmerWorks.Game.Scene;
 using GlimmerWorks.Game.Ui;
+using GlimmerWorks.Game.World.Lighting;
 using SDL3;
 
 namespace GlimmerWorks.Game.Graphics.Rendering;
@@ -16,9 +18,11 @@ public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu
 {
     private const int MaxVertices = 262144;
     private const int MaxVertexStride = VertexLayout.MaxStride;
+    private const int LightVertexCount = 6;
 
     private readonly byte[] _uiVertexData = new byte[MaxVertices * MaxVertexStride];
     private readonly byte[] _materialVertexData = new byte[MaxVertices * MaxVertexStride];
+    private readonly byte[] _lightVertexData = new byte[LightVertexCount * MaxVertexStride];
     private readonly List<RenderCommand> _commands = [];
     private readonly Dictionary<string, Material> _materialCache = [];
     private readonly Dictionary<GraphicsPipeline, nint> _pipelineCache = [];
@@ -33,6 +37,19 @@ public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu
     private VertexLayout? _uiLayout;
     private Texture2D? _whiteTexture;
     private bool _uiPipelineLoadFailed;
+
+    private nint _lightPipelineHandle;
+    private nint _lightVertexBuffer;
+    private nint _lightSampler;
+    private nint _lightSamplerNearest;
+    private nint _lightTexture;
+    private GraphicsPipeline? _lightPipeline;
+    private bool _lightPipelineLoadFailed;
+    private int _lightTextureWidth;
+    private int _lightTextureHeight;
+    private long _lightTextureVersion = -1;
+    private LightFrameSnapshot? _pendingLightFrame;
+    private int _lightVertexCount;
 
     private SceneFrameContext _frameContext;
     private Color _clearColor;
@@ -67,6 +84,8 @@ public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu
         _materialVertexByteCount = 0;
         _commands.Clear();
         _currentPrimitiveCommand = null;
+        _lightVertexCount = 0;
+        _pendingLightFrame = null;
         _begun = true;
 
         gpu.GpuDevice = frame.Device;
@@ -167,6 +186,11 @@ public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu
         PrepareMaterialResources();
         UploadPendingTextures();
         UploadVertexBuffers();
+        if (_lightVertexCount > 0)
+        {
+            EnsureLightPipeline();
+            UploadLightTexture();
+        }
 
         ReadOnlySpan<SDL.GPUColorTargetInfo> colorTargets =
         [
@@ -321,6 +345,56 @@ public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu
     }
 
     /// <summary>
+    /// <para>
+    /// Queue the light map composite. The quad covers the tile-aligned light grid and
+    /// is multiplied over the world using the light texture.
+    /// </para>
+    /// <para>
+    /// 提交光照图合成。四边形覆盖与瓦片对齐的光照网格，并用光照纹理乘到世界上。
+    /// </para>
+    /// </summary>
+    public void DrawLightMap(LightFrameSnapshot? frame)
+    {
+        if (!_begun || frame == null || frame.IsEmpty || _lightVertexBuffer == 0)
+        {
+            return;
+        }
+
+        _pendingLightFrame = frame;
+
+        var worldRect = new WorldRect(
+            frame.OriginTileX * (float)EngineConstant.TilePixelSize,
+            frame.OriginTileY * (float)EngineConstant.TilePixelSize,
+            frame.WidthTiles * (float)EngineConstant.TilePixelSize,
+            frame.HeightTiles * (float)EngineConstant.TilePixelSize);
+        var rect = WorldToScreen(worldRect);
+        var layout = VertexLayout.PositionTextureColor;
+        WriteVertex(_lightVertexData, 0, layout,
+            new Vector2(rect.Left, rect.Top), new Vector2(0.0F, 0.0F), Vector4.One);
+        WriteVertex(_lightVertexData, layout.Stride, layout,
+            new Vector2(rect.Right, rect.Top), new Vector2(1.0F, 0.0F), Vector4.One);
+        WriteVertex(_lightVertexData, layout.Stride * 2, layout,
+            new Vector2(rect.Right, rect.Bottom), new Vector2(1.0F, 1.0F), Vector4.One);
+        WriteVertex(_lightVertexData, layout.Stride * 3, layout,
+            new Vector2(rect.Left, rect.Top), new Vector2(0.0F, 0.0F), Vector4.One);
+        WriteVertex(_lightVertexData, layout.Stride * 4, layout,
+            new Vector2(rect.Right, rect.Bottom), new Vector2(1.0F, 1.0F), Vector4.One);
+        WriteVertex(_lightVertexData, layout.Stride * 5, layout,
+            new Vector2(rect.Left, rect.Bottom), new Vector2(0.0F, 1.0F), Vector4.One);
+
+        _lightVertexCount = LightVertexCount;
+
+        // A primitive or material drawn after the light composite must start a new batch.
+        _currentPrimitiveCommand = null;
+        _commands.Add(new RenderCommand
+        {
+            IsLightComposite = true,
+            FirstVertex = 0,
+            VertexCount = LightVertexCount
+        });
+    }
+
+    /// <summary>
     /// <para>Draw a line segment as a quad.</para>
     /// <para>把线段绘制成一个有厚度的四边形。</para>
     /// </summary>
@@ -395,14 +469,20 @@ public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu
 
         _sampler = gpu.AddSampler(SDL.GPUFilter.Linear,
             SDL.GPUSamplerAddressMode.Repeat) ?? 0;
+        _lightSampler = gpu.AddSampler(SDL.GPUFilter.Linear,
+            SDL.GPUSamplerAddressMode.ClampToEdge) ?? 0;
+        _lightSamplerNearest = gpu.AddSampler(SDL.GPUFilter.Nearest,
+            SDL.GPUSamplerAddressMode.ClampToEdge) ?? 0;
         _uiVertexBuffer = gpu.CreateBuffer(SDL.GPUBufferUsageFlags.Vertex,
             MaxVertices * MaxVertexStride) ?? 0;
         _materialVertexBuffer = gpu.CreateBuffer(SDL.GPUBufferUsageFlags.Vertex,
             MaxVertices * MaxVertexStride) ?? 0;
+        _lightVertexBuffer = gpu.CreateBuffer(SDL.GPUBufferUsageFlags.Vertex,
+            LightVertexCount * MaxVertexStride) ?? 0;
         _whiteTexture = CreateWhiteTexture();
 
         if (_sampler == 0 || _uiVertexBuffer == 0 || _materialVertexBuffer == 0 ||
-            _whiteTexture == null)
+            _lightVertexBuffer == 0 || _whiteTexture == null)
         {
             LogCat.Error("Renderer2D: failed to create GPU resources.");
         }
@@ -503,6 +583,93 @@ public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu
         return pipeline;
     }
 
+    private bool EnsureLightPipeline()
+    {
+        if (_lightPipelineHandle != 0)
+        {
+            return true;
+        }
+
+        if (_lightPipelineLoadFailed)
+        {
+            return false;
+        }
+
+        _lightPipeline = CreateLightPipeline();
+        if (_lightPipeline == null)
+        {
+            _lightPipelineLoadFailed = true;
+            LogCat.Error("Renderer2D: failed to create the light composite pipeline.");
+            return false;
+        }
+
+        _lightPipelineHandle = gpu.AddGraphicsPipeline(_lightPipeline, _frameContext.SwapchainFormat) ?? 0;
+        _lightPipelineLoadFailed = _lightPipelineHandle == 0;
+        if (_lightPipelineLoadFailed)
+        {
+            LogCat.Error("Renderer2D: failed to create the light composite graphics pipeline.");
+        }
+
+        return !_lightPipelineLoadFailed;
+    }
+
+    private static GraphicsPipeline? CreateLightPipeline()
+    {
+        var vertexShader = ShaderCompiler.Compile(true, "builtin_light.vert",
+            System.Text.Encoding.UTF8.GetBytes(BuiltInUiShaders.Vertex));
+        var fragmentShader = ShaderCompiler.Compile(false, "builtin_light.frag",
+            System.Text.Encoding.UTF8.GetBytes(BuiltInUiShaders.Fragment));
+        if (vertexShader == null || fragmentShader == null)
+        {
+            return null;
+        }
+
+        var pipeline = new GraphicsPipeline
+        {
+            BlendMode = BlendMode.Multiply,
+            VertexShader = vertexShader,
+            FragmentShader = fragmentShader,
+            VertexLayout = VertexLayout.PositionTextureColor
+        };
+
+        var projectionBlock = new UniformBlock
+        {
+            Name = "ProjectionUniform",
+            Members =
+            {
+                new UniformMember
+                {
+                    Name = "u_viewSize",
+                    Type = "vec2",
+                    Source = "@runtime.view_size"
+                }
+            }
+        };
+        projectionBlock.PrepareLayout();
+        pipeline.VertexUniformBlocks.Add(projectionBlock);
+        return pipeline;
+    }
+
+    private void PushLightUniforms()
+    {
+        if (_lightPipeline == null)
+        {
+            return;
+        }
+
+        for (var i = 0; i < _lightPipeline.VertexUniformBlocks.Count; i++)
+        {
+            var data = _lightPipeline.VertexUniformBlocks[i].BuildData(appContext.RuntimeUniformManager);
+            SDL.PushGPUVertexUniformData(_frameContext.CommandBuffer, (uint)i, data, (uint)data.Length);
+        }
+
+        for (var i = 0; i < _lightPipeline.FragmentUniformBlocks.Count; i++)
+        {
+            var data = _lightPipeline.FragmentUniformBlocks[i].BuildData(appContext.RuntimeUniformManager);
+            SDL.PushGPUFragmentUniformData(_frameContext.CommandBuffer, (uint)i, data, (uint)data.Length);
+        }
+    }
+
     private void PrepareMaterialResources()
     {
         foreach (var command in _commands)
@@ -597,6 +764,63 @@ public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu
                 LogCat.Warn("Renderer2D: failed to upload the material vertex buffer.");
             }
         }
+
+        if (_lightVertexCount > 0 && _lightVertexBuffer != 0)
+        {
+            var data = new ReadOnlySpan<byte>(_lightVertexData, 0,
+                _lightVertexCount * VertexLayout.PositionTextureColor.Stride);
+            if (!gpu.UpdateBuffer(_lightVertexBuffer, data, _frameContext.CommandBuffer, true))
+            {
+                LogCat.Warn("Renderer2D: failed to upload the light vertex buffer.");
+            }
+        }
+    }
+
+    private void UploadLightTexture()
+    {
+        var frame = _pendingLightFrame;
+        if (frame == null || frame.IsEmpty || _frameContext.CommandBuffer == IntPtr.Zero)
+        {
+            return;
+        }
+
+        if (_lightTexture == 0 || frame.WidthTiles != _lightTextureWidth ||
+            frame.HeightTiles != _lightTextureHeight)
+        {
+            var texture = gpu.AddTexture(new TextureData
+            {
+                Width = frame.WidthTiles,
+                Height = frame.HeightTiles,
+                Pixels = frame.Pixels
+            }, _frameContext.CommandBuffer);
+            if (texture is not { } handle || handle == 0)
+            {
+                LogCat.Error("Renderer2D: failed to create the light texture.");
+                _lightTexture = 0;
+                return;
+            }
+
+            _lightTexture = handle;
+            _lightTextureWidth = frame.WidthTiles;
+            _lightTextureHeight = frame.HeightTiles;
+            _lightTextureVersion = frame.Version;
+            LogCat.Debug($"[Lighting] light texture created {frame.WidthTiles}x{frame.HeightTiles}");
+            return;
+        }
+
+        if (_lightTextureVersion == frame.Version)
+        {
+            return;
+        }
+
+        if (!gpu.UpdateTexture(_lightTexture, frame.Pixels, (uint)frame.WidthTiles,
+                (uint)frame.HeightTiles, _frameContext.CommandBuffer))
+        {
+            LogCat.Warn("Renderer2D: failed to update the light texture.");
+            return;
+        }
+
+        _lightTextureVersion = frame.Version;
     }
 
     private void DrawCommands(IntPtr renderPass)
@@ -608,6 +832,12 @@ public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu
 
         foreach (var command in _commands)
         {
+            if (command.IsLightComposite)
+            {
+                DrawLightComposite(renderPass);
+                continue;
+            }
+
             var texture = command.Texture;
             if (command.VertexCount <= 0 || texture == null || texture.Handle == 0)
             {
@@ -623,6 +853,27 @@ public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu
             var firstVertex = command.IsMaterial ? 0u : (uint)command.FirstVertex;
             SDL.DrawGPUPrimitives(renderPass, (uint)command.VertexCount, 1, firstVertex, 0);
         }
+    }
+
+    private void DrawLightComposite(IntPtr renderPass)
+    {
+        if (_lightPipelineHandle == 0 || _lightVertexBuffer == 0 || _lightTexture == 0 ||
+            _lightVertexCount <= 0)
+        {
+            return;
+        }
+
+        var sampler = appContext.GameConfig.Lighting.Smooth ? _lightSampler : _lightSamplerNearest;
+        if (sampler == 0)
+        {
+            return;
+        }
+
+        SDL.BindGPUGraphicsPipeline(renderPass, _lightPipelineHandle);
+        PushLightUniforms();
+        BindFragmentTexture(renderPass, _lightTexture, sampler);
+        BindVertexBuffer(renderPass, _lightVertexBuffer);
+        SDL.DrawGPUPrimitives(renderPass, (uint)_lightVertexCount, 1, 0, 0);
     }
 
     private bool BindCommandPipeline(IntPtr renderPass, RenderCommand command)
@@ -674,10 +925,15 @@ public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu
 
     private void BindFragmentTexture(IntPtr renderPass, IntPtr texture)
     {
+        BindFragmentTexture(renderPass, texture, _sampler);
+    }
+
+    private static void BindFragmentTexture(IntPtr renderPass, IntPtr texture, nint sampler)
+    {
         var binding = new SDL.GPUTextureSamplerBinding
         {
             Texture = texture,
-            Sampler = _sampler
+            Sampler = sampler
         };
         SDL.BindGPUFragmentSamplers(renderPass, 0, [binding], 1);
     }
@@ -863,6 +1119,8 @@ public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu
         _uiVertexCount = 0;
         _materialVertexCount = 0;
         _materialVertexByteCount = 0;
+        _lightVertexCount = 0;
+        _pendingLightFrame = null;
         _commands.Clear();
         _currentPrimitiveCommand = null;
     }

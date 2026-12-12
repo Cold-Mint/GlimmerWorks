@@ -10,6 +10,12 @@ internal sealed class RenderCommand
 {
     public bool IsMaterial { get; init; }
 
+    /// <summary>
+    /// <para>Whether this command draws the light map composite quad.</para>
+    /// <para>该命令是否绘制光照图合成四边形。</para>
+    /// </summary>
+    public bool IsLightComposite { get; init; }
+
     public Texture2D? Texture { get; set; }
 
     public Material? Material { get; init; }

@@ -53,6 +53,47 @@ public sealed class GameConfig : EngineConfig
     [TomlPropertyName("debug")]
     [Preference(PreferenceEditor.Group, Order = 200)]
     public DebugConfig Debug { get; set; } = new();
+
+    /// <summary>
+    /// <para>Lighting quality and brightness options.</para>
+    /// <para>光照质量与亮度选项。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("lighting")]
+    [Preference(PreferenceEditor.Group, Order = 250)]
+    public LightingConfig Lighting { get; set; } = new();
+}
+
+/// <summary>
+/// <para>The [lighting] section in config.toml.</para>
+/// <para>config.toml 中的 [lighting] 段落。</para>
+/// </summary>
+[UsedImplicitly]
+public sealed class LightingConfig
+{
+    [UsedImplicitly]
+    [TomlPropertyName("enabled")]
+    [Preference(PreferenceEditor.Switch, Group = "Lighting", Order = 251)]
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>
+    /// <para>Minimum ambient light in [0, 1]. Higher values make caves easier to see.</para>
+    /// <para>最低环境光，范围 [0, 1]。数值越高洞穴越亮。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("brightness")]
+    [Preference(PreferenceEditor.Number, Group = "Lighting", Order = 252,
+        Min = 0.0, Max = 0.5, Step = 0.01)]
+    public float Brightness { get; set; } = 0.10F;
+
+    /// <summary>
+    /// <para>Whether the light map uses bilinear (smooth) or nearest (pixel) sampling.</para>
+    /// <para>光照图使用双线性（平滑）还是最近邻（像素）采样。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("smooth")]
+    [Preference(PreferenceEditor.Switch, Group = "Lighting", Order = 253)]
+    public bool Smooth { get; set; } = true;
 }
 
 /// <summary>
@@ -96,6 +137,11 @@ public sealed class DebugConfig
     [TomlPropertyName("show_collision_boxes")]
     [Preference(PreferenceEditor.Switch, Group = "Debug", Order = 215)]
     public bool ShowCollisionBoxes { get; set; } = true;
+
+    [UsedImplicitly]
+    [TomlPropertyName("show_lighting")]
+    [Preference(PreferenceEditor.Switch, Group = "Debug", Order = 216)]
+    public bool ShowLighting { get; set; }
 }
 
 [UsedImplicitly]

@@ -156,6 +156,63 @@ public class GpuResourcesHolder
     }
 
     /// <summary>
+    /// <para>Update an existing RGBA8 texture from CPU pixels.</para>
+    /// <para>用 CPU 像素更新已有的 RGBA8 纹理。</para>
+    /// </summary>
+    public bool UpdateTexture(nint texture, ReadOnlySpan<byte> pixels, uint width, uint height,
+        nint commandBuffer)
+    {
+        if (GpuDevice == IntPtr.Zero || texture == IntPtr.Zero || commandBuffer == IntPtr.Zero)
+        {
+            LogCat.Error("Failed to update GPU texture: GPU device, texture or command buffer is not available.");
+            return false;
+        }
+
+        if (width == 0 || height == 0 || pixels.Length < width * height * 4)
+        {
+            LogCat.Error("Failed to update GPU texture: the pixel data is invalid.");
+            return false;
+        }
+
+        var transferBuffer = UploadData(pixels);
+        if (transferBuffer == IntPtr.Zero)
+        {
+            return false;
+        }
+
+        try
+        {
+            var copyPass = SDL.BeginGPUCopyPass(commandBuffer);
+            var source = new SDL.GPUTextureTransferInfo
+            {
+                TransferBuffer = transferBuffer,
+                Offset = 0,
+                PixelsPerRow = width,
+                RowsPerLayer = height
+            };
+            var destination = new SDL.GPUTextureRegion
+            {
+                Texture = texture,
+                MipLevel = 0,
+                Layer = 0,
+                X = 0,
+                Y = 0,
+                Z = 0,
+                W = width,
+                H = height,
+                D = 1
+            };
+            SDL.UploadToGPUTexture(copyPass, in source, in destination, false);
+            SDL.EndGPUCopyPass(copyPass);
+            return true;
+        }
+        finally
+        {
+            SDL.ReleaseGPUTransferBuffer(GpuDevice, transferBuffer);
+        }
+    }
+
+    /// <summary>
     /// <para>AddSampler</para>
     /// <para>创建采样器。</para>
     /// </summary>
@@ -496,6 +553,18 @@ public class GpuResourcesHolder
                 DstColorBlendFactor = SDL.GPUBlendFactor.One,
                 ColorBlendOp = SDL.GPUBlendOp.Add,
                 SrcAlphaBlendFactor = SDL.GPUBlendFactor.SrcAlpha,
+                DstAlphaBlendFactor = SDL.GPUBlendFactor.One,
+                AlphaBlendOp = SDL.GPUBlendOp.Add,
+                ColorWriteMask = writeMask,
+                EnableBlend = true,
+                EnableColorWriteMask = true
+            },
+            BlendMode.Multiply => new SDL.GPUColorTargetBlendState
+            {
+                SrcColorBlendFactor = SDL.GPUBlendFactor.DstColor,
+                DstColorBlendFactor = SDL.GPUBlendFactor.Zero,
+                ColorBlendOp = SDL.GPUBlendOp.Add,
+                SrcAlphaBlendFactor = SDL.GPUBlendFactor.Zero,
                 DstAlphaBlendFactor = SDL.GPUBlendFactor.One,
                 AlphaBlendOp = SDL.GPUBlendOp.Add,
                 ColorWriteMask = writeMask,

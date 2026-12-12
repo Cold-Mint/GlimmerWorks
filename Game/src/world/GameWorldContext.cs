@@ -5,6 +5,7 @@ using GlimmerWorks.Game.Audio;
 using GlimmerWorks.Game.Ecs.systems;
 using GlimmerWorks.Game.Items;
 using GlimmerWorks.Game.Ui;
+using GlimmerWorks.Game.World.Lighting;
 
 namespace GlimmerWorks.Game.World;
 
@@ -19,6 +20,18 @@ public sealed class GameWorldContext(
     : WorldContext(worldSettings, appContext, dimensionResource)
 {
     public RenderSnapshotState RenderSnapshot { get; } = new();
+
+    /// <summary>
+    /// <para>The latest light map published by the tick thread.</para>
+    /// <para>Tick 线程发布的最新光照图。</para>
+    /// </summary>
+    public LightingState Lighting { get; } = new();
+
+    /// <summary>
+    /// <para>Normalized world time in [0, 1). 0 is midnight and 0.5 is noon.</para>
+    /// <para>归一化的世界时间，范围 [0, 1)。0 为午夜，0.5 为中午。</para>
+    /// </summary>
+    public float TimeOfDay { get; set; } = -1.0F;
 
     /// <summary>
     /// <para>The shared tool window used by backpack, crafting stations and the creature editor.</para>

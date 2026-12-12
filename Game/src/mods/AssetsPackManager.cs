@@ -29,6 +29,7 @@ public class AssetsPackManager : PackManager<GameAppContext, AssetsPack>, ICompa
     /// <para>资产解析器</para>
     /// </summary>
     private readonly Dictionary<string, object> _assetsParserDictionary = new();
+    private readonly Lock _assetLock = new();
 
     public AssetsPackManager()
     {
@@ -128,6 +129,19 @@ public class AssetsPackManager : PackManager<GameAppContext, AssetsPack>, ICompa
     }
 
     public AssetResult<T> FindAsset<T>(GameAppContext appContext, ResourceRef resourceRef)
+    {
+        // Materials are loaded by the render thread (tile drawing) and by the tick
+        // thread (tile light resolution). The asset cache manifest is a shared file,
+        // so asset loading must be serialized across threads.
+        // 材质会被渲染线程（瓦片绘制）与 Tick 线程（瓦片光照解析）同时加载；资产缓存
+        // 清单是共享文件，因此资产加载需要跨线程串行化。
+        lock (_assetLock)
+        {
+            return FindAssetCore<T>(appContext, resourceRef);
+        }
+    }
+
+    private AssetResult<T> FindAssetCore<T>(GameAppContext appContext, ResourceRef resourceRef)
     {
         var result = new AssetResult<T>();
         if (!resourceRef.IsValid)

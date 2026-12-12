@@ -226,6 +226,10 @@ public static class SaveGameService
                 chunksDirectory.Combine($"{x}_{y}.bin"), chunk);
         }
 
+        appContext.VirtualFileSystem.WriteMemoryPack(
+            dimensionDirectory.Combine("lighting.bin"),
+            new DimensionLightingSaveData { TimeOfDay = dimension.TimeOfDay });
+
         LogCat.Info(
             $"[Save] wrote dimension={dimension.PackId}:{dimension.ResourceId} chunks={chunks.Count} " +
             $"containers={dimension.Containers.Count}");
@@ -239,8 +243,16 @@ public static class SaveGameService
             PackId = dimensionInfo.PackId,
             ResourceId = dimensionInfo.ResourceId
         };
-        var chunksDirectory = GetDimensionDirectory(slotId, dimensionInfo.PackId, dimensionInfo.ResourceId)
-            .Combine("chunks");
+        var dimensionDirectory = GetDimensionDirectory(slotId, dimensionInfo.PackId,
+            dimensionInfo.ResourceId);
+        var lighting = appContext.VirtualFileSystem.ReadMemoryPack<DimensionLightingSaveData>(
+            dimensionDirectory.Combine("lighting.bin"));
+        if (lighting != null)
+        {
+            dimension.TimeOfDay = lighting.TimeOfDay;
+        }
+
+        var chunksDirectory = dimensionDirectory.Combine("chunks");
         var entries = appContext.VirtualFileSystem.List(chunksDirectory);
         if (entries == null)
         {

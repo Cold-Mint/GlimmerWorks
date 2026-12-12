@@ -25,6 +25,41 @@ public class TileResource : Resource
     public List<MaterialLayer> MaterialLayerList { get; set; } = [];
 
     /// <summary>
+    /// <para>
+    /// Inline light emission for this tile. When omitted or <c>range = -1</c>, the tile
+    /// inherits the strongest light emitted by its material layers.
+    /// </para>
+    /// <para>
+    /// 该瓦片的内联光照。省略或 <c>range = -1</c> 时，瓦片继承其材质层中最强的光照。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("light")]
+    public LightEmissionDefinition Light { get; set; } = new();
+
+    /// <summary>
+    /// <para>Optional reference to a reusable light asset in an assets pack.</para>
+    /// <para>可选：引用资产包中的可复用 light 资产。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("light_ref")]
+    public ResourceRef LightRef { get; set; } = new();
+
+    /// <summary>
+    /// <para>
+    /// Light opacity of this tile cell: <c>0</c> is fully transparent, <c>15</c> is fully
+    /// opaque. <c>-1</c> infers a value from the tile layer, collision mask and station.
+    /// </para>
+    /// <para>
+    /// 该瓦片格子的挡光值：<c>0</c> 完全透光，<c>15</c> 完全挡光。<c>-1</c> 根据图层、
+    /// 碰撞掩码和加工站自动推断。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("light_opacity")]
+    public int LightOpacity { get; set; } = -1;
+
+    /// <summary>
     /// <para>Loot table rolled when this tile is mined.</para>
     /// <para>挖掘该瓦片时使用的战利品表。</para>
     /// </summary>
@@ -192,6 +227,15 @@ public class TileResource : Resource
         if (!string.IsNullOrEmpty(Station.ResourceType) || !string.IsNullOrEmpty(Station.ResourceId))
         {
             Station.RequesterPackId = selfPackId;
+        }
+
+        if (!string.IsNullOrEmpty(LightRef.ResourceType) || !string.IsNullOrEmpty(LightRef.ResourceId))
+        {
+            LightRef.RequesterPackId = selfPackId;
+            if (string.IsNullOrEmpty(LightRef.ResourceType))
+            {
+                LightRef.ResourceType = ResourceType.Light;
+            }
         }
     }
 }

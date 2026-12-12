@@ -143,6 +143,22 @@ public class EntityResource : Resource
     public ResourceRef SkeletalAnimation { get; set; } = new();
 
     /// <summary>
+    /// <para>Inline light emission for this entity. When omitted, the entity inherits its material light.</para>
+    /// <para>该实体的内联光照。省略时继承其材质光照。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("light")]
+    public LightEmissionDefinition Light { get; set; } = new();
+
+    /// <summary>
+    /// <para>Optional reference to a reusable light asset in an assets pack.</para>
+    /// <para>可选：引用资产包中的可复用 light 资产。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("light_ref")]
+    public ResourceRef LightRef { get; set; } = new();
+
+    /// <summary>
     /// <para>Whether this entity is controlled by the player controller.</para>
     /// <para>该实体是否由玩家控制器控制。</para>
     /// </summary>
@@ -165,6 +181,14 @@ public class EntityResource : Resource
         SetRequesterPackId(SkeletalAnimation, selfPackId);
         SetRequesterPackId(HurtSound, selfPackId);
         SetRequesterPackId(DeathSound, selfPackId);
+        if (!string.IsNullOrEmpty(LightRef.ResourceType) || !string.IsNullOrEmpty(LightRef.ResourceId))
+        {
+            LightRef.RequesterPackId = selfPackId;
+            if (string.IsNullOrEmpty(LightRef.ResourceType))
+            {
+                LightRef.ResourceType = ResourceType.Light;
+            }
+        }
     }
 
     private static void SetRequesterPackId(ResourceRef resourceRef, string selfPackId)

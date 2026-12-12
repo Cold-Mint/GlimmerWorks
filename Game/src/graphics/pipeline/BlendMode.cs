@@ -22,5 +22,11 @@ public enum BlendMode
     /// <para>Additive blending: src * srcAlpha + dst.</para>
     /// <para>加性混合：src * srcAlpha + dst。</para>
     /// </summary>
-    Additive = 2
+    Additive = 2,
+
+    /// <summary>
+    /// <para>Multiply blending: dst = src * dst.</para>
+    /// <para>乘法混合：dst = src * dst。</para>
+    /// </summary>
+    Multiply = 3
 }

@@ -62,12 +62,15 @@ public class MaterialAssetsParser : BaseAssetsParser<Material>
         }
 
         var tint = ResolveTint(appContext, definition.Tint, requesterPackId, path.Path);
+        var light = LightDefinitionResolver.Resolve(appContext, definition.Light, definition.LightRef,
+            requesterPackId, $"Material '{path.Path}'");
 
         return new Material
         {
             Texture = texture,
             Pipeline = pipeline,
-            Tint = tint
+            Tint = tint,
+            Light = light
         };
     }
 

@@ -102,6 +102,14 @@ public class DimensionResource : Resource
     [TomlPropertyName("music")]
     public ResourceRef Music { get; set; } = new();
 
+    /// <summary>
+    /// <para>Day/night and sky light configuration for this dimension.</para>
+    /// <para>该维度的昼夜与天空光配置。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("lighting")]
+    public DimensionLightingResource Lighting { get; set; } = new();
+
     private const string TileResourceType = "tile";
 
     /// <summary>

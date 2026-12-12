@@ -41,7 +41,7 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
     /// </summary>
     private const int SpawnTileX = 0;
 
-    protected override Color ClearColor => new(92, 148, 196);
+    protected override Color ClearColor => new(170, 200, 225);
 
     public override void OnCreate()
     {
@@ -145,6 +145,11 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
             _worldContext.EnsureChunk(new ChunkVertexVector(
                 groundChunk.X + offset * EngineConstant.ChunkEdgeTiles,
                 groundChunk.Y));
+        }
+
+        if (_worldContext.TimeOfDay < 0.0F)
+        {
+            _worldContext.TimeOfDay = startingDimension.Lighting.StartTime;
         }
     }
 

@@ -21,6 +21,22 @@ public abstract class ItemResource : Resource
     public List<MaterialLayer> MaterialLayerList { get; set; } = [];
 
     /// <summary>
+    /// <para>Inline light emission for this item. When omitted, the item inherits its material light.</para>
+    /// <para>该物品的内联光照。省略时继承其材质光照。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("light")]
+    public LightEmissionDefinition Light { get; set; } = new();
+
+    /// <summary>
+    /// <para>Optional reference to a reusable light asset in an assets pack.</para>
+    /// <para>可选：引用资产包中的可复用 light 资产。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("light_ref")]
+    public ResourceRef LightRef { get; set; } = new();
+
+    /// <summary>
     /// <para>Tags used by recipes and other matching rules. An item can have multiple tags.</para>
     /// <para>供配方和其他匹配规则使用的标签。一个物品可以拥有多个标签。</para>
     /// </summary>
@@ -72,6 +88,15 @@ public abstract class ItemResource : Resource
         foreach (var layer in MaterialLayerList)
         {
             SetRequesterPackId(layer.Material, selfPackId);
+        }
+
+        if (!string.IsNullOrEmpty(LightRef.ResourceType) || !string.IsNullOrEmpty(LightRef.ResourceId))
+        {
+            LightRef.RequesterPackId = selfPackId;
+            if (string.IsNullOrEmpty(LightRef.ResourceType))
+            {
+                LightRef.ResourceType = ResourceType.Light;
+            }
         }
     }
 

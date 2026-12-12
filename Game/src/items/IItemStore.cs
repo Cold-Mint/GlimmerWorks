@@ -19,13 +19,13 @@ public interface IItemStore
     /// <para>Snapshot of the non-empty stacks in this store.</para>
     /// <para>存储中非空物品堆叠的快照。</para>
     /// </summary>
-    IReadOnlyList<ItemStack> GetStacks();
+    IReadOnlyList<BaseItem> GetStacks();
 
     /// <summary>
     /// <para>Add a stack, merging with existing stacks when possible.</para>
     /// <para>加入物品堆叠，并尽量与已有堆叠合并。</para>
     /// </summary>
-    bool TryAddItem(ItemStack stack);
+    bool TryAddItem(BaseItem stack);
 
     /// <summary>
     /// <para>Consume the exact inputs of a recipe. Nothing is consumed when inputs are missing.</para>

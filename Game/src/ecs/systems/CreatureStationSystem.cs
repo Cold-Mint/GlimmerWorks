@@ -53,7 +53,7 @@ public class CreatureStationSystem : GameSystem
     private TileVector _openTile;
     private StationResource? _openStation;
     private StationStorage? _openStorage;
-    private ItemStack? _openCapsule;
+    private BaseItem? _openCapsule;
     private CreatureComponent? _editingCreature;
     private int _capsuleSlotIndex = -1;
     private InventorySlotRef _capsuleSlotRef;
@@ -597,20 +597,20 @@ public class CreatureStationSystem : GameSystem
         }
 
         var selected = GameWorld.Inventory.SelectedItem;
-        var capsule = CreatureCapsuleItem.From(AppContext, selected);
+        var capsule = CreatureCapsuleItem.From(selected);
         if (capsule == null)
         {
             return;
         }
 
-        _openStorage.SetSlot(_capsuleSlotIndex, capsule.Stack);
+        _openStorage.SetSlot(_capsuleSlotIndex, capsule.Item);
         GameWorld.Inventory.SetHotbarSlot(GameWorld.Inventory.SelectedIndex, null);
     }
 
     private void LoadCapsule()
     {
         _openCapsule = _openStorage?.GetSlot(_capsuleSlotIndex);
-        var capsule = CreatureCapsuleItem.From(AppContext, _openCapsule);
+        var capsule = CreatureCapsuleItem.From(_openCapsule);
         _editingCreature = capsule?.Restore(AppContext.DataRepository);
         if (capsule != null && !capsule.IsEmpty && _editingCreature == null)
         {
@@ -620,7 +620,7 @@ public class CreatureStationSystem : GameSystem
 
     private void UpdateCapsuleSlot()
     {
-        ItemStack? stack = null;
+        BaseItem? stack = null;
         if (_openStorage != null && _capsuleSlotIndex >= 0)
         {
             stack = _openStorage.GetSlot(_capsuleSlotIndex);

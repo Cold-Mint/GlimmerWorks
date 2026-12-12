@@ -13,6 +13,6 @@ public sealed partial class PlayerSaveData
     public float X { get; set; }
     public float Y { get; set; }
     public int SelectedHotbarIndex { get; set; }
-    public List<SavedItemStack> Hotbar { get; set; } = [];
-    public List<SavedItemStack> Backpack { get; set; } = [];
+    public List<SavedItem> Hotbar { get; set; } = [];
+    public List<SavedItem> Backpack { get; set; } = [];
 }

@@ -256,6 +256,20 @@ internal sealed class ExpansionState
 
             builder ??= new StringBuilder(line.Length);
             builder.Append(line, cursor, open - cursor);
+
+            // A nested '{' means this pair of braces is not a variable, but a literal
+            // construct such as an inline TOML table that contains a variable inside it.
+            // In that case emit only the opening brace and keep scanning after it, so the
+            // inner placeholder is not swallowed.
+            // 出现嵌套 '{' 时，这对花括号不是变量，而是包含变量字面量结构（例如内联表）。
+            // 此时只输出外层 '{' 并继续向后扫描，避免吞掉内部的占位符。
+            if (line.IndexOf('{', open + 1, close - open - 1) >= 0)
+            {
+                builder.Append(line, open, 1);
+                cursor = open + 1;
+                continue;
+            }
+
             var key = line.Substring(open + 1, close - open - 1);
             var isValidKey = IsVariableKey(key);
             var value = isValidKey ? environment.GetValue(key) ?? variableMap.GetValue(key) : null;

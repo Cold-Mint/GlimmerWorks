@@ -76,13 +76,13 @@ public class DroppedItemSystem : GameSystem
                     if (GameWorld.Inventory.TryAddItem(drop.Stack))
                     {
                         LogCat.Info(
-                            $"[ItemDrop] pickup item={drop.Stack.Item.ResourceId} count={drop.Stack.Count}");
+                            $"[ItemDrop] pickup item={drop.Stack.Definition.ResourceId} count={drop.Stack.Count}");
                         Entities.DestroyEntity(entity);
                         continue;
                     }
 
                     LogCat.Debug(
-                        $"[ItemDrop] inventory full, waiting: item={drop.Stack.Item.ResourceId}");
+                        $"[ItemDrop] inventory full, waiting: item={drop.Stack.Definition.ResourceId}");
                 }
             }
 

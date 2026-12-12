@@ -11,9 +11,15 @@ namespace GlimmerWorks.Engine.Items;
 /// <para>A placeable tile item.</para>
 /// <para>可放置瓦片的物品。</para>
 /// </summary>
-public class TileItem(TileResource resource, ItemStatus itemStatus)
-    : BaseItem<TileResource>(resource, itemStatus)
+public class TileItem(TileItemResource resource, TileResource tileResource, ItemStatus itemStatus)
+    : BaseItem<TileItemResource>(resource, itemStatus)
 {
+    /// <summary>
+    /// <para>The tile resource this item places.</para>
+    /// <para>该物品放置的瓦片资源。</para>
+    /// </summary>
+    public TileResource TileResource => tileResource;
+
     /// <summary>
     /// <para>Whether every cell needed by this tile can be placed at the target position.</para>
     /// <para>目标位置需要的所有格子是否都能放置该瓦片。</para>
@@ -25,13 +31,13 @@ public class TileItem(TileResource resource, ItemStatus itemStatus)
             return false;
         }
 
-        if (!Resource.TileLayerTypes.IsSingleLayer())
+        if (!tileResource.TileLayerTypes.IsSingleLayer())
         {
             return false;
         }
 
-        var width = System.Math.Max(1, Resource.Width);
-        var height = System.Math.Max(1, Resource.Height);
+        var width = System.Math.Max(1, tileResource.Width);
+        var height = System.Math.Max(1, tileResource.Height);
         for (var offsetY = 0; offsetY < height; offsetY++)
         {
             for (var offsetX = 0; offsetX < width; offsetX++)
@@ -41,7 +47,7 @@ public class TileItem(TileResource resource, ItemStatus itemStatus)
                     context.TargetTile.Y + offsetY);
                 if (!context.World.IsTileInsideWorld(cell) ||
                     !IsInRange(cell, context.UserCollider.Center, context.UseRangeTiles) ||
-                    !context.World.IsTileLayerEmpty(cell, Resource.TileLayerTypes) ||
+                    !context.World.IsTileLayerEmpty(cell, tileResource.TileLayerTypes) ||
                     context.UserCollider.Overlaps(cell))
                 {
                     return false;
@@ -61,14 +67,14 @@ public class TileItem(TileResource resource, ItemStatus itemStatus)
 
         var tileReference = new ResourceRef
         {
-            RequesterPackId = Resource.PackId,
-            TargetPackId = Resource.PackId,
+            RequesterPackId = tileResource.PackId,
+            TargetPackId = tileResource.PackId,
             ResourceType = "tile",
-            ResourceId = Resource.ResourceId
+            ResourceId = tileResource.ResourceId
         };
 
-        var width = System.Math.Max(1, Resource.Width);
-        var height = System.Math.Max(1, Resource.Height);
+        var width = System.Math.Max(1, tileResource.Width);
+        var height = System.Math.Max(1, tileResource.Height);
         for (var offsetY = 0; offsetY < height; offsetY++)
         {
             for (var offsetX = 0; offsetX < width; offsetX++)
@@ -78,7 +84,7 @@ public class TileItem(TileResource resource, ItemStatus itemStatus)
                     context.TargetTile.Y + offsetY);
                 if (!context.World.SetTile(
                         cell,
-                        Resource.TileLayerTypes,
+                        tileResource.TileLayerTypes,
                         tileReference,
                         TerrainType.Structure,
                         context.TargetTile))

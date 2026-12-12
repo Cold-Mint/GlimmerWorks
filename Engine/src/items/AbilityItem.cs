@@ -3,23 +3,34 @@ using GlimmerWorks.Engine.Mods.Resources;
 namespace GlimmerWorks.Engine.Items;
 
 /// <summary>
-/// <para>Base runtime item for resources that provide an ability.</para>
-/// <para>提供能力的资源所对应的运行时物品基类。</para>
+/// <para>Non-generic base for runtime items that provide an ability.</para>
+/// <para>提供能力的运行时物品的非泛型基类。</para>
 /// </summary>
-public abstract class AbilityItem<T>(T resource, ItemStatus itemStatus)
-    : BaseItem<T>(resource, itemStatus) where T : AbilityItemResource
+public abstract class AbilityItem(AbilityItemResource resource, ItemStatus itemStatus)
+    : BaseItem<AbilityItemResource>(resource, itemStatus)
 {
-    /// <summary>
-    /// <para>
-    /// Apply common ability rules before delegating to the concrete ability.
-    /// </para>
-    /// <para>
-    /// 在交给具体能力实现之前应用通用能力规则。
-    /// </para>
-    /// </summary>
-    protected sealed override bool DoUse(AppContext appContext, ItemUseContext context)
+    protected override bool DoUse(AppContext appContext, ItemUseContext context)
     {
         if (!Resource.CanUseAlone)
+        {
+            return false;
+        }
+
+        if (context.TryUseCooldown?.Invoke(Resource.CooldownTicks) != true)
+        {
+            return false;
+        }
+
+        return DoAbilityUse(appContext, context);
+    }
+
+    /// <summary>
+    /// <para>Use this ability while it is inserted into a composable item.</para>
+    /// <para>在该能力物品被放入可组合物品后使用它。</para>
+    /// </summary>
+    public override bool OnComposedUse(AppContext appContext, ItemUseContext context)
+    {
+        if (ItemStatus.Count <= 0)
         {
             return false;
         }
@@ -37,4 +48,18 @@ public abstract class AbilityItem<T>(T resource, ItemStatus itemStatus)
     /// <para>通用检查通过后执行具体能力效果。</para>
     /// </summary>
     protected abstract bool DoAbilityUse(AppContext appContext, ItemUseContext context);
+}
+
+/// <summary>
+/// <para>Strongly typed base for runtime items that provide an ability.</para>
+/// <para>提供能力的运行时物品的强类型基类。</para>
+/// </summary>
+public abstract class AbilityItem<T>(T resource, ItemStatus itemStatus)
+    : AbilityItem(resource, itemStatus) where T : AbilityItemResource
+{
+    /// <summary>
+    /// <para>The strongly typed ability definition.</para>
+    /// <para>强类型的能力定义。</para>
+    /// </summary>
+    protected new T Resource => (T)Definition;
 }

@@ -315,45 +315,55 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
     {
         var inventory = _worldContext.Inventory;
         inventory.Clear();
-        inventory.SetHotbarSlot(0, CreateItemStack("pickaxe"));
-        inventory.SetHotbarSlot(1, CreateItemStack("hammer"));
-        inventory.SetHotbarSlot(2, CreateItemStack("dirt_item"));
-        inventory.SetHotbarSlot(3, CreateItemStack("large_block_item"));
-        inventory.SetHotbarSlot(4, CreateItemStack("workbench_item"));
-        inventory.SetHotbarSlot(5, CreateItemStack("furnace_item"));
-        inventory.SetHotbarSlot(6, CreateItemStack("pistol"));
-        inventory.SetHotbarSlot(7, CreateItemStack("creature_capsule"));
-        inventory.SetHotbarSlot(8, CreateItemStack("creature_editor_item"));
-        inventory.SetBackpackSlot(0, CreateItemStack("tool_handle"));
+        inventory.SetHotbarSlot(0, CreateComposedTool("tool_handle", "pickaxe_head_iron"));
+        inventory.SetHotbarSlot(1, CreateComposedTool("tool_handle", "hammer_head_iron"));
+        inventory.SetHotbarSlot(2, CreateItem("dirt_item"));
+        inventory.SetHotbarSlot(3, CreateItem("large_block_item"));
+        inventory.SetHotbarSlot(4, CreateItem("workbench_item"));
+        inventory.SetHotbarSlot(5, CreateItem("furnace_item"));
+        inventory.SetHotbarSlot(6, CreateItem("pistol"));
+        inventory.SetHotbarSlot(7, CreateItem("creature_capsule"));
+        inventory.SetHotbarSlot(8, CreateItem("creature_editor_item"));
+        inventory.SetBackpackSlot(0, CreateItem("tool_handle"));
+        inventory.SetBackpackSlot(1, CreateItem("refactor_table_item"));
+        inventory.SetBackpackSlot(2, CreateItem("pickaxe_head_wood"));
+        inventory.SetBackpackSlot(3, CreateItem("hammer_head_wood"));
+        inventory.SetBackpackSlot(4, CreateItem("item_name_station_item"));
         inventory.SelectedIndex = 0;
     }
 
-    private ItemStack? CreateItemStack(string itemId)
+    private BaseItem? CreateComposedTool(string handleId, string headId)
     {
-        var item = AppContext.DataRepository.GetResourceList<ItemResource>()
+        if (CreateItem(handleId) is not ComposableItem handle)
+        {
+            return null;
+        }
+
+        if (CreateItem(headId) is AbilityItem head)
+        {
+            handle.Abilities.Add(head);
+        }
+
+        return handle;
+    }
+
+    private BaseItem? CreateItem(string itemId)
+    {
+        var resource = AppContext.DataRepository.GetResourceList<ItemResource>()
             .FirstOrDefault(candidate => candidate.ResourceId == itemId);
-        if (item == null)
+        if (resource == null)
         {
             LogCat.Warn($"Starting item '{itemId}' was not found.");
             return null;
         }
 
-        return new ItemStack
+        var count = itemId switch
         {
-            Item = new ResourceRef
-            {
-                RequesterPackId = item.PackId,
-                TargetPackId = item.PackId,
-                ResourceType = item.ResourceTypeName,
-                ResourceId = item.ResourceId
-            },
-            Count = itemId switch
-            {
-                "dirt_item" => 64,
-                "large_block_item" => 16,
-                _ => 1
-            }
+            "dirt_item" => 64,
+            "large_block_item" => 16,
+            _ => 1
         };
+        return ItemFactory.Create(AppContext, resource, count);
     }
 
     private EntityResource FindPlayerEntityDefinition()

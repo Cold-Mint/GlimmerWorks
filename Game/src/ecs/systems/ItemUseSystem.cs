@@ -67,7 +67,7 @@ public class ItemUseSystem : GameSystem
 
             inventory.SelectedIndex = next;
             LogCat.Info(
-                $"[ItemUse] wheel select slot={next + 1} item={inventory.SelectedItem?.Item.ResourceId ?? "empty"}");
+                $"[ItemUse] wheel select slot={next + 1} item={inventory.SelectedItem?.Definition.ResourceId ?? "empty"}");
             return true;
         }
 
@@ -215,7 +215,7 @@ public class ItemUseSystem : GameSystem
         var inventory = GameWorld.Inventory;
 
         inventory.SelectedIndex = index;
-        var selected = inventory.SelectedItem?.Item.ResourceId ?? "empty";
+        var selected = inventory.SelectedItem?.Definition.ResourceId ?? "empty";
         LogCat.Info($"[ItemUse] select slot={index + 1} item={selected}");
         return true;
     }
@@ -223,14 +223,12 @@ public class ItemUseSystem : GameSystem
     private void UseSelectedAbility(TileVector tile, Vector2 playerPosition,
         ColliderComponent collider, float deltaSeconds)
     {
-        var stack = GameWorld.Inventory.SelectedItem;
-        var item = stack?.Resolve(AppContext);
-        if (stack == null || item == null)
+        var item = GameWorld.Inventory.SelectedItem;
+        if (item == null)
         {
             return;
         }
 
-        var itemStatus = new ItemStatus { Count = stack.Count };
         var context = new ItemUseContext
         {
             World = World,
@@ -241,54 +239,23 @@ public class ItemUseSystem : GameSystem
             TryUseCooldown = TryUseCooldown
         };
 
-        switch (item)
-        {
-            case MiningAbilityItemResource mining:
-                new MiningAbilityItem(mining, itemStatus).OnUse(AppContext, context);
-                break;
-            case RangedAbilityItemResource ranged:
-                new RangedAbilityItem(ranged, itemStatus).OnUse(AppContext, context);
-                break;
-        }
+        item.OnUse(AppContext, context);
     }
 
     private bool IsSelectedTileItem()
     {
-        var stack = GameWorld.Inventory.SelectedItem;
-        var item = stack?.Resolve(AppContext);
-        var tileReference = item?.GetTileReference();
-        return tileReference != null &&
-               AppContext.DataRepository.Get<TileResource>(tileReference) != null;
+        return GameWorld.Inventory.SelectedItem is TileItem;
     }
 
     private void TryPlace(TileVector tile, Vector2 playerPosition, ColliderComponent collider)
     {
-        var stack = GameWorld.Inventory.SelectedItem;
-        if (stack == null || stack.Count <= 0)
+        var item = GameWorld.Inventory.SelectedItem;
+        if (item is not TileItem tileItem || item.Count <= 0)
         {
             return;
         }
 
-        var item = stack.Resolve(AppContext);
-        if (item == null)
-        {
-            return;
-        }
-
-        var tileReference = item.GetTileReference();
-        if (tileReference == null)
-        {
-            return;
-        }
-
-        var tileResource = AppContext.DataRepository.Get<TileResource>(tileReference);
-        if (tileResource == null)
-        {
-            return;
-        }
-
-        var itemStatus = new ItemStatus { Count = stack.Count };
-        var tileItem = new TileItem(tileResource, itemStatus);
+        var tileResource = tileItem.TileResource;
         var context = new ItemUseContext
         {
             World = World,
@@ -299,21 +266,24 @@ public class ItemUseSystem : GameSystem
         };
 
         if (!tileItem.CanPlace(context) ||
-            !TryUseCooldown(PlaceCooldownTicks) ||
-            !tileItem.OnUse(AppContext, context))
+            !TryUseCooldown(PlaceCooldownTicks))
         {
             return;
         }
 
-        stack.Count = itemStatus.Count;
+        if (!tileItem.OnUse(AppContext, context))
+        {
+            return;
+        }
+
         var hotbarIndex = GameWorld.Inventory.SelectedIndex;
-        GameWorld.Inventory.SetHotbarSlot(hotbarIndex, stack.Count > 0 ? stack : null);
+        GameWorld.Inventory.SetHotbarSlot(hotbarIndex, item.Count > 0 ? item : null);
 
         var width = Math.Max(1, tileResource.Width);
         var height = Math.Max(1, tileResource.Height);
         LogCat.Info(
-            $"[ItemUse] place item={item.ResourceId} origin=({tile.X},{tile.Y}) " +
-            $"size={width}x{height} layer={tileResource.TileLayerTypes} remaining={stack.Count}");
+            $"[ItemUse] place item={item.Definition.ResourceId} origin=({tile.X},{tile.Y}) " +
+            $"size={width}x{height} layer={tileResource.TileLayerTypes} remaining={item.Count}");
     }
 
     private bool TryUseCooldown(int cooldownTicks)

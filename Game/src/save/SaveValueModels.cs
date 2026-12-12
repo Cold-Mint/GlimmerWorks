@@ -35,12 +35,18 @@ public sealed partial class SavedResourceRef
 }
 
 [MemoryPackable]
-public sealed partial class SavedItemStack
+public sealed partial class SavedItem
 {
     public SavedResourceRef Item { get; set; } = new();
     public int Count { get; set; } = 1;
     public List<SavedResourceRef> Abilities { get; set; } = [];
     public SavedCapturedCreature? CapturedCreature { get; set; }
+
+    /// <summary>
+    /// <para>Optional player-given item name.</para>
+    /// <para>可选的玩家自定义物品名称。</para>
+    /// </summary>
+    public string CustomName { get; set; } = string.Empty;
 }
 
 [MemoryPackable]
@@ -86,7 +92,7 @@ public sealed partial class SavedDrop
 {
     public float X { get; set; }
     public float Y { get; set; }
-    public SavedItemStack Stack { get; set; } = new();
+    public SavedItem Item { get; set; } = new();
 }
 
 [MemoryPackable]
@@ -102,5 +108,5 @@ public sealed partial class SavedContainer
 public sealed partial class SavedContainerSlot
 {
     public int Index { get; set; }
-    public SavedItemStack Stack { get; set; } = new();
+    public SavedItem Item { get; set; } = new();
 }

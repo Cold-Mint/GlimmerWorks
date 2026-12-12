@@ -56,7 +56,7 @@ public class CreatureCapsuleSystem : GameSystem
         }
 
         var selected = GameWorld.Inventory.SelectedItem;
-        var capsule = CreatureCapsuleItem.From(AppContext, selected);
+        var capsule = CreatureCapsuleItem.From(selected);
         if (capsule == null)
         {
             return false;
@@ -115,7 +115,7 @@ public class CreatureCapsuleSystem : GameSystem
     private void CaptureCreature()
     {
         var selected = GameWorld.Inventory.SelectedItem;
-        var capsule = CreatureCapsuleItem.From(AppContext, selected);
+        var capsule = CreatureCapsuleItem.From(selected);
         if (capsule == null || !capsule.IsEmpty)
         {
             return;
@@ -192,7 +192,7 @@ public class CreatureCapsuleSystem : GameSystem
     private void ReleaseCreature()
     {
         var selected = GameWorld.Inventory.SelectedItem;
-        var capsule = CreatureCapsuleItem.From(AppContext, selected);
+        var capsule = CreatureCapsuleItem.From(selected);
         if (capsule == null || capsule.IsEmpty)
         {
             return;
@@ -252,15 +252,11 @@ public class CreatureCapsuleSystem : GameSystem
     private bool StoreCapturedCreature(CreatureCapsuleItem capsule,
         CapturedCreatureData captured)
     {
-        var selected = capsule.Stack;
+        var selected = capsule.Item;
         if (selected.Count > 1)
         {
-            var filled = new ItemStack
-            {
-                Item = selected.Item,
-                Count = 1,
-                CapturedCreature = captured
-            };
+            var filled = ItemFactory.Create(AppContext, selected.Definition, 1);
+            filled.CapturedCreature = captured;
             if (!GameWorld.Inventory.TryAddItem(filled))
             {
                 return false;

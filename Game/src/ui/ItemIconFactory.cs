@@ -1,4 +1,7 @@
 using FontStashSharp;
+using GlimmerWorks.Engine;
+using GlimmerWorks.Engine.Mods;
+using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Game.Graphics;
 using GlimmerWorks.Game.Items;
 using Myra;
@@ -11,8 +14,8 @@ using GlimmerWorks.Engine.Items;
 namespace GlimmerWorks.Game.Ui;
 
 /// <summary>
-/// <para>Creates item icon widgets from the first material in an item stack.</para>
-/// <para>根据物品堆叠的第一个材质创建图标控件。</para>
+/// <para>Creates item icon widgets by compositing every material layer of an item.</para>
+/// <para>通过叠加物品的全部材质图层来创建图标控件。</para>
 /// </summary>
 public static class ItemIconFactory
 {
@@ -24,47 +27,75 @@ public static class ItemIconFactory
     /// <para>Create an icon widget, or <c>null</c> for an empty stack.</para>
     /// <para>创建图标控件；空堆叠返回 <c>null</c>。</para>
     /// </summary>
-    public static Widget? Create(GameAppContext appContext, ItemStack? stack, int size)
+    public static Widget? Create(GameAppContext appContext, BaseItem? item, int size)
     {
-        if (stack == null)
+        return item == null ? null : Create(appContext, item.GetMaterialLayers(), size);
+    }
+
+    /// <summary>
+    /// <para>Create an icon widget from an explicit material layer list.</para>
+    /// <para>使用显式的材质图层列表创建图标控件。</para>
+    /// </summary>
+    public static Widget? Create(GameAppContext appContext, IReadOnlyList<MaterialLayer> materialLayers,
+        int size)
+    {
+        if (materialLayers.Count == 0)
         {
-            return null;
+            return CreateColorPanel(new FSColor(128, 128, 128, 255), size);
         }
 
-        var source = GetIconSource(appContext, stack);
-        if (source.Region != null)
+        var scale = size / (float)EngineConstant.TilePixelSize;
+        var panel = new Panel
         {
-            return new Image
+            Width = size,
+            Height = size,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+
+        var rendered = false;
+        foreach (var layer in materialLayers)
+        {
+            var source = GetIconSource(appContext, layer.Material);
+            if (source.Region == null)
+            {
+                continue;
+            }
+
+            panel.Widgets.Add(new Image
             {
                 Width = size,
                 Height = size,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Top,
+                Left = (int)MathF.Round(layer.OffsetPixels.X * scale),
+                Top = (int)MathF.Round(layer.OffsetPixels.Y * scale),
                 Renderable = source.Region,
                 Color = source.Color,
                 ResizeMode = ImageResizeMode.Stretch
-            };
+            });
+            rendered = true;
         }
 
+        return rendered
+            ? panel
+            : CreateColorPanel(ItemIconColor.Get(appContext, materialLayers), size);
+    }
+
+    private static Panel CreateColorPanel(FSColor color, int size)
+    {
         return new Panel
         {
             Width = size,
             Height = size,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
-            Background = new SolidBrush(ItemIconColor.Get(appContext, stack))
+            Background = new SolidBrush(color)
         };
     }
 
-    private static IconSource GetIconSource(GameAppContext appContext, ItemStack stack)
+    private static IconSource GetIconSource(GameAppContext appContext, ResourceRef materialReference)
     {
-        var materials = ItemAssembly.GetMaterialList(appContext, stack);
-        if (materials.Count == 0)
-        {
-            return new IconSource(null, FSColor.White);
-        }
-
-        var materialReference = materials[0];
         var key = $"{materialReference.TargetPackId}:{materialReference.ResourceId}";
         if (TextureCache.TryGetValue(key, out var cached))
         {

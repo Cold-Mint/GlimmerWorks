@@ -7,6 +7,7 @@ using Myra.Graphics2D;
 using Myra.Graphics2D.Brushes;
 using Myra.Graphics2D.UI;
 using GlimmerWorks.Engine.Items;
+using GlimmerWorks.Engine.Mods.Resources;
 
 namespace GlimmerWorks.Game.Widgets;
 
@@ -59,17 +60,30 @@ public sealed class ItemSlot : Panel
     /// <para>Update the icon, count and tooltip from an item stack.</para>
     /// <para>根据物品堆叠更新图标、数量和 Tooltip。</para>
     /// </summary>
-    public void SetStack(GameAppContext appContext, ItemStack? stack)
+    public void SetStack(GameAppContext appContext, BaseItem? stack)
+    {
+        SetStack(appContext, stack, stack?.GetMaterialLayers());
+    }
+
+    /// <summary>
+    /// <para>Update the icon, count and tooltip, optionally overriding the icon layers.</para>
+    /// <para>更新图标、数量和 Tooltip，可以覆盖图标使用的材质图层。</para>
+    /// </summary>
+    public void SetStack(GameAppContext appContext, BaseItem? item,
+        IReadOnlyList<MaterialLayer>? materialLayers)
     {
         _iconHost.Widgets.Clear();
-        var icon = ItemIconFactory.Create(appContext, stack, _theme.SlotIconSize);
+        var icon = item == null
+            ? null
+            : ItemIconFactory.Create(appContext, materialLayers ?? item.GetMaterialLayers(),
+                _theme.SlotIconSize);
         if (icon != null)
         {
             _iconHost.Widgets.Add(icon);
         }
 
-        _countLabel.Text = stack is { Count: > 1 } ? $"x{stack.Count}" : string.Empty;
-        if (stack == null)
+        _countLabel.Text = item is { Count: > 1 } ? $"x{item.Count}" : string.Empty;
+        if (item == null)
         {
             _countLabel.Tooltip = string.Empty;
             _iconHost.Tooltip = string.Empty;
@@ -77,21 +91,29 @@ public sealed class ItemSlot : Panel
         }
         else
         {
-            var itemResource = stack.Resolve(appContext);
-            if (itemResource == null)
-            {
-                _countLabel.Tooltip = string.Empty;
-                _iconHost.Tooltip = string.Empty;
-                Tooltip = string.Empty;
-                return;
-            }
-
+            var itemResource = item.Definition;
             var advancedTooltipData = new AdvancedTooltipData();
             advancedTooltipData.AdvancedTooltipItemList.Add(new AdvancedTooltipItem
             {
-                Text = itemResource.GetDisplayName(appContext),
-                Style = itemResource.ItemRarity.ToTooltipTextStyle()
+                Text = item.GetDisplayName(appContext),
+                Style = itemResource.ItemRarity.ToTooltipTextStyle(),
+                LineBreak = true
             });
+            if (item is ComposableItem composableItem)
+            {
+                foreach (var abilityItem in composableItem.Abilities)
+                {
+                    var abilityItemResource = abilityItem.Definition;
+                    advancedTooltipData.AdvancedTooltipItemList.Add(new AdvancedTooltipItem
+                    {
+                        Text = abilityItem.GetDisplayName(appContext),
+                        Style = abilityItemResource.ItemRarity.ToTooltipTextStyle(),
+                        Size = ThemeFontKind.Tiny,
+                        LineBreak = true
+                    });
+                }
+            }
+
             var toolTip = advancedTooltipData.ToToolTip();
             _countLabel.Tooltip = toolTip;
             _iconHost.Tooltip = toolTip;

@@ -14,12 +14,12 @@ public static class LootTableService
     /// <para>Roll every entry in a loot table and merge identical results.</para>
     /// <para>抽取战利品表的所有条目，并合并相同物品。</para>
     /// </summary>
-    public static IReadOnlyList<ItemStack> Roll(GameAppContext appContext, ResourceRef tableReference)
+    public static IReadOnlyList<BaseItem> Roll(GameAppContext appContext, ResourceRef tableReference)
     {
         var table = appContext.DataRepository.Get<LootTableResource>(tableReference);
         if (table == null || table.Entries.Count == 0)
         {
-            return Array.Empty<ItemStack>();
+            return Array.Empty<BaseItem>();
         }
 
         var totalWeight = table.Entries
@@ -27,13 +27,13 @@ public static class LootTableService
             .Sum(static entry => entry.Weight);
         if (totalWeight <= 0.0F)
         {
-            return Array.Empty<ItemStack>();
+            return Array.Empty<BaseItem>();
         }
 
         var rollsMin = Math.Max(0, table.RollsMin);
         var rollsMax = Math.Max(rollsMin, table.RollsMax);
         var rolls = Random.Shared.Next(rollsMin, rollsMax + 1);
-        var result = new List<ItemStack>();
+        var result = new List<BaseItem>();
 
         for (var roll = 0; roll < rolls; roll++)
         {
@@ -63,19 +63,19 @@ public static class LootTableService
             var maxCount = Math.Max(minCount, selected.MaxCount);
             var count = Random.Shared.Next(minCount, maxCount + 1);
             var existing = result.FirstOrDefault(stack =>
-                stack.Item.TargetPackId == selected.Item.TargetPackId &&
-                stack.Item.ResourceId == selected.Item.ResourceId);
+                stack.DefinitionRef.TargetPackId == selected.Item.TargetPackId &&
+                stack.DefinitionRef.ResourceId == selected.Item.ResourceId);
             if (existing != null)
             {
                 existing.Count += count;
                 continue;
             }
 
-            result.Add(new ItemStack
+            var item = ItemFactory.Create(appContext, selected.Item, count);
+            if (item != null)
             {
-                Item = selected.Item.Clone(),
-                Count = count
-            });
+                result.Add(item);
+            }
         }
 
         return result;

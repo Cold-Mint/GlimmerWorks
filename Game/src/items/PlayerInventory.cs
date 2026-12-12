@@ -25,11 +25,11 @@ public sealed class PlayerInventory : IItemStore
     /// </summary>
     public int Revision => Volatile.Read(ref _revision);
 
-    public IReadOnlyList<ItemStack> GetStacks()
+    public IReadOnlyList<BaseItem> GetStacks()
     {
         lock (_sync)
         {
-            var result = new List<ItemStack>(HotbarSize + BackpackSize);
+            var result = new List<BaseItem>(HotbarSize + BackpackSize);
             result.AddRange(_hotbar.GetStacks());
             result.AddRange(_backpack.GetStacks());
             return result;
@@ -50,7 +50,7 @@ public sealed class PlayerInventory : IItemStore
     /// <para>The selected hotbar item stack, or <c>null</c> when the slot is empty.</para>
     /// <para>当前选中的快捷栏物品，空槽时返回 <c>null</c>。</para>
     /// </summary>
-    public ItemStack? SelectedItem
+    public BaseItem? SelectedItem
     {
         get
         {
@@ -72,7 +72,7 @@ public sealed class PlayerInventory : IItemStore
         }
     }
 
-    public void SetHotbarSlot(int index, ItemStack? stack)
+    public void SetHotbarSlot(int index, BaseItem? stack)
     {
         if (index is < 0 or >= HotbarSize)
         {
@@ -86,7 +86,7 @@ public sealed class PlayerInventory : IItemStore
         }
     }
 
-    public void SetBackpackSlot(int index, ItemStack? stack)
+    public void SetBackpackSlot(int index, BaseItem? stack)
     {
         if (index is < 0 or >= BackpackSize)
         {
@@ -108,7 +108,7 @@ public sealed class PlayerInventory : IItemStore
     /// <para>True when the item was accepted; false when the backpack is full.</para>
     /// <para>成功放入时返回 true；背包已满时返回 false。</para>
     /// </returns>
-    public bool TryAddToBackpack(ItemStack stack)
+    public bool TryAddToBackpack(BaseItem stack)
     {
         lock (_sync)
         {
@@ -126,7 +126,7 @@ public sealed class PlayerInventory : IItemStore
     /// <para>Add a picked-up item, preferring the hotbar and then the backpack.</para>
     /// <para>加入拾取物品，优先放入快捷栏，快捷栏满后再放入背包。</para>
     /// </summary>
-    public bool TryAddItem(ItemStack stack)
+    public bool TryAddItem(BaseItem stack)
     {
         lock (_sync)
         {
@@ -201,7 +201,7 @@ public sealed class PlayerInventory : IItemStore
     /// <para>Take a snapshot of the hotbar for rendering.</para>
     /// <para>获取快捷栏快照，供渲染使用。</para>
     /// </summary>
-    public ItemStack?[] GetHotbarSnapshot()
+    public BaseItem?[] GetHotbarSnapshot()
     {
         lock (_sync)
         {
@@ -213,7 +213,7 @@ public sealed class PlayerInventory : IItemStore
     /// <para>Take a snapshot of the backpack for rendering.</para>
     /// <para>获取背包快照，供渲染使用。</para>
     /// </summary>
-    public ItemStack?[] GetBackpackSnapshot()
+    public BaseItem?[] GetBackpackSnapshot()
     {
         lock (_sync)
         {
@@ -247,7 +247,7 @@ public sealed class PlayerInventory : IItemStore
     /// <para>Get the stack in one slot.</para>
     /// <para>获取一个槽位中的物品堆叠。</para>
     /// </summary>
-    public ItemStack? GetSlot(InventorySlotRef slot)
+    public BaseItem? GetSlot(InventorySlotRef slot)
     {
         lock (_sync)
         {
@@ -259,7 +259,7 @@ public sealed class PlayerInventory : IItemStore
     /// <para>Set the stack in one hotbar/backpack slot.</para>
     /// <para>设置快捷栏或背包某个槽位的物品。</para>
     /// </summary>
-    public void SetSlot(InventorySlotRef slot, ItemStack? stack)
+    public void SetSlot(InventorySlotRef slot, BaseItem? stack)
     {
         lock (_sync)
         {

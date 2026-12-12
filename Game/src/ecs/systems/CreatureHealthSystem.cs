@@ -86,11 +86,13 @@ public class CreatureHealthSystem : GameSystem
                 continue;
             }
 
-            ItemDropFactory.Spawn(GameWorld, transform.Position, new ItemStack
+            var item = ItemFactory.Create(AppContext, part.Item);
+            if (item == null)
             {
-                Item = part.Item.Clone(),
-                Count = 1
-            });
+                continue;
+            }
+
+            ItemDropFactory.Spawn(GameWorld, transform.Position, item);
         }
     }
 }

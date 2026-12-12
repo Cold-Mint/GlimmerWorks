@@ -18,6 +18,15 @@ public abstract class AbilityItemResource : ItemResource
     [TomlPropertyName("cooldown_ticks")]
     public int CooldownTicks { get; set; } = 5;
 
+
+    /// <summary>
+    /// <para>Material added to the composable item</para>
+    /// <para>附加到可组合物品上的材质</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("additional_material_layers")]
+    public List<MaterialLayer> AdditionalMaterialLayers { get; set; } = [];
+
     /// <summary>
     /// <para>Whether this ability item can be used without being inserted into a composable item.</para>
     /// <para>该能力物品是否可以脱离可组合物品单独使用。</para>
@@ -25,4 +34,13 @@ public abstract class AbilityItemResource : ItemResource
     [UsedImplicitly]
     [TomlPropertyName("can_use_alone")]
     public bool CanUseAlone { get; set; } = true;
+
+    public override void BeforeRegister(string selfPackId)
+    {
+        base.BeforeRegister(selfPackId);
+        foreach (var layer in AdditionalMaterialLayers)
+        {
+            SetRequesterPackId(layer.Material, selfPackId);
+        }
+    }
 }

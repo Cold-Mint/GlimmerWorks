@@ -13,12 +13,12 @@ namespace GlimmerWorks.Engine.Mods.Resources;
 public abstract class ItemResource : Resource
 {
     /// <summary>
-    /// <para>Materials used to draw the item.</para>
-    /// <para>用于绘制物品的材质列表。</para>
+    /// <para>Material layers used to draw the item, in draw order.</para>
+    /// <para>用于绘制物品的材质图层，按绘制顺序排列。</para>
     /// </summary>
     [UsedImplicitly]
-    [TomlPropertyName("material_list")]
-    public List<ResourceRef> MaterialList { get; set; } = [];
+    [TomlPropertyName("material_layers")]
+    public List<MaterialLayer> MaterialLayerList { get; set; } = [];
 
     /// <summary>
     /// <para>Tags used by recipes and other matching rules. An item can have multiple tags.</para>
@@ -69,9 +69,9 @@ public abstract class ItemResource : Resource
     public override void BeforeRegister(string selfPackId)
     {
         base.BeforeRegister(selfPackId);
-        foreach (var material in MaterialList)
+        foreach (var layer in MaterialLayerList)
         {
-            SetRequesterPackId(material, selfPackId);
+            SetRequesterPackId(layer.Material, selfPackId);
         }
     }
 

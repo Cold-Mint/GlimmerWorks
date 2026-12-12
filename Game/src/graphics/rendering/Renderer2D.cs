@@ -213,7 +213,9 @@ public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu
         var result = appContext.AssetsPackManager.FindAsset<Material>(appContext, reference);
         if (!result.Exist || result.Result == null)
         {
-            LogCat.Error($"Renderer2D: failed to load material '{reference.ResourceId}'.");
+            LogCat.Error(
+                $"Renderer2D: failed to load material '{reference.TargetPackId}:{reference.ResourceId}' " +
+                $"(type={reference.ResourceType}, requester={reference.RequesterPackId}).");
             return null;
         }
 

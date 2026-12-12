@@ -27,6 +27,33 @@ public class MiningAbilityItem(MiningAbilityItemResource resource, ItemStatus it
         TileLayerTypes.BackGroud
     ];
 
+
+    private static TileLayerTypes? FindMineLayer(WorldContext world, TileVector tile,
+        int mineableLayers)
+    {
+        foreach (var layer in MiningLayerOrder)
+        {
+            if ((mineableLayers & (int)layer) == 0 || world.IsTileLayerEmpty(tile, layer))
+            {
+                continue;
+            }
+
+            return layer;
+        }
+
+        return null;
+    }
+
+    private static bool IsInRange(TileVector tile, Vector2 playerPosition, float rangeTiles)
+    {
+        var tileCenterX = (tile.X + 0.5F) * EngineConstant.TilePixelSize;
+        var tileCenterY = (tile.Y + 0.5F) * EngineConstant.TilePixelSize;
+        var dx = tileCenterX - playerPosition.X;
+        var dy = tileCenterY - playerPosition.Y;
+        var rangePixels = MathF.Max(0.0F, rangeTiles) * EngineConstant.TilePixelSize;
+        return dx * dx + dy * dy <= rangePixels * rangePixels;
+    }
+
     protected override bool DoAbilityUse(AppContext appContext, ItemUseContext context)
     {
         if (!context.MainAction ||
@@ -76,31 +103,5 @@ public class MiningAbilityItem(MiningAbilityItemResource resource, ItemStatus it
         }
 
         return result != TileDamageResult.None;
-    }
-
-    private static TileLayerTypes? FindMineLayer(WorldContext world, TileVector tile,
-        int mineableLayers)
-    {
-        foreach (var layer in MiningLayerOrder)
-        {
-            if ((mineableLayers & (int)layer) == 0 || world.IsTileLayerEmpty(tile, layer))
-            {
-                continue;
-            }
-
-            return layer;
-        }
-
-        return null;
-    }
-
-    private static bool IsInRange(TileVector tile, Vector2 playerPosition, float rangeTiles)
-    {
-        var tileCenterX = (tile.X + 0.5F) * EngineConstant.TilePixelSize;
-        var tileCenterY = (tile.Y + 0.5F) * EngineConstant.TilePixelSize;
-        var dx = tileCenterX - playerPosition.X;
-        var dy = tileCenterY - playerPosition.Y;
-        var rangePixels = MathF.Max(0.0F, rangeTiles) * EngineConstant.TilePixelSize;
-        return dx * dx + dy * dy <= rangePixels * rangePixels;
     }
 }

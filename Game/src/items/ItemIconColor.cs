@@ -1,4 +1,5 @@
 using FontStashSharp;
+using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Game.Graphics;
 using GlimmerWorks.Engine.Items;
 
@@ -10,20 +11,25 @@ namespace GlimmerWorks.Game.Items;
 /// </summary>
 public static class ItemIconColor
 {
-    public static FSColor Get(GameAppContext appContext, ItemStack? stack)
+    public static FSColor Get(GameAppContext appContext, BaseItem? item)
     {
-        if (stack == null)
+        if (item == null)
         {
             return new FSColor(70, 70, 70, 255);
         }
 
-        var materials = ItemAssembly.GetMaterialList(appContext, stack);
-        if (materials.Count == 0)
+        return Get(appContext, item.GetMaterialLayers());
+    }
+
+    public static FSColor Get(GameAppContext appContext, IReadOnlyList<MaterialLayer> materialLayers)
+    {
+        if (materialLayers.Count == 0)
         {
             return new FSColor(128, 128, 128, 255);
         }
 
-        var material = appContext.AssetsPackManager.FindAsset<Material>(appContext, materials[0]).Result;
+        var material = appContext.AssetsPackManager
+            .FindAsset<Material>(appContext, materialLayers[0].Material).Result;
         var pixels = material?.Texture?.Pixels;
         if (pixels is not { Length: >= 4 })
         {

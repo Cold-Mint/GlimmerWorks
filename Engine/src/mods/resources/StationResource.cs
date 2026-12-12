@@ -21,12 +21,14 @@ public class StationResource : Resource
 {
     /// <summary>
     /// <para>
-    /// Station UI kind. Use <c>crafting</c> for normal recipe/storage stations and
-    /// <c>creature_editor</c> for the creature part editor.
+    /// Station UI kind. Use <c>crafting</c> for normal recipe/storage stations,
+    /// <c>creature_editor</c> for the creature part editor, <c>refactor</c> for the
+    /// composable-item refactor table and <c>name_editor</c> for the item naming station.
     /// </para>
     /// <para>
     /// 站台界面类型。普通配方/存储站台使用 <c>crafting</c>，生物部件编辑站台使用
-    /// <c>creature_editor</c>。
+    /// <c>creature_editor</c>，可组合物品重构台使用 <c>refactor</c>，物品命名台使用
+    /// <c>name_editor</c>。
     /// </para>
     /// </summary>
     [UsedImplicitly]
@@ -39,6 +41,26 @@ public class StationResource : Resource
     /// </summary>
     public bool IsCreatureEditor =>
         string.Equals(Ui?.Trim(), "creature_editor", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// <para>Whether this station opens the composable-item refactor table.</para>
+    /// <para>该站台是否打开可组合物品重构台。</para>
+    /// </summary>
+    public bool IsRefactor =>
+        string.Equals(Ui?.Trim(), "refactor", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// <para>Whether this station opens the item naming editor.</para>
+    /// <para>该站台是否打开物品命名编辑器。</para>
+    /// </summary>
+    public bool IsNameEditor =>
+        string.Equals(Ui?.Trim(), "name_editor", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// <para>Whether this station uses the normal crafting/storage UI.</para>
+    /// <para>该站台是否使用普通的配方/存储界面。</para>
+    /// </summary>
+    public bool IsCrafting => !IsCreatureEditor && !IsRefactor && !IsNameEditor;
 
     /// <summary>
     /// <para>The recipe group shown by this station.</para>

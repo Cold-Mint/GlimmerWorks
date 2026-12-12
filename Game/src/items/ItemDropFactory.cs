@@ -16,7 +16,7 @@ namespace GlimmerWorks.Game.Items;
 /// </summary>
 public static class ItemDropFactory
 {
-    public static Entity Spawn(GameWorldContext world, Vector2 position, ItemStack stack)
+    public static Entity Spawn(GameWorldContext world, Vector2 position, BaseItem item)
     {
         var entityManager = world.EntityManager;
         var entity = entityManager.CreateEntity(new Transform2D
@@ -33,15 +33,15 @@ public static class ItemDropFactory
         });
         entityManager.AddComponent(entity, new DroppedItemComponent
         {
-            Stack = stack,
+            Stack = item,
             PickupDelaySeconds = 0.35F,
             PickupRadiusTiles = 1.6F,
             AgeSeconds = 0.0F,
             LifetimeSeconds = 300.0F
         });
 
-        var materials = ItemAssembly.GetMaterialList((GameAppContext)world.AppContext, stack);
-        var material = materials.Count > 0 ? materials[0].Clone() : null;
+        var materialLayers = item.GetMaterialLayers();
+        var material = materialLayers.Count > 0 ? materialLayers[0].Material.Clone() : null;
         entityManager.AddComponent(entity, new SpriteComponent
         {
             Material = material,
@@ -51,7 +51,7 @@ public static class ItemDropFactory
         });
 
         LogCat.Info(
-            $"[ItemDrop] spawn item={stack.Item.ResourceId} count={stack.Count} " +
+            $"[ItemDrop] spawn item={item.Definition.ResourceId} count={item.Count} " +
             $"at=({position.X:F1},{position.Y:F1})");
         return entity;
     }

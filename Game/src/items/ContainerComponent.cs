@@ -30,7 +30,7 @@ public sealed class ContainerComponent(GameWorldContext world)
                 return existing;
             }
 
-            var container = new StationStorage(station, zones, (GameAppContext)world.AppContext);
+            var container = CreateStorage(station, zones);
             _containers[tile] = container;
             return container;
         }
@@ -63,7 +63,9 @@ public sealed class ContainerComponent(GameWorldContext world)
                 {
                     Tile = tile,
                     Station = storage.Definition,
-                    Slots = storage.GetSlotSnapshot()
+                    Slots = storage is RefactorStationStorage refactor
+                        ? refactor.CreateSaveSnapshot()
+                        : storage.GetSlotSnapshot()
                 });
             }
 
@@ -83,12 +85,20 @@ public sealed class ContainerComponent(GameWorldContext world)
             foreach (var snapshot in snapshots)
             {
                 var zones = snapshot.Station.GetEffectiveZones();
-                var storage = new StationStorage(snapshot.Station, zones,
-                    (GameAppContext)world.AppContext);
+                var storage = CreateStorage(snapshot.Station, zones);
                 storage.RestoreSnapshot(snapshot.Slots);
                 _containers[snapshot.Tile] = storage;
             }
         }
+    }
+
+    private StationStorage CreateStorage(StationResource station,
+        IReadOnlyList<StationZoneResource> zones)
+    {
+        var appContext = (GameAppContext)world.AppContext;
+        return station.IsRefactor
+            ? new RefactorStationStorage(station, zones, appContext)
+            : new StationStorage(station, zones, appContext);
     }
 }
 
@@ -114,5 +124,5 @@ public sealed class ContainerSnapshot
     /// <para>The raw slot contents captured from the container.</para>
     /// <para>从容器捕获的原始槽位内容。</para>
     /// </summary>
-    public IReadOnlyList<ItemStack?> Slots { get; init; } = [];
+    public IReadOnlyList<BaseItem?> Slots { get; init; } = [];
 }

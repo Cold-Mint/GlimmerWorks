@@ -30,12 +30,12 @@ public static class SaveGameMapper
 
         foreach (var stack in world.Inventory.GetHotbarSnapshot())
         {
-            data.Hotbar.Add(stack == null ? new SavedItemStack() : SaveStack(stack));
+            data.Hotbar.Add(stack == null ? new SavedItem() : SaveItem(stack));
         }
 
         foreach (var stack in world.Inventory.GetBackpackSnapshot())
         {
-            data.Backpack.Add(stack == null ? new SavedItemStack() : SaveStack(stack));
+            data.Backpack.Add(stack == null ? new SavedItem() : SaveItem(stack));
         }
 
         return data;
@@ -46,12 +46,12 @@ public static class SaveGameMapper
         world.Inventory.Clear();
         for (var index = 0; index < data.Hotbar.Count && index < PlayerInventory.HotbarSize; index++)
         {
-            world.Inventory.SetHotbarSlot(index, LoadStack(data.Hotbar[index]));
+            world.Inventory.SetHotbarSlot(index, LoadItem(appContext, data.Hotbar[index]));
         }
 
         for (var index = 0; index < data.Backpack.Count && index < PlayerInventory.BackpackSize; index++)
         {
-            world.Inventory.SetBackpackSlot(index, LoadStack(data.Backpack[index]));
+            world.Inventory.SetBackpackSlot(index, LoadItem(appContext, data.Backpack[index]));
         }
 
         world.Inventory.SelectedIndex = data.SelectedHotbarIndex;
@@ -98,8 +98,7 @@ public static class SaveGameMapper
         foreach (var entity in drops)
         {
             if (!world.EntityManager.TryGetComponent<Transform2D>(entity, out var transform) ||
-                !world.EntityManager.TryGetComponent<DroppedItemComponent>(entity, out var drop) ||
-                drop.Stack == null)
+                !world.EntityManager.TryGetComponent<DroppedItemComponent>(entity, out var drop))
             {
                 continue;
             }
@@ -108,7 +107,7 @@ public static class SaveGameMapper
             {
                 X = transform.Position.X,
                 Y = transform.Position.Y,
-                Stack = SaveStack(drop.Stack)
+                Item = SaveItem(drop.Stack)
             });
         }
 
@@ -131,7 +130,7 @@ public static class SaveGameMapper
                 saved.Slots.Add(new SavedContainerSlot
                 {
                     Index = index,
-                    Stack = SaveStack(stack)
+                    Item = SaveItem(stack)
                 });
             }
 
@@ -176,7 +175,7 @@ public static class SaveGameMapper
 
         foreach (var drop in data.DroppedItems)
         {
-            var stack = LoadStack(drop.Stack);
+            var stack = LoadItem(appContext, drop.Item);
             if (stack == null)
             {
                 continue;
@@ -209,7 +208,7 @@ public static class SaveGameMapper
                 slotCount += System.Math.Max(0, zone.GetMaxSlots());
             }
 
-            var slots = new ItemStack?[slotCount];
+            var slots = new BaseItem?[slotCount];
             foreach (var savedSlot in saved.Slots)
             {
                 if (savedSlot.Index < 0 || savedSlot.Index >= slots.Length)
@@ -217,7 +216,7 @@ public static class SaveGameMapper
                     continue;
                 }
 
-                slots[savedSlot.Index] = LoadStack(savedSlot.Stack);
+                slots[savedSlot.Index] = LoadItem(appContext, savedSlot.Item);
             }
 
             snapshots.Add(new ContainerSnapshot
@@ -242,25 +241,29 @@ public static class SaveGameMapper
         };
     }
 
-    private static SavedItemStack SaveStack(ItemStack stack)
+    private static SavedItem SaveItem(BaseItem item)
     {
-        var saved = new SavedItemStack
+        var saved = new SavedItem
         {
-            Item = SavedResourceRef.From(stack.Item),
-            Count = stack.Count
+            Item = SavedResourceRef.From(item.DefinitionRef),
+            Count = item.Count,
+            CustomName = item.CustomName
         };
-        foreach (var ability in stack.Abilities)
+        if (item is ComposableItem composable)
         {
-            saved.Abilities.Add(SavedResourceRef.From(ability));
+            foreach (var ability in composable.Abilities)
+            {
+                saved.Abilities.Add(SavedResourceRef.From(ability.DefinitionRef));
+            }
         }
 
-        if (stack.CapturedCreature != null)
+        if (item.CapturedCreature != null)
         {
             saved.CapturedCreature = new SavedCapturedCreature
             {
-                Definition = SavedResourceRef.From(stack.CapturedCreature.Definition)
+                Definition = SavedResourceRef.From(item.CapturedCreature.Definition)
             };
-            foreach (var part in stack.CapturedCreature.Parts)
+            foreach (var part in item.CapturedCreature.Parts)
             {
                 saved.CapturedCreature.Parts.Add(new SavedCapturedPart
                 {
@@ -273,21 +276,31 @@ public static class SaveGameMapper
         return saved;
     }
 
-    private static ItemStack? LoadStack(SavedItemStack saved)
+    private static BaseItem? LoadItem(GameAppContext appContext, SavedItem saved)
     {
         if (string.IsNullOrEmpty(saved.Item.ResourceId))
         {
             return null;
         }
 
-        var stack = new ItemStack
+        var item = ItemFactory.Create(appContext, saved.Item.ToResourceRef(),
+            System.Math.Max(1, saved.Count));
+        if (item == null)
         {
-            Item = saved.Item.ToResourceRef(),
-            Count = System.Math.Max(1, saved.Count)
-        };
-        foreach (var ability in saved.Abilities)
+            return null;
+        }
+
+        item.CustomName = saved.CustomName ?? string.Empty;
+
+        if (item is ComposableItem composable)
         {
-            stack.Abilities.Add(ability.ToResourceRef());
+            foreach (var ability in saved.Abilities)
+            {
+                if (ItemFactory.Create(appContext, ability.ToResourceRef()) is AbilityItem abilityItem)
+                {
+                    composable.Abilities.Add(abilityItem);
+                }
+            }
         }
 
         if (saved.CapturedCreature != null)
@@ -305,9 +318,9 @@ public static class SaveGameMapper
                 });
             }
 
-            stack.CapturedCreature = captured;
+            item.CapturedCreature = captured;
         }
 
-        return stack;
+        return item;
     }
 }

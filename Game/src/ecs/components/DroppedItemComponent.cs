@@ -14,7 +14,7 @@ public struct DroppedItemComponent : IComponent
     /// <para>The item stack carried by this drop.</para>
     /// <para>掉落物携带的物品实例。</para>
     /// </summary>
-    public ItemStack Stack { get; set; }
+    public BaseItem Stack { get; set; }
 
     /// <summary>
     /// <para>Seconds before the drop can be picked up.</para>

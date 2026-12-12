@@ -1,25 +1,85 @@
 using GlimmerWorks.Engine.Mods;
+using GlimmerWorks.Engine.Mods.Resources;
 
 namespace GlimmerWorks.Engine.Items;
 
 /// <summary>
-/// <para>Item</para>
-/// <para>物品基类</para>
+/// <para>Runtime item base class. It stores the item definition, count and item-specific state.</para>
+/// <para>运行时物品基类。保存物品定义、数量和物品自身的状态。</para>
 /// </summary>
-public class BaseItem<T>(T resource, ItemStatus itemStatus) where T : Resource
+public abstract class BaseItem(ItemResource definition, ItemStatus itemStatus)
 {
     /// <summary>
-    /// <para>Get resources</para>
-    /// <para>获取资源</para>
+    /// <para>The item definition this instance was created from.</para>
+    /// <para>创建该实例所使用的物品定义。</para>
     /// </summary>
-    public T Resource => resource;
+    public ItemResource Definition { get; } = definition;
+
+    /// <summary>
+    /// <para>A reference to the item definition, used by saves and cross-pack lookups.</para>
+    /// <para>指向物品定义的引用，用于存档和跨包查找。</para>
+    /// </summary>
+    public ResourceRef DefinitionRef { get; } = new()
+    {
+        RequesterPackId = definition.PackId,
+        TargetPackId = definition.PackId,
+        ResourceType = definition.ResourceTypeName,
+        ResourceId = definition.ResourceId
+    };
 
     /// <summary>
     /// <para>Item status</para>
     /// <para>物品状态</para>
     /// </summary>
-    public ItemStatus ItemStatus => itemStatus;
+    public ItemStatus ItemStatus { get; } = itemStatus;
 
+    /// <summary>
+    /// <para>The number of items in this instance.</para>
+    /// <para>该物品实例的数量。</para>
+    /// </summary>
+    public int Count
+    {
+        get => ItemStatus.Count;
+        set => ItemStatus.Count = value;
+    }
+
+    /// <summary>
+    /// <para>Optional player-given name. Empty means the item uses its definition name.</para>
+    /// <para>可选的玩家自定义名称。为空时使用物品定义名称。</para>
+    /// </summary>
+    public string CustomName { get; set; } = string.Empty;
+
+    /// <summary>
+    /// <para>Whether this item currently stores other items (for example a composed tool).</para>
+    /// <para>该物品当前是否保存了其他物品（例如已装配的工具）。</para>
+    /// </summary>
+    public virtual bool HasChildItems => false;
+
+    /// <summary>
+    /// <para>Get the player-given name when present, otherwise the definition name.</para>
+    /// <para>优先返回玩家自定义名称，否则返回物品定义名称。</para>
+    /// </summary>
+    public string GetDisplayName(AppContext appContext)
+    {
+        return string.IsNullOrWhiteSpace(CustomName)
+            ? Definition.GetDisplayName(appContext)
+            : CustomName;
+    }
+
+    /// <summary>
+    /// <para>The creature stored in a capsule item, or <c>null</c> for an empty capsule.</para>
+    /// <para>胶囊物品中保存的生物；空胶囊为 <c>null</c>。</para>
+    /// </summary>
+    public CapturedCreatureData? CapturedCreature { get; set; }
+
+    /// <summary>
+    /// <para>Get the material layers owned by this item's definition.</para>
+    /// <para>获取该物品定义自身的材质图层。</para>
+    /// </summary>
+    public virtual IReadOnlyList<MaterialLayer> GetMaterialLayers()
+    {
+        return Definition.MaterialLayerList;
+    }
 
     /// <summary>
     /// <para>CheckItemStatus</para>
@@ -58,8 +118,31 @@ public class BaseItem<T>(T resource, ItemStatus itemStatus) where T : Resource
         return DoUse(appContext, context);
     }
 
+    /// <summary>
+    /// <para>Use this item as a child of a composable item.</para>
+    /// <para>把该物品作为可组合物品的子物品使用。</para>
+    /// </summary>
+    public virtual bool OnComposedUse(AppContext appContext, ItemUseContext context)
+    {
+        return OnUse(appContext, context);
+    }
+
     protected virtual bool DoUse(AppContext appContext, ItemUseContext context)
     {
         return false;
     }
+}
+
+/// <summary>
+/// <para>Runtime item base class with a strongly typed item definition.</para>
+/// <para>带强类型物品定义的运行时物品基类。</para>
+/// </summary>
+public abstract class BaseItem<T>(T resource, ItemStatus itemStatus)
+    : BaseItem(resource, itemStatus) where T : ItemResource
+{
+    /// <summary>
+    /// <para>The strongly typed item definition.</para>
+    /// <para>强类型的物品定义。</para>
+    /// </summary>
+    public T Resource => (T)Definition;
 }

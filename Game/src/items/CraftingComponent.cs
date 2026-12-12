@@ -27,7 +27,7 @@ public sealed class CraftingComponent(GameWorldContext world)
     /// <para>Collect the player's hotbar and backpack stacks.</para>
     /// <para>收集玩家快捷栏与背包中的物品。</para>
     /// </summary>
-    public IReadOnlyList<ItemStack> GetInventoryItems()
+    public IReadOnlyList<BaseItem> GetInventoryItems()
     {
         return world.Inventory.GetStacks();
     }
@@ -139,7 +139,7 @@ public sealed class CraftingComponent(GameWorldContext world)
     /// </summary>
     public void GiveOutputs(IItemStore store, RecipeResource recipe)
     {
-        var outputs = RecipeService.CreateOutputs(recipe);
+        var outputs = RecipeService.CreateOutputs(_appContext, recipe);
         if (outputs.Count == 0)
         {
             return;
@@ -162,7 +162,7 @@ public sealed class CraftingComponent(GameWorldContext world)
         }
     }
 
-    private static IReadOnlyList<ItemStack> GetRecipeInputs(IItemStore store)
+    private static IReadOnlyList<BaseItem> GetRecipeInputs(IItemStore store)
     {
         return store is StationStorage stationStorage
             ? stationStorage.GetRecipeInputStacks()

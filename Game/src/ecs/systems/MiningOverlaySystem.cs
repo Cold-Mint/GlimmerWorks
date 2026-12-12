@@ -63,13 +63,10 @@ public class MiningOverlaySystem : GameSystem
         SDL.GetMouseState(out var mouseX, out var mouseY);
         var target = GetTargetTile(mouseX, mouseY, renderer.CameraPosition, renderer.CameraZoom);
         var snapshot = GameWorld.RenderSnapshot.Current;
-        var stack = GameWorld.Inventory.SelectedItem;
-        var item = stack?.Resolve(AppContext);
-        var tileReference = item?.GetTileReference();
-        if (tileReference != null)
+        if (GameWorld.Inventory.SelectedItem is TileItem tileItem)
         {
-            var tileResource = AppContext.DataRepository.Get<TileResource>(tileReference);
-            if (tileResource != null && tileResource.TileLayerTypes.IsSingleLayer())
+            var tileResource = tileItem.TileResource;
+            if (tileResource.TileLayerTypes.IsSingleLayer())
             {
                 var width = System.Math.Max(1, tileResource.Width);
                 var height = System.Math.Max(1, tileResource.Height);
@@ -103,8 +100,8 @@ public class MiningOverlaySystem : GameSystem
 
                 if (allValid)
                 {
-                    var materialReference = tileResource.MaterialList.FirstOrDefault();
-                    var material = materialReference != null ? renderer.LoadMaterial(materialReference) : null;
+                    var layer = tileResource.MaterialLayerList.FirstOrDefault();
+                    var material = layer != null ? renderer.LoadMaterial(layer.Material) : null;
                     if (material != null)
                     {
                         var ghostRect = new WorldRect(
@@ -112,6 +109,11 @@ public class MiningOverlaySystem : GameSystem
                             target.Y * (float)EngineConstant.TilePixelSize,
                             width * (float)EngineConstant.TilePixelSize,
                             height * (float)EngineConstant.TilePixelSize);
+                        ghostRect = new WorldRect(
+                            ghostRect.Left + layer!.OffsetPixels.X,
+                            ghostRect.Bottom + layer.OffsetPixels.Y,
+                            ghostRect.Width,
+                            ghostRect.Height);
                         renderer.DrawMaterialWorld(material, ghostRect,
                             new Color(120, 180, 255, 120));
                     }
@@ -150,7 +152,7 @@ public class MiningOverlaySystem : GameSystem
         foreach (var layer in HoverLayerOrder)
         {
             var status = World.GetTileStatus(tile, layer);
-            if (status?.TileResource is not { } tileResource || tileResource.MaterialList.Count == 0)
+            if (status?.TileResource is not { } tileResource || tileResource.MaterialLayerList.Count == 0)
             {
                 continue;
             }

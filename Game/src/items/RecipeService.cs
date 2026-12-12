@@ -40,7 +40,7 @@ public static class RecipeService
     /// <para>查找所有输入标签能够被给定物品满足的配方。</para>
     /// </summary>
     public static IReadOnlyList<RecipeResource> FindMatchingRecipes(GameAppContext appContext,
-        IEnumerable<ItemStack> items)
+        IEnumerable<BaseItem> items)
     {
         return FindMatchingRecipes(appContext, null, items);
     }
@@ -50,7 +50,7 @@ public static class RecipeService
     /// <para>在某个配方组内查找可用配方。传入 <c>null</c> 表示搜索所有配方组。</para>
     /// </summary>
     public static IReadOnlyList<RecipeResource> FindMatchingRecipes(GameAppContext appContext,
-        string? recipeGroup, IEnumerable<ItemStack> items)
+        string? recipeGroup, IEnumerable<BaseItem> items)
     {
         var itemList = items.ToArray();
         return appContext.DataRepository.GetResourceList<RecipeResource>()
@@ -71,14 +71,14 @@ public static class RecipeService
     /// </para>
     /// </summary>
     public static RecipeResource? FindBestRecipe(GameAppContext appContext, string recipeGroup,
-        IEnumerable<ItemStack> items)
+        IEnumerable<BaseItem> items)
     {
         if (string.IsNullOrWhiteSpace(recipeGroup))
         {
             return null;
         }
 
-        var itemList = items as IReadOnlyList<ItemStack> ?? items.ToArray();
+        var itemList = items as IReadOnlyList<BaseItem> ?? items.ToArray();
         return GetRecipesForGroup(appContext, recipeGroup)
             .Where(recipe => Matches(appContext, recipe, itemList))
             .OrderByDescending(recipe => recipe.Priority)
@@ -92,9 +92,9 @@ public static class RecipeService
     /// <para>Whether the given item stacks satisfy every input of a recipe.</para>
     /// <para>给定物品堆叠是否满足配方的全部输入。</para>
     /// </summary>
-    public static bool Matches(GameAppContext appContext, RecipeResource recipe, IEnumerable<ItemStack> items)
+    public static bool Matches(GameAppContext appContext, RecipeResource recipe, IEnumerable<BaseItem> items)
     {
-        var itemList = items as IReadOnlyList<ItemStack> ?? items.ToArray();
+        var itemList = items as IReadOnlyList<BaseItem> ?? items.ToArray();
         return TryBuildConsumptionPlan(appContext, recipe, itemList, out _);
     }
 
@@ -103,7 +103,7 @@ public static class RecipeService
     /// <para>构建配方将会消耗的具体物品堆叠。</para>
     /// </summary>
     public static bool TryBuildConsumptionPlan(GameAppContext appContext, RecipeResource recipe,
-        IReadOnlyList<ItemStack> items, out IReadOnlyList<RecipeConsumption> consumption)
+        IReadOnlyList<BaseItem> items, out IReadOnlyList<RecipeConsumption> consumption)
     {
         var available = new List<AvailableItem>();
         foreach (var stack in items)
@@ -113,13 +113,7 @@ public static class RecipeService
                 continue;
             }
 
-            var item = stack.Resolve(appContext);
-            if (item == null)
-            {
-                continue;
-            }
-
-            available.Add(new AvailableItem(stack, item, stack.Count));
+            available.Add(new AvailableItem(stack, stack.Definition, stack.Count));
         }
 
         foreach (var input in recipe.Inputs)
@@ -163,9 +157,9 @@ public static class RecipeService
     /// <para>Create the fixed item stacks produced by a recipe.</para>
     /// <para>创建配方产出的固定物品堆叠。</para>
     /// </summary>
-    public static IReadOnlyList<ItemStack> CreateOutputs(RecipeResource recipe)
+    public static IReadOnlyList<BaseItem> CreateOutputs(GameAppContext appContext, RecipeResource recipe)
     {
-        var result = new List<ItemStack>(recipe.Outputs.Count);
+        var result = new List<BaseItem>(recipe.Outputs.Count);
         foreach (var output in recipe.Outputs)
         {
             if (string.IsNullOrEmpty(output.Item.ResourceId))
@@ -173,11 +167,11 @@ public static class RecipeService
                 continue;
             }
 
-            result.Add(new ItemStack
+            var item = ItemFactory.Create(appContext, output.Item, Math.Max(1, output.Count));
+            if (item != null)
             {
-                Item = output.Item.Clone(),
-                Count = Math.Max(1, output.Count)
-            });
+                result.Add(item);
+            }
         }
 
         return result;
@@ -188,9 +182,9 @@ public static class RecipeService
         return string.Equals(recipe.RecipeGroup, recipeGroup, StringComparison.OrdinalIgnoreCase);
     }
 
-    private sealed class AvailableItem(ItemStack stack, ItemResource item, int remaining)
+    private sealed class AvailableItem(BaseItem stack, ItemResource item, int remaining)
     {
-        public ItemStack Stack { get; } = stack;
+        public BaseItem Stack { get; } = stack;
 
         public ItemResource Item { get; } = item;
 
@@ -204,4 +198,4 @@ public static class RecipeService
 /// <para>How many items a recipe consumes from one specific stack.</para>
 /// <para>配方从某一个具体物品堆叠中消耗的数量。</para>
 /// </summary>
-public readonly record struct RecipeConsumption(ItemStack Stack, int Count);
+public readonly record struct RecipeConsumption(BaseItem Stack, int Count);

@@ -180,7 +180,7 @@ public class CraftingStationSystem : GameSystem
             recipesTitle,
             20,
             _recipePageContent,
-            context => context?.Station is { IsCreatureEditor: false } station &&
+            context => context?.Station is { IsCrafting: true } station &&
                        !string.IsNullOrWhiteSpace(station.RecipeGroup),
             context => context?.Station is { } station
                 ? $"{station.GetDisplayName(AppContext)} · {recipesTitle}"
@@ -192,7 +192,7 @@ public class CraftingStationSystem : GameSystem
             storageTitle,
             30,
             _zonesSection,
-            context => context?.Station is { IsCreatureEditor: false } station &&
+            context => context?.Station is { IsCrafting: true } station &&
                        station.GetEffectiveZones().Count > 0,
             context => context?.Station is { } station
                 ? $"{station.GetDisplayName(AppContext)} · {storageTitle}"
@@ -534,7 +534,7 @@ public class CraftingStationSystem : GameSystem
     private void SetStationContext(ToolWindowContext? context)
     {
         var station = context?.Station;
-        if (station == null || station.IsCreatureEditor)
+        if (station == null || !station.IsCrafting)
         {
             ClearStationContext();
             return;
@@ -1076,7 +1076,7 @@ public class CraftingStationSystem : GameSystem
             }
 
             var resource = AppContext.DataRepository.Get<StationResource>(stationRef);
-            if (resource is { IsCreatureEditor: false })
+            if (resource is { IsCrafting: true })
             {
                 station = resource;
                 return true;

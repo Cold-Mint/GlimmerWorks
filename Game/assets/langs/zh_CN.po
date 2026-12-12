@@ -539,3 +539,55 @@ msgstr "取出胶囊"
 #: src/game/ecs/systems/CreatureStationSystem.cs
 msgid "Ejecting..."
 msgstr "正在取出胶囊……"
+
+#: src/game/ecs/systems/RefactorStationSystem.cs
+msgid "Modules"
+msgstr "子模块"
+
+#: src/game/ecs/systems/RefactorStationSystem.cs
+msgid "Composable Item"
+msgstr "可组合物品"
+
+#: src/game/ecs/systems/RefactorStationSystem.cs
+msgid "Drag a composable item here."
+msgstr "把可组合物品拖到这里。"
+
+#: src/game/ecs/systems/RefactorStationSystem.cs
+msgid "Drag ability items here to add or remove modules."
+msgstr "把能力物品拖到这里来增加或删除子模块。"
+
+#: src/game/ecs/systems/RefactorStationSystem.cs
+msgid "Saved."
+msgstr "已保存。"
+
+#: src/game/ecs/systems/RefactorStationSystem.cs
+msgid "Too many modules for this composable item."
+msgstr "该可组合物品容纳不下这么多子模块。"
+
+#: src/game/ecs/systems/RefactorStationSystem.cs
+msgid "Place a composable item in the slot first."
+msgstr "请先把可组合物品放入槽位。"
+
+#: src/game/ecs/systems/RefactorStationSystem.cs
+msgid "This refactor station is missing its composable or module zone."
+msgstr "该重构台缺少可组合物品槽或子模块槽。"
+
+#: src/game/ecs/systems/RefactorStationSystem.cs
+msgid "This module is already installed."
+msgstr "该子模块已经安装。"
+
+#: src/game/ecs/systems/RefactorStationSystem.cs
+msgid "Item Name"
+msgstr "物品名称"
+
+#: src/game/ecs/systems/ItemNameStationSystem.cs
+msgid "Drag any item here."
+msgstr "把任意物品拖到这里。"
+
+#: src/game/ecs/systems/ItemNameStationSystem.cs
+msgid "Place any item in the slot first."
+msgstr "请先把任意物品放入槽位。"
+
+#: src/game/ecs/systems/ItemNameStationSystem.cs
+msgid "This station has no item slot."
+msgstr "该站台没有物品槽。"

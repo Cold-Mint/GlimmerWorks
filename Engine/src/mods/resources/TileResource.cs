@@ -17,12 +17,12 @@ namespace GlimmerWorks.Engine.Mods.Resources;
 public class TileResource : Resource
 {
     /// <summary>
-    /// <para>MaterialList</para>
-    /// <para>瓦片的材质列表</para>
+    /// <para>Material layers used to draw this tile, in draw order.</para>
+    /// <para>用于绘制瓦片的材质图层，按绘制顺序排列。</para>
     /// </summary>
     [UsedImplicitly]
-    [TomlPropertyName("material_list")]
-    public List<ResourceRef> MaterialList { get; set; } = [];
+    [TomlPropertyName("material_layers")]
+    public List<MaterialLayer> MaterialLayerList { get; set; } = [];
 
     /// <summary>
     /// <para>Loot table rolled when this tile is mined.</para>
@@ -168,9 +168,10 @@ public class TileResource : Resource
     public override void BeforeRegister(string selfPackId)
     {
         base.BeforeRegister(selfPackId);
-        foreach (var material in MaterialList.Where(material => string.IsNullOrEmpty(material.RequesterPackId)))
+        foreach (var layer in MaterialLayerList.Where(layer =>
+                     string.IsNullOrEmpty(layer.Material.RequesterPackId)))
         {
-            material.RequesterPackId = selfPackId;
+            layer.Material.RequesterPackId = selfPackId;
         }
 
         if (!string.IsNullOrEmpty(LootTable.ResourceType) || !string.IsNullOrEmpty(LootTable.ResourceId))

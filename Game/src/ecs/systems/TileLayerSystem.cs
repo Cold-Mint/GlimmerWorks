@@ -147,7 +147,7 @@ public class TileLayerSystem : GameSystem
         }
 
         var tileResource = tileStatus.TileResource;
-        if (tileResource == null || tileResource.MaterialList.Count == 0)
+        if (tileResource == null || tileResource.MaterialLayerList.Count == 0)
         {
             return;
         }
@@ -168,12 +168,21 @@ public class TileLayerSystem : GameSystem
 
         // Draw every layer in material-list order: base tile first, overlay layers after it.
         // 按材质列表顺序绘制每个图层：基础瓦片在前，覆盖层在后。
-        foreach (var material in materials)
+        for (var i = 0; i < materials.Length; i++)
         {
-            if (material != null)
+            var material = materials[i];
+            if (material == null)
             {
-                renderer.DrawMaterialWorld(material, worldRect);
+                continue;
             }
+
+            var offset = tileResource.MaterialLayerList[i].OffsetPixels;
+            var layerRect = new WorldRect(
+                worldRect.Left + offset.X,
+                worldRect.Bottom + offset.Y,
+                worldRect.Width,
+                worldRect.Height);
+            renderer.DrawMaterialWorld(material, layerRect);
         }
     }
 
@@ -184,10 +193,10 @@ public class TileLayerSystem : GameSystem
             return cached;
         }
 
-        var materials = new Material?[tileResource.MaterialList.Count];
+        var materials = new Material?[tileResource.MaterialLayerList.Count];
         for (var i = 0; i < materials.Length; i++)
         {
-            materials[i] = renderer.LoadMaterial(tileResource.MaterialList[i]);
+            materials[i] = renderer.LoadMaterial(tileResource.MaterialLayerList[i].Material);
         }
 
         _materialCache[tileResource] = materials;

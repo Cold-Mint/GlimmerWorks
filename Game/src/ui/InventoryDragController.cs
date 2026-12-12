@@ -200,7 +200,7 @@ public sealed class InventoryDragController : IDisposable
         Cancel();
     }
 
-    private ItemStack? GetStack(InventorySlotRef slot)
+    private BaseItem? GetStack(InventorySlotRef slot)
     {
         return slot.Area == InventoryArea.Container
             ? Container?.GetSlot(slot.Index)

@@ -18,5 +18,5 @@ public class ComposableItemResource : ItemResource
     /// </summary>
     [UsedImplicitly]
     [TomlPropertyName("max_ability_slots")]
-    public int MaxAbilitySlots { get; set; }
+    public int MaxAbilitySlots { get; set; } = 1;
 }

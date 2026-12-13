@@ -28,6 +28,15 @@ public static class SaveGameMapper
             SelectedHotbarIndex = world.Inventory.SelectedIndex
         };
 
+        if (world.PlayerEntity is { } playerEntity &&
+            world.EntityManager.IsAlive(playerEntity) &&
+            world.EntityManager.TryGetComponent<CreatureComponent>(playerEntity, out var creature))
+        {
+            data.Health = creature.Health;
+            data.Hunger = creature.Hunger;
+            data.Magic = creature.Magic;
+        }
+
         foreach (var stack in world.Inventory.GetHotbarSnapshot())
         {
             data.Hotbar.Add(stack == null ? new SavedItem() : SaveItem(stack));
@@ -55,6 +64,28 @@ public static class SaveGameMapper
         }
 
         world.Inventory.SelectedIndex = data.SelectedHotbarIndex;
+
+        if (world.PlayerEntity is { } playerEntity &&
+            world.EntityManager.IsAlive(playerEntity) &&
+            world.EntityManager.TryGetComponent<CreatureComponent>(playerEntity, out var creature))
+        {
+            if (data.Health >= 0.0F)
+            {
+                creature.Health = Math.Clamp(data.Health, 0.0F, MathF.Max(0.0F, creature.MaxHealth));
+            }
+
+            if (data.Hunger >= 0.0F)
+            {
+                creature.Hunger = Math.Clamp(data.Hunger, 0.0F, MathF.Max(0.0F, creature.MaxHunger));
+            }
+
+            if (data.Magic >= 0.0F)
+            {
+                creature.Magic = Math.Clamp(data.Magic, 0.0F, MathF.Max(0.0F, creature.MaxMagic));
+            }
+
+            world.EntityManager.SetComponent(playerEntity, creature);
+        }
     }
 
     public static DimensionSaveData CaptureDimension(GameWorldContext world, DimensionResource dimension)

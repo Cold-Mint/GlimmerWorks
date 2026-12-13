@@ -92,6 +92,20 @@ public class TileResource : Resource
     public float Hardness { get; set; } = 100.0F;
 
     /// <summary>
+    /// <para>
+    /// Total hunger consumed by the player when this tile is fully mined. The cost is spread
+    /// across hits in proportion to the mining progress each hit makes. Zero disables the cost.
+    /// </para>
+    /// <para>
+    /// 玩家完整挖掉该瓦片总共消耗的饥饿度。消耗会按每次敲击造成的挖掘进度比例分摊。
+    /// 为零时不消耗饥饿度。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("mining_hunger_cost")]
+    public float MiningHungerCost { get; set; } = 0.0F;
+
+    /// <summary>
     /// <para>Width</para>
     /// <para>瓦片的宽度</para>
     /// </summary>

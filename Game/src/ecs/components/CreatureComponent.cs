@@ -61,6 +61,48 @@ public struct CreatureComponent : IComponent
     public float Health { get; set; }
 
     /// <summary>
+    /// <para>Maximum hunger. Zero disables hunger for this creature.</para>
+    /// <para>最大饥饿度。为零表示该生物不启用饥饿。</para>
+    /// </summary>
+    public float MaxHunger { get; set; }
+
+    /// <summary>
+    /// <para>Current hunger. Reaching zero causes starvation damage.</para>
+    /// <para>当前饥饿度。降至零后开始受到饥饿伤害。</para>
+    /// </summary>
+    public float Hunger { get; set; }
+
+    /// <summary>
+    /// <para>Hunger points lost per second.</para>
+    /// <para>每秒损失的饥饿度。</para>
+    /// </summary>
+    public float HungerDrainPerSecond { get; set; }
+
+    /// <summary>
+    /// <para>Health lost per second while hunger is zero.</para>
+    /// <para>饥饿度为零时每秒损失的生命值。</para>
+    /// </summary>
+    public float StarvationDamagePerSecond { get; set; }
+
+    /// <summary>
+    /// <para>Maximum magic. Zero disables magic for this creature.</para>
+    /// <para>最大法术值。为零表示该生物不启用法术。</para>
+    /// </summary>
+    public float MaxMagic { get; set; }
+
+    /// <summary>
+    /// <para>Current magic. Magic regenerates automatically over time.</para>
+    /// <para>当前法术值。法术值会随时间自动恢复。</para>
+    /// </summary>
+    public float Magic { get; set; }
+
+    /// <summary>
+    /// <para>Magic restored per second.</para>
+    /// <para>每秒恢复的法术值。</para>
+    /// </summary>
+    public float MagicRegenPerSecond { get; set; }
+
+    /// <summary>
     /// <para>The skeleton used to draw this creature, or empty for a single rectangle.</para>
     /// <para>用于绘制该生物的骨架；为空时使用单个矩形。</para>
     /// </summary>
@@ -124,6 +166,13 @@ public struct CreatureComponent : IComponent
             Grounded = false,
             MaxHealth = MathF.Max(0.0F, resource.MaxHealth),
             Health = MathF.Max(0.0F, resource.MaxHealth),
+            MaxHunger = MathF.Max(0.0F, resource.MaxHunger),
+            Hunger = MathF.Max(0.0F, resource.MaxHunger),
+            HungerDrainPerSecond = MathF.Max(0.0F, resource.HungerDrainPerSecond),
+            StarvationDamagePerSecond = MathF.Max(0.0F, resource.StarvationDamagePerSecond),
+            MaxMagic = MathF.Max(0.0F, resource.MaxMagic),
+            Magic = MathF.Max(0.0F, resource.MaxMagic),
+            MagicRegenPerSecond = MathF.Max(0.0F, resource.MagicRegenPerSecond),
             Skeleton = resource.Skeleton.Clone(),
             SkeletalAnimation = resource.SkeletalAnimation.Clone(),
             SkeletonRig = skeletonResource == null
@@ -151,6 +200,52 @@ public struct CreatureComponent : IComponent
     {
         var applied = MathF.Min(Health, MathF.Max(0.0F, damage));
         Health -= applied;
+        return applied;
+    }
+
+    /// <summary>
+    /// <para>Restore hunger and return the amount actually restored.</para>
+    /// <para>恢复饥饿度并返回实际恢复的量。</para>
+    /// </summary>
+    public float Feed(float amount)
+    {
+        var maxHunger = MathF.Max(0.0F, MaxHunger);
+        var applied = MathF.Min(MathF.Max(0.0F, maxHunger - Hunger), MathF.Max(0.0F, amount));
+        Hunger += applied;
+        return applied;
+    }
+
+    /// <summary>
+    /// <para>Drain hunger and return the amount actually drained.</para>
+    /// <para>消耗饥饿度并返回实际消耗的量。</para>
+    /// </summary>
+    public float DrainHunger(float amount)
+    {
+        var applied = MathF.Min(MathF.Max(0.0F, Hunger), MathF.Max(0.0F, amount));
+        Hunger -= applied;
+        return applied;
+    }
+
+    /// <summary>
+    /// <para>Restore magic and return the amount actually restored.</para>
+    /// <para>恢复法术值并返回实际恢复的量。</para>
+    /// </summary>
+    public float RestoreMagic(float amount)
+    {
+        var maxMagic = MathF.Max(0.0F, MaxMagic);
+        var applied = MathF.Min(MathF.Max(0.0F, maxMagic - Magic), MathF.Max(0.0F, amount));
+        Magic += applied;
+        return applied;
+    }
+
+    /// <summary>
+    /// <para>Drain magic and return the amount actually drained.</para>
+    /// <para>消耗法术值并返回实际消耗的量。</para>
+    /// </summary>
+    public float DrainMagic(float amount)
+    {
+        var applied = MathF.Min(MathF.Max(0.0F, Magic), MathF.Max(0.0F, amount));
+        Magic -= applied;
         return applied;
     }
 

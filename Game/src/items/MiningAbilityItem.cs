@@ -6,6 +6,7 @@ using GlimmerWorks.Engine.Math;
 using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Engine.World;
 using GlimmerWorks.Engine.World.Terrain;
+using GlimmerWorks.Game.Ecs.Components;
 using GlimmerWorks.Game.World;
 using AppContext = GlimmerWorks.Engine.AppContext;
 
@@ -92,6 +93,11 @@ public class MiningAbilityItem(MiningAbilityItemResource resource, ItemStatus it
         var previousProgress = context.World.GetMiningProgress(origin, layer.Value);
         var result = TileDamageService.ApplyDamage(world, origin, layer.Value, damage,
             $"tool={Resource.ResourceId}", 220);
+        if (result != TileDamageResult.None)
+        {
+            DrainMiningHunger(world, context, status.TileResource, damage, previousProgress);
+        }
+
         if (previousProgress <= 0.0F && result != TileDamageResult.None)
         {
             var hardness = MathF.Max(1.0F, status.TileResource?.Hardness ?? 100.0F);
@@ -103,5 +109,44 @@ public class MiningAbilityItem(MiningAbilityItemResource resource, ItemStatus it
         }
 
         return result != TileDamageResult.None;
+    }
+
+    /// <summary>
+    /// <para>
+    /// Charge the user's hunger for the mining progress this hit actually made. The tile's
+    /// configured cost is the total for a full break, so partial hits only pay their share.
+    /// </para>
+    /// <para>
+    /// 按本次敲击实际造成的挖掘进度扣除使用者饥饿度。瓦片配置的是完整破坏的总成本，
+    /// 因此未挖穿时只按比例扣除。
+    /// </para>
+    /// </summary>
+    private static void DrainMiningHunger(GameWorldContext world, ItemUseContext context,
+        TileResource? tileResource, float damage, float previousProgress)
+    {
+        var hungerCost = MathF.Max(0.0F, tileResource?.MiningHungerCost ?? 0.0F);
+        if (hungerCost <= 0.0F || context.User is not { } user)
+        {
+            return;
+        }
+
+        var hardness = MathF.Max(1.0F, tileResource?.Hardness ?? 100.0F);
+        var remaining = MathF.Max(0.0F, hardness - previousProgress);
+        var effectiveDamage = MathF.Min(MathF.Max(0.0F, damage), remaining);
+        if (effectiveDamage <= 0.0F)
+        {
+            return;
+        }
+
+        if (!world.EntityManager.TryGetComponent<CreatureComponent>(user, out var creature))
+        {
+            return;
+        }
+
+        var drained = creature.DrainHunger(hungerCost * effectiveDamage / hardness);
+        if (drained > 0.0F)
+        {
+            world.EntityManager.SetComponent(user, creature);
+        }
     }
 }

@@ -24,9 +24,12 @@ public class ItemUseSystem : GameSystem
 
     private int _miningHeld;
     private int _placingHeld;
+    private int _eatingHeld;
+    private int _eatRequested;
     private long _currentTick;
     private long _lastActionTick = long.MinValue / 2;
     private long _lastEmptyActionTick = long.MinValue / 2;
+    private long _lastFoodActionTick = long.MinValue / 2;
 
     private ResourceRef? _emptyUseItemDefinition;
     private BaseItem? _emptyUseItem;
@@ -80,6 +83,7 @@ public class ItemUseSystem : GameSystem
             if (sdlEvent.Button.Button == 3)
             {
                 Volatile.Write(ref _placingHeld, 0);
+                Volatile.Write(ref _eatingHeld, 0);
                 return true;
             }
 
@@ -107,6 +111,16 @@ public class ItemUseSystem : GameSystem
             return false;
         }
 
+        if (IsSelectedFoodItem())
+        {
+            // Food is consumed with the secondary mouse button; tile items keep using it to place.
+            // 食物使用鼠标右键进食；方块物品仍然使用右键放置。
+            LogCat.Debug($"[ItemUse] eat hold begin at ({sdlEvent.Button.X},{sdlEvent.Button.Y})");
+            Volatile.Write(ref _eatRequested, 1);
+            Volatile.Write(ref _eatingHeld, 1);
+            return true;
+        }
+
         if (IsSelectedTileItem())
         {
             LogCat.Debug($"[ItemUse] place hold begin at ({sdlEvent.Button.X},{sdlEvent.Button.Y})");
@@ -123,19 +137,31 @@ public class ItemUseSystem : GameSystem
         var mouseFlags = SDL.GetMouseState(out var mouseX, out var mouseY);
         var miningHeld = Volatile.Read(ref _miningHeld) != 0;
         var placingHeld = Volatile.Read(ref _placingHeld) != 0;
+        var eatingHeld = Volatile.Read(ref _eatingHeld) != 0;
+        var eatRequested = Volatile.Read(ref _eatRequested) != 0;
+        if (eatRequested)
+        {
+            // A quick click may release the button before the next tick; consume the request
+            // so one right click always eats once.
+            // 快速点击可能在下一 Tick 前就松开右键，因此单独消费这次请求，保证单击也能进食。
+            Volatile.Write(ref _eatRequested, 0);
+        }
+
         if (miningHeld && (mouseFlags & SDL.MouseButtonFlags.Left) == 0)
         {
             Volatile.Write(ref _miningHeld, 0);
             miningHeld = false;
         }
 
-        if (placingHeld && (mouseFlags & SDL.MouseButtonFlags.Right) == 0)
+        if ((placingHeld || eatingHeld) && (mouseFlags & SDL.MouseButtonFlags.Right) == 0)
         {
             Volatile.Write(ref _placingHeld, 0);
+            Volatile.Write(ref _eatingHeld, 0);
             placingHeld = false;
+            eatingHeld = false;
         }
 
-        if (!miningHeld && !placingHeld)
+        if (!miningHeld && !placingHeld && !eatingHeld && !eatRequested)
         {
             return;
         }
@@ -170,13 +196,15 @@ public class ItemUseSystem : GameSystem
         }
 
         var target = GetTargetTile(mouseX, mouseY, cameraTransform.Position, camera.Zoom);
-        if (miningHeld)
+        var deltaSeconds = MathF.Min(deltaMs / 1000.0F, 0.1F);
+        if (miningHeld && deltaSeconds > 0.0F)
         {
-            var deltaSeconds = MathF.Min(deltaMs / 1000.0F, 0.1F);
-            if (deltaSeconds > 0.0F)
-            {
-                UseSelectedAbility(target, playerTransform.Position, collider, deltaSeconds);
-            }
+            UseSelectedAbility(target, playerTransform.Position, collider, deltaSeconds);
+        }
+
+        if ((eatRequested || eatingHeld) && deltaSeconds > 0.0F)
+        {
+            UseSelectedFood(target, playerTransform.Position, collider, deltaSeconds);
         }
 
         if (placingHeld)
@@ -218,25 +246,80 @@ public class ItemUseSystem : GameSystem
         ColliderComponent collider, float deltaSeconds)
     {
         var item = GameWorld.Inventory.SelectedItem;
-        if (item != null && item is not TileItem)
+        if (item != null && item is not TileItem && item is not FoodItem)
         {
+            if (!CanAffordMagic(item))
+            {
+                return;
+            }
+
+            var inventory = GameWorld.Inventory;
+            var hotbarIndex = inventory.SelectedIndex;
+            var countBefore = item.Count;
             var context = new ItemUseContext
             {
                 World = World,
+                User = GameWorld.PlayerEntity,
                 TargetTile = tile,
                 UserCollider = collider.ToBodyCollider(playerPosition),
                 MainAction = true,
                 DeltaSeconds = deltaSeconds,
-                TryUseCooldown = TryUseCooldown
+                TryUseCooldown = TryUseCooldown,
+                AdjustHunger = AdjustPlayerHunger,
+                AdjustMagic = AdjustPlayerMagic
             };
 
             if (item.OnUse(AppContext, context))
             {
+                if (item.Count < countBefore)
+                {
+                    inventory.SetHotbarSlot(hotbarIndex, item.Count > 0 ? item : null);
+                }
+
                 return;
             }
         }
 
         UseEmptyItem(tile, playerPosition, collider, deltaSeconds);
+    }
+
+    /// <summary>
+    /// <para>Eat the selected food item with the secondary mouse button.</para>
+    /// <para>使用鼠标右键吃掉当前选中的食物。</para>
+    /// </summary>
+    private void UseSelectedFood(TileVector tile, Vector2 playerPosition,
+        ColliderComponent collider, float deltaSeconds)
+    {
+        if (GameWorld.Inventory.SelectedItem is not FoodItem item)
+        {
+            return;
+        }
+
+        if (!CanAffordMagic(item))
+        {
+            return;
+        }
+
+        var context = new ItemUseContext
+        {
+            World = World,
+            User = GameWorld.PlayerEntity,
+            TargetTile = tile,
+            UserCollider = collider.ToBodyCollider(playerPosition),
+            MainAction = true,
+            DeltaSeconds = deltaSeconds,
+            TryUseCooldown = TryUseFoodCooldown,
+            AdjustHunger = AdjustPlayerHunger,
+            AdjustMagic = AdjustPlayerMagic
+        };
+
+        var inventory = GameWorld.Inventory;
+        var hotbarIndex = inventory.SelectedIndex;
+        var countBefore = item.Count;
+        if (item.OnUse(AppContext, context) && item.Count < countBefore)
+        {
+            inventory.SetHotbarSlot(hotbarIndex, item.Count > 0 ? item : null);
+        }
     }
 
     /// <summary>
@@ -257,17 +340,25 @@ public class ItemUseSystem : GameSystem
             return;
         }
 
+        if (!CanAffordMagic(emptyItem))
+        {
+            return;
+        }
+
         // The fallback item owns its own cooldown so that a held item rejecting the action
         // cannot consume the cooldown and block bare-handed use.
         // 默认物品使用独立冷却，避免手持物品拒绝操作时占用冷却并挡住空手使用。
         var context = new ItemUseContext
         {
             World = World,
+            User = GameWorld.PlayerEntity,
             TargetTile = tile,
             UserCollider = collider.ToBodyCollider(playerPosition),
             MainAction = true,
             DeltaSeconds = deltaSeconds,
-            TryUseCooldown = TryUseEmptyCooldown
+            TryUseCooldown = TryUseEmptyCooldown,
+            AdjustHunger = AdjustPlayerHunger,
+            AdjustMagic = AdjustPlayerMagic
         };
 
         emptyItem.OnUse(AppContext, context);
@@ -299,6 +390,11 @@ public class ItemUseSystem : GameSystem
         return GameWorld.Inventory.SelectedItem is TileItem;
     }
 
+    private bool IsSelectedFoodItem()
+    {
+        return GameWorld.Inventory.SelectedItem is FoodItem;
+    }
+
     private void TryPlace(TileVector tile, Vector2 playerPosition, ColliderComponent collider)
     {
         var item = GameWorld.Inventory.SelectedItem;
@@ -308,13 +404,21 @@ public class ItemUseSystem : GameSystem
         }
 
         var tileResource = tileItem.TileResource;
+        if (!CanAffordMagic(tileItem))
+        {
+            return;
+        }
+
         var context = new ItemUseContext
         {
             World = World,
+            User = GameWorld.PlayerEntity,
             TargetTile = tile,
             UserCollider = collider.ToBodyCollider(playerPosition),
             MainAction = true,
-            UseRangeTiles = PlaceRange
+            UseRangeTiles = PlaceRange,
+            AdjustHunger = AdjustPlayerHunger,
+            AdjustMagic = AdjustPlayerMagic
         };
 
         if (!tileItem.CanPlace(context) ||
@@ -350,6 +454,92 @@ public class ItemUseSystem : GameSystem
         return true;
     }
 
+    /// <summary>
+    /// <para>Whether the player currently has enough magic to use the item.</para>
+    /// <para>玩家当前是否有足够的法术值使用该物品。</para>
+    /// </summary>
+    private bool CanAffordMagic(BaseItem item)
+    {
+        var cost = item.GetUsingMagicCost();
+        if (cost <= 0.0F)
+        {
+            return true;
+        }
+
+        if (GameWorld.PlayerEntity is not { } player ||
+            !Entities.IsAlive(player) ||
+            !Entities.TryGetComponent<CreatureComponent>(player, out var creature))
+        {
+            return false;
+        }
+
+        if (creature.Magic >= cost)
+        {
+            return true;
+        }
+
+        LogCat.Debug(
+            $"[ItemUse] not enough magic item={item.Definition.ResourceId} " +
+            $"cost={cost:F1} magic={creature.Magic:F1}");
+        return false;
+    }
+
+    /// <summary>
+    /// <para>
+    /// Adjust the player creature's hunger by a signed amount. Positive restores, negative drains.
+    /// </para>
+    /// <para>
+    /// 按带符号的数量调整玩家生物的饥饿度。正数恢复，负数消耗。
+    /// </para>
+    /// </summary>
+    private float AdjustPlayerHunger(float delta)
+    {
+        if (GameWorld.PlayerEntity is not { } player ||
+            !Entities.IsAlive(player) ||
+            !Entities.TryGetComponent<CreatureComponent>(player, out var creature))
+        {
+            return 0.0F;
+        }
+
+        var applied = delta >= 0.0F
+            ? creature.Feed(delta)
+            : -creature.DrainHunger(-delta);
+        if (applied != 0.0F)
+        {
+            Entities.SetComponent(player, creature);
+        }
+
+        return applied;
+    }
+
+    /// <summary>
+    /// <para>
+    /// Adjust the player creature's magic by a signed amount. Positive restores, negative drains.
+    /// </para>
+    /// <para>
+    /// 按带符号的数量调整玩家生物的法术值。正数恢复，负数消耗。
+    /// </para>
+    /// </summary>
+    private float AdjustPlayerMagic(float delta)
+    {
+        if (GameWorld.PlayerEntity is not { } player ||
+            !Entities.IsAlive(player) ||
+            !Entities.TryGetComponent<CreatureComponent>(player, out var creature))
+        {
+            return 0.0F;
+        }
+
+        var applied = delta >= 0.0F
+            ? creature.RestoreMagic(delta)
+            : -creature.DrainMagic(-delta);
+        if (applied != 0.0F)
+        {
+            Entities.SetComponent(player, creature);
+        }
+
+        return applied;
+    }
+
     private bool TryUseEmptyCooldown(int cooldownTicks)
     {
         var now = Volatile.Read(ref _currentTick);
@@ -359,6 +549,18 @@ public class ItemUseSystem : GameSystem
         }
 
         _lastEmptyActionTick = now;
+        return true;
+    }
+
+    private bool TryUseFoodCooldown(int cooldownTicks)
+    {
+        var now = Volatile.Read(ref _currentTick);
+        if (now - _lastFoodActionTick < Math.Max(0, cooldownTicks))
+        {
+            return false;
+        }
+
+        _lastFoodActionTick = now;
         return true;
     }
 

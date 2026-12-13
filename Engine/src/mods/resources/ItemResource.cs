@@ -53,6 +53,45 @@ public abstract class ItemResource : Resource
     public ItemRarity ItemRarity { get; set; } = ItemRarity.Common;
 
     /// <summary>
+    /// <para>
+    /// Whether this item is consumed when successfully used. When true, the game removes one
+    /// item from the stack automatically after the item's action succeeds.
+    /// </para>
+    /// <para>
+    /// 该物品成功使用后是否消耗。为 true 时，物品操作成功后游戏会自动从堆叠中移除一个。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("consumable")]
+    public bool Consumable { get; set; }
+
+    /// <summary>
+    /// <para>
+    /// Hunger consumed each time this item is successfully used. Zero disables the cost.
+    /// The cost is charged once per handled use, after the item's own action succeeds.
+    /// </para>
+    /// <para>
+    /// 每次成功使用该物品时消耗的饥饿度。为零时不消耗。物品自身操作成功后按次扣除。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("useing_hunger_cost")]
+    public float UsingHungerCost { get; set; } = 0.0F;
+
+    /// <summary>
+    /// <para>
+    /// Magic consumed each time this item is successfully used. Zero disables the cost.
+    /// The cost is charged once per handled use, after the item's own action succeeds.
+    /// </para>
+    /// <para>
+    /// 每次成功使用该物品时消耗的法术值。为零时不消耗。物品自身操作成功后按次扣除。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("useing_magic_cost")]
+    public float UsingMagicCost { get; set; } = 0.0F;
+
+    /// <summary>
     /// <para>The data-pack resource type declared by this item class.</para>
     /// <para>该物品类声明的数据包资源类型。</para>
     /// </summary>

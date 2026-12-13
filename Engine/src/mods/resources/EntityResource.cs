@@ -39,6 +39,46 @@ public class EntityResource : Resource
     public float MaxHealth { get; set; } = 100.0F;
 
     /// <summary>
+    /// <para>Maximum hunger. Set to 0 to disable hunger for this creature.</para>
+    /// <para>最大饥饿度。设为 0 表示该生物不启用饥饿。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("max_hunger")]
+    public float MaxHunger { get; set; } = 100.0F;
+
+    /// <summary>
+    /// <para>Hunger points lost per second. When hunger reaches zero the creature starves.</para>
+    /// <para>每秒损失的饥饿度。饥饿度降至零后生物开始挨饿。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("hunger_drain_per_second")]
+    public float HungerDrainPerSecond { get; set; } = 1.0F;
+
+    /// <summary>
+    /// <para>Health lost per second while hunger is zero.</para>
+    /// <para>饥饿度为零时每秒损失的生命值。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("starvation_damage_per_second")]
+    public float StarvationDamagePerSecond { get; set; } = 1.0F;
+
+    /// <summary>
+    /// <para>Maximum magic. Set to 0 to disable magic for this creature.</para>
+    /// <para>最大法术值。设为 0 表示该生物不启用法术。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("max_magic")]
+    public float MaxMagic { get; set; } = 100.0F;
+
+    /// <summary>
+    /// <para>Magic restored per second.</para>
+    /// <para>每秒恢复的法术值。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("magic_regen_per_second")]
+    public float MagicRegenPerSecond { get; set; } = 2.0F;
+
+    /// <summary>
     /// <para>Horizontal movement speed in pixels per second.</para>
     /// <para>水平移动速度，单位为像素/秒。</para>
     /// </summary>

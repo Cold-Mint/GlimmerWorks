@@ -102,6 +102,7 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
         var debugPanel = activatedSystems.OfType<DebugPanelSystem>().FirstOrDefault();
         var hotbar = activatedSystems.OfType<HotbarSystem>().FirstOrDefault();
         var toolWindow = activatedSystems.OfType<ToolWindowSystem>().FirstOrDefault();
+        var vitalHud = activatedSystems.OfType<VitalHudSystem>().FirstOrDefault();
         var uiRoot = new PassthroughPanel
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -120,6 +121,11 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
         if (hotbar?.Overlay != null)
         {
             uiRoot.Widgets.Add(hotbar.Overlay);
+        }
+
+        if (vitalHud?.Overlay != null)
+        {
+            uiRoot.Widgets.Add(vitalHud.Overlay);
         }
 
         uiRoot.Widgets.Add(_worldContext.DragController.Layer);

@@ -60,6 +60,18 @@ public sealed class RenderFrameSnapshot
 
     public Size PlayerBodySize { get; init; }
 
+    public float PlayerHealth { get; init; }
+
+    public float PlayerMaxHealth { get; init; }
+
+    public float PlayerHunger { get; init; }
+
+    public float PlayerMaxHunger { get; init; }
+
+    public float PlayerMagic { get; init; }
+
+    public float PlayerMaxMagic { get; init; }
+
     public bool HasCamera { get; init; }
 
     public Vector2 CameraPrevious { get; init; }

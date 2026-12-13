@@ -31,6 +31,7 @@ public static class ItemFactory
         {
             MiningAbilityItemResource mining => new MiningAbilityItem(mining, itemStatus),
             RangedAbilityItemResource ranged => new RangedAbilityItem(ranged, itemStatus),
+            FoodItemResource food => new FoodItem(food, itemStatus),
             ComposableItemResource composable => new ComposableItem(composable, itemStatus),
             MaterialItemResource material => new MaterialItem(material, itemStatus),
             ToolItemResource tool => new ToolItem(tool, itemStatus),

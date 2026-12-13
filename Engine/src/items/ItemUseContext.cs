@@ -1,5 +1,6 @@
 using GlimmerWorks.Engine.Math;
 using GlimmerWorks.Engine.World;
+using GlimmerWorks.Engine.World.Ecs;
 
 namespace GlimmerWorks.Engine.Items;
 
@@ -28,6 +29,12 @@ public sealed class ItemUseContext
     public BodyCollider UserCollider { get; init; }
 
     /// <summary>
+    /// <para>The entity that used the item, when known.</para>
+    /// <para>使用该物品的实体；未知时为空。</para>
+    /// </summary>
+    public Entity? User { get; init; }
+
+    /// <summary>
     /// <para>Whether this is the primary action, usually the left mouse button.</para>
     /// <para>是否为主操作，通常是鼠标左键。</para>
     /// </summary>
@@ -50,4 +57,26 @@ public sealed class ItemUseContext
     /// <para>尝试消耗以 Tick 为单位的能力冷却。冷却状态由游戏层维护。</para>
     /// </summary>
     public Func<int, bool>? TryUseCooldown { get; init; }
+
+    /// <summary>
+    /// <para>
+    /// Adjust hunger by a signed amount. Positive restores, negative drains. Returns the
+    /// signed amount that was actually applied.
+    /// </para>
+    /// <para>
+    /// 按带符号的数量调整饥饿度。正数恢复，负数消耗。返回实际生效的带符号数量。
+    /// </para>
+    /// </summary>
+    public Func<float, float>? AdjustHunger { get; init; }
+
+    /// <summary>
+    /// <para>
+    /// Adjust magic by a signed amount. Positive restores, negative drains. Returns the
+    /// signed amount that was actually applied.
+    /// </para>
+    /// <para>
+    /// 按带符号的数量调整法术值。正数恢复，负数消耗。返回实际生效的带符号数量。
+    /// </para>
+    /// </summary>
+    public Func<float, float>? AdjustMagic { get; init; }
 }

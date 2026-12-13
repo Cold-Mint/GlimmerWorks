@@ -109,7 +109,63 @@ public abstract class BaseItem(ItemResource definition, ItemStatus itemStatus)
             return false;
         }
 
-        return DoUse(appContext, context);
+        if (!DoUse(appContext, context))
+        {
+            return false;
+        }
+
+        ApplyUsingHungerCost(context);
+        ApplyUsingMagicCost(context);
+        if (Definition.Consumable)
+        {
+            ItemStatus.Count--;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// <para>Get the hunger cost charged when this item is successfully used.</para>
+    /// <para>获取该物品成功使用时扣除的饥饿度。</para>
+    /// </summary>
+    public virtual float GetUsingHungerCost()
+    {
+        return MathF.Max(0.0F, Definition.UsingHungerCost);
+    }
+
+    /// <summary>
+    /// <para>Get the magic cost charged when this item is successfully used.</para>
+    /// <para>获取该物品成功使用时扣除的法术值。</para>
+    /// </summary>
+    public virtual float GetUsingMagicCost()
+    {
+        return MathF.Max(0.0F, Definition.UsingMagicCost);
+    }
+
+    /// <summary>
+    /// <para>Charge the user's configured item-use hunger cost, if any.</para>
+    /// <para>扣除使用者配置的物品使用饥饿消耗。</para>
+    /// </summary>
+    protected void ApplyUsingHungerCost(ItemUseContext context)
+    {
+        var cost = GetUsingHungerCost();
+        if (cost > 0.0F)
+        {
+            context.AdjustHunger?.Invoke(-cost);
+        }
+    }
+
+    /// <summary>
+    /// <para>Charge the user's configured item-use magic cost, if any.</para>
+    /// <para>扣除使用者配置的物品使用法术消耗。</para>
+    /// </summary>
+    protected void ApplyUsingMagicCost(ItemUseContext context)
+    {
+        var cost = GetUsingMagicCost();
+        if (cost > 0.0F)
+        {
+            context.AdjustMagic?.Invoke(-cost);
+        }
     }
 
     /// <summary>

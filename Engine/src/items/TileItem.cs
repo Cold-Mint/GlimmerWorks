@@ -94,7 +94,6 @@ public class TileItem(TileItemResource resource, TileResource tileResource, Item
             }
         }
 
-        ItemStatus.Count--;
         return true;
     }
 

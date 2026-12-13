@@ -38,10 +38,51 @@ public class ComposableItem(ComposableItemResource resource, ItemStatus itemStat
 
     protected override bool DoUse(AppContext appContext, ItemUseContext context)
     {
+        var handled = false;
         foreach (var abilityItem in Abilities)
         {
-            abilityItem.OnComposedUse(appContext, context);
+            handled |= abilityItem.OnComposedUse(appContext, context);
         }
-        return base.DoUse(appContext, context);
+
+        return handled || base.DoUse(appContext, context);
+    }
+
+    /// <summary>
+    /// <para>
+    /// The composable item's own use cost plus the composed-use cost of every inserted ability.
+    /// </para>
+    /// <para>
+    /// 可组合物品自身的使用消耗，加上所有已插入能力物品的可组合使用消耗。
+    /// </para>
+    /// </summary>
+    public override float GetUsingHungerCost()
+    {
+        var total = base.GetUsingHungerCost();
+        foreach (var abilityItem in Abilities)
+        {
+            total += MathF.Max(0.0F, abilityItem.Resource.ComposedUsingHungerCost);
+        }
+
+        return total;
+    }
+
+    /// <summary>
+    /// <para>
+    /// The composable item's own magic cost plus the composed-use magic cost of every
+    /// inserted ability.
+    /// </para>
+    /// <para>
+    /// 可组合物品自身的法术消耗，加上所有已插入能力物品的可组合使用法术消耗。
+    /// </para>
+    /// </summary>
+    public override float GetUsingMagicCost()
+    {
+        var total = base.GetUsingMagicCost();
+        foreach (var abilityItem in Abilities)
+        {
+            total += MathF.Max(0.0F, abilityItem.Resource.ComposedUsingMagicCost);
+        }
+
+        return total;
     }
 }

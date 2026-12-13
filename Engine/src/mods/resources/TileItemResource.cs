@@ -11,4 +11,10 @@ namespace GlimmerWorks.Engine.Mods.Resources;
 [DataPackResource("tile_item")]
 public class TileItemResource : ItemResource
 {
+    public TileItemResource()
+    {
+        // Placing a tile consumes the placed item unless data explicitly opts out.
+        // 放置瓦片默认消耗一个物品，除非数据显式关闭。
+        Consumable = true;
+    }
 }

@@ -18,10 +18,14 @@ namespace GlimmerWorks.Game.Items;
 public class RangedAbilityItem(RangedAbilityItemResource resource, ItemStatus itemStatus)
     : AbilityItem<RangedAbilityItemResource>(resource, itemStatus)
 {
+    protected override ItemActions GetFocusedItemActions()
+    {
+        return ItemActions.Main;
+    }
+
     protected override bool DoAbilityUse(AppContext appContext, ItemUseContext context)
     {
-        if (!context.MainAction ||
-            Resource.Damage <= 0.0F ||
+        if (Resource.Damage <= 0.0F ||
             Resource.ProjectileSpeed <= 0.0F)
         {
             return false;

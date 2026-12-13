@@ -14,11 +14,18 @@ namespace GlimmerWorks.Engine.Items;
 public class TileItem(TileItemResource resource, TileResource tileResource, ItemStatus itemStatus)
     : BaseItem<TileItemResource>(resource, itemStatus)
 {
+    private const int PlaceCooldownTicks = 2;
+
     /// <summary>
     /// <para>The tile resource this item places.</para>
     /// <para>该物品放置的瓦片资源。</para>
     /// </summary>
     public TileResource TileResource => tileResource;
+
+    protected override ItemActions GetFocusedItemActions()
+    {
+        return ItemActions.Secondary;
+    }
 
     /// <summary>
     /// <para>Whether every cell needed by this tile can be placed at the target position.</para>
@@ -26,11 +33,6 @@ public class TileItem(TileItemResource resource, TileResource tileResource, Item
     /// </summary>
     public bool CanPlace(ItemUseContext context)
     {
-        if (!context.MainAction)
-        {
-            return false;
-        }
-
         if (!tileResource.TileLayerTypes.IsSingleLayer())
         {
             return false;
@@ -60,7 +62,8 @@ public class TileItem(TileItemResource resource, TileResource tileResource, Item
 
     protected override bool DoUse(AppContext appContext, ItemUseContext context)
     {
-        if (!CanPlace(context))
+        if (!CanPlace(context) ||
+            context.TryUseCooldown?.Invoke(PlaceCooldownTicks) != true)
         {
             return false;
         }

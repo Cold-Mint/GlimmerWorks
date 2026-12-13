@@ -60,11 +60,19 @@ public class MiningOverlaySystem : GameSystem
             renderer.DrawMaterialWorld(material, progressRect, new Color(255, 255, 255, 255));
         }
 
-        SDL.GetMouseState(out var mouseX, out var mouseY);
+        var mouseFlags = SDL.GetMouseState(out var mouseX, out var mouseY);
+        var mouseDown = (mouseFlags & (SDL.MouseButtonFlags.Left | SDL.MouseButtonFlags.Right)) != 0;
         var target = GetTargetTile(mouseX, mouseY, renderer.CameraPosition, renderer.CameraZoom);
         var snapshot = GameWorld.RenderSnapshot.Current;
         if (GameWorld.Inventory.SelectedItem is TileItem tileItem)
         {
+            // Hide the placement blueprint while either mouse button is held.
+            // 按住鼠标左键或右键时隐藏放置蓝图。
+            if (mouseDown)
+            {
+                return;
+            }
+
             var tileResource = tileItem.TileResource;
             if (tileResource.TileLayerTypes.IsSingleLayer())
             {

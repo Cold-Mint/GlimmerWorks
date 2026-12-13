@@ -38,7 +38,7 @@ public sealed class ItemUseContext
     /// <para>Whether this is the primary action, usually the left mouse button.</para>
     /// <para>是否为主操作，通常是鼠标左键。</para>
     /// </summary>
-    public bool MainAction { get; init; }
+    public ItemActions ItemAction { get; init; }
 
     /// <summary>
     /// <para>Maximum use range in tiles.</para>

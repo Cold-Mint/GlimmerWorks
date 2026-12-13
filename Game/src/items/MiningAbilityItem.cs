@@ -55,9 +55,14 @@ public class MiningAbilityItem(MiningAbilityItemResource resource, ItemStatus it
         return dx * dx + dy * dy <= rangePixels * rangePixels;
     }
 
+    protected override ItemActions GetFocusedItemActions()
+    {
+        return ItemActions.Main;
+    }
+
     protected override bool DoAbilityUse(AppContext appContext, ItemUseContext context)
     {
-        if (!context.MainAction ||
+        if (
             Resource.MineableLayers == 0 ||
             !IsInRange(context.TargetTile, context.UserCollider.Center, Resource.MiningRange))
         {

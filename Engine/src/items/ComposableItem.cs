@@ -49,18 +49,19 @@ public class ComposableItem(ComposableItemResource resource, ItemStatus itemStat
 
     /// <summary>
     /// <para>
-    /// The composable item's own use cost plus the composed-use cost of every inserted ability.
+    /// The composable item's own hunger delta plus the composed-use hunger delta of every
+    /// inserted ability.
     /// </para>
     /// <para>
-    /// 可组合物品自身的使用消耗，加上所有已插入能力物品的可组合使用消耗。
+    /// 可组合物品自身的饥饿变化，加上所有已插入能力物品的可组合使用饥饿变化。
     /// </para>
     /// </summary>
-    public override float GetUsingHungerCost()
+    public override float GetUsingHungerDelta()
     {
-        var total = base.GetUsingHungerCost();
+        var total = base.GetUsingHungerDelta();
         foreach (var abilityItem in Abilities)
         {
-            total += MathF.Max(0.0F, abilityItem.Resource.ComposedUsingHungerCost);
+            total += abilityItem.Resource.ComposedUsingHungerDelta;
         }
 
         return total;
@@ -68,19 +69,57 @@ public class ComposableItem(ComposableItemResource resource, ItemStatus itemStat
 
     /// <summary>
     /// <para>
-    /// The composable item's own magic cost plus the composed-use magic cost of every
+    /// The composable item's own minimum hunger plus the minimum hunger of every inserted ability.
+    /// </para>
+    /// <para>
+    /// 可组合物品自身的最小饥饿值，加上所有已插入能力物品的最小饥饿值。
+    /// </para>
+    /// </summary>
+    public override float GetMinHunger()
+    {
+        var total = base.GetMinHunger();
+        foreach (var abilityItem in Abilities)
+        {
+            total += abilityItem.GetMinHunger();
+        }
+
+        return total;
+    }
+
+    /// <summary>
+    /// <para>
+    /// The composable item's own minimum magic plus the minimum magic of every inserted ability.
+    /// </para>
+    /// <para>
+    /// 可组合物品自身的最小法术值，加上所有已插入能力物品的最小法术值。
+    /// </para>
+    /// </summary>
+    public override float GetMinMagic()
+    {
+        var total = base.GetMinMagic();
+        foreach (var abilityItem in Abilities)
+        {
+            total += abilityItem.GetMinMagic();
+        }
+
+        return total;
+    }
+
+    /// <summary>
+    /// <para>
+    /// The composable item's own magic delta plus the composed-use magic delta of every
     /// inserted ability.
     /// </para>
     /// <para>
-    /// 可组合物品自身的法术消耗，加上所有已插入能力物品的可组合使用法术消耗。
+    /// 可组合物品自身的法术变化，加上所有已插入能力物品的可组合使用法术变化。
     /// </para>
     /// </summary>
-    public override float GetUsingMagicCost()
+    public override float GetUsingMagicDelta()
     {
-        var total = base.GetUsingMagicCost();
+        var total = base.GetUsingMagicDelta();
         foreach (var abilityItem in Abilities)
         {
-            total += MathF.Max(0.0F, abilityItem.Resource.ComposedUsingMagicCost);
+            total += abilityItem.Resource.ComposedUsingMagicDelta;
         }
 
         return total;

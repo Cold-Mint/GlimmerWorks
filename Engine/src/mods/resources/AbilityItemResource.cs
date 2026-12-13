@@ -37,33 +37,31 @@ public abstract class AbilityItemResource : ItemResource
 
     /// <summary>
     /// <para>
-    /// Hunger consumed when this ability is inserted into a composable item and that
-    /// composable item is used. The cost is added to the composable item's own use cost.
-    /// Zero disables the extra cost.
+    /// The signed hunger change applied when this ability is inserted into a composable item
+    /// and that composable item is used. Positive values restore hunger, negative values drain it.
     /// </para>
     /// <para>
-    /// 该能力物品放入可组合物品后，可组合物品使用时额外消耗的饥饿度。
-    /// 该值会与可组合物品自身的消耗相加。为零时不额外消耗。
+    /// 该能力物品放入可组合物品后，可组合物品使用时造成的带符号饥饿变化。
+    /// 正数恢复，负数消耗。
     /// </para>
     /// </summary>
     [UsedImplicitly]
-    [TomlPropertyName("composed_useing_hunger_cost")]
-    public float ComposedUsingHungerCost { get; set; } = 0.0F;
+    [TomlPropertyName("composed_using_hunger_delta")]
+    public float ComposedUsingHungerDelta { get; set; }
 
     /// <summary>
     /// <para>
-    /// Magic consumed when this ability is inserted into a composable item and that
-    /// composable item is used. The cost is added to the composable item's own magic cost.
-    /// Zero disables the extra cost.
+    /// The signed magic change applied when this ability is inserted into a composable item
+    /// and that composable item is used. Positive values restore magic, negative values drain it.
     /// </para>
     /// <para>
-    /// 该能力物品放入可组合物品后，可组合物品使用时额外消耗的法术值。
-    /// 该值会与可组合物品自身的法术消耗相加。为零时不额外消耗。
+    /// 该能力物品放入可组合物品后，可组合物品使用时造成的带符号法术变化。
+    /// 正数恢复，负数消耗。
     /// </para>
     /// </summary>
     [UsedImplicitly]
-    [TomlPropertyName("composed_useing_magic_cost")]
-    public float ComposedUsingMagicCost { get; set; } = 0.0F;
+    [TomlPropertyName("composed_using_magic_delta")]
+    public float ComposedUsingMagicDelta { get; set; }
 
     public override void BeforeRegister(string selfPackId)
     {

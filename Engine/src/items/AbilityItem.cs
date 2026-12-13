@@ -35,6 +35,11 @@ public abstract class AbilityItem(AbilityItemResource resource, ItemStatus itemS
             return false;
         }
 
+        if (!GetFocusedItemActions().HasFlag(context.ItemAction))
+        {
+            return false;
+        }
+
         if (context.TryUseCooldown?.Invoke(Resource.CooldownTicks) != true)
         {
             return false;

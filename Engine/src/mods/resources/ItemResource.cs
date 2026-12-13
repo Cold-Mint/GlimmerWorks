@@ -65,31 +65,38 @@ public abstract class ItemResource : Resource
     [TomlPropertyName("consumable")]
     public bool Consumable { get; set; }
 
-    /// <summary>
-    /// <para>
-    /// Hunger consumed each time this item is successfully used. Zero disables the cost.
-    /// The cost is charged once per handled use, after the item's own action succeeds.
-    /// </para>
-    /// <para>
-    /// 每次成功使用该物品时消耗的饥饿度。为零时不消耗。物品自身操作成功后按次扣除。
-    /// </para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("useing_hunger_cost")]
-    public float UsingHungerCost { get; set; } = 0.0F;
 
     /// <summary>
-    /// <para>
-    /// Magic consumed each time this item is successfully used. Zero disables the cost.
-    /// The cost is charged once per handled use, after the item's own action succeeds.
-    /// </para>
-    /// <para>
-    /// 每次成功使用该物品时消耗的法术值。为零时不消耗。物品自身操作成功后按次扣除。
-    /// </para>
+    /// <para>Minimum hunger required to use this item. The item cannot be used when the user's hunger is lower.</para>
+    /// <para>使用该物品所需的最小饥饿值。饥饿值低于该值时无法使用。</para>
     /// </summary>
     [UsedImplicitly]
-    [TomlPropertyName("useing_magic_cost")]
-    public float UsingMagicCost { get; set; } = 0.0F;
+    [TomlPropertyName("min_hunger")]
+    public float MinHunger { get; set; }
+
+    /// <summary>
+    /// <para>The amount by which hunger changes when this item is used. Positive values restore hunger, while negative values reduce hunger.</para>
+    /// <para>使用此物品造成的饥饿值变化量。正数恢复饥饿值，负数扣除饥饿值。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("using_hunger_delta")]
+    public float UsingHungerDelta { get; set; }
+
+    /// <summary>
+    /// <para>Minimum magic required to use this item. The item cannot be used when the user's magic is lower.</para>
+    /// <para>使用该物品所需的最小法术值。法术值低于该值时无法使用。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("min_magic")]
+    public float MinMagic { get; set; }
+
+    /// <summary>
+    /// <para>The amount by which spell points change when this item is used. Positive values increase them, negative values decrease them.</para>
+    /// <para>使用此物品造成的法术值变化量。正数增加，负数扣除。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("using_magic_delta")]
+    public float UsingMagicDelta { get; set; }
 
     /// <summary>
     /// <para>The data-pack resource type declared by this item class.</para>
@@ -110,15 +117,8 @@ public abstract class ItemResource : Resource
             return false;
         }
 
-        foreach (var itemTag in Tags)
-        {
-            if (string.Equals(itemTag.Trim(), expected, StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return Tags.Any(itemTag =>
+            string.Equals(itemTag.Trim(), expected, StringComparison.OrdinalIgnoreCase));
     }
 
     public override void BeforeRegister(string selfPackId)

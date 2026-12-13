@@ -79,15 +79,34 @@ public abstract class BaseItem(ItemResource definition, ItemStatus itemStatus)
     /// <para>CheckItemStatus</para>
     /// <para>检查物品状态</para>
     /// </summary>
+    /// <param name="context">
+    /// <para>Runtime item use context.</para>
+    /// <para>物品使用的运行时上下文。</para>
+    /// </param>
     /// <returns></returns>
-    private bool CheckItemStatus()
+    private bool CheckItemStatus(ItemUseContext context)
     {
         if (ItemStatus.Count <= 0)
         {
             return false;
         }
 
+        if (!GetFocusedItemActions().HasFlag(context.ItemAction))
+        {
+            return false;
+        }
+
         return true;
+    }
+
+    /// <summary>
+    /// <para>This item responds to those activities</para>
+    /// <para>此物品响应那些活动</para>
+    /// </summary>
+    /// <returns></returns>
+    protected virtual ItemActions GetFocusedItemActions()
+    {
+        return ItemActions.Main | ItemActions.Secondary;
     }
 
     /// <summary>
@@ -104,7 +123,7 @@ public abstract class BaseItem(ItemResource definition, ItemStatus itemStatus)
     /// </returns>
     public bool OnUse(AppContext appContext, ItemUseContext context)
     {
-        if (!CheckItemStatus())
+        if (!CheckItemStatus(context))
         {
             return false;
         }
@@ -114,8 +133,8 @@ public abstract class BaseItem(ItemResource definition, ItemStatus itemStatus)
             return false;
         }
 
-        ApplyUsingHungerCost(context);
-        ApplyUsingMagicCost(context);
+        ApplyUsingHungerDelta(context);
+        ApplyUsingMagicDelta(context);
         if (Definition.Consumable)
         {
             ItemStatus.Count--;
@@ -125,46 +144,74 @@ public abstract class BaseItem(ItemResource definition, ItemStatus itemStatus)
     }
 
     /// <summary>
-    /// <para>Get the hunger cost charged when this item is successfully used.</para>
-    /// <para>获取该物品成功使用时扣除的饥饿度。</para>
+    /// <para>
+    /// Get the signed hunger change applied when this item is successfully used.
+    /// Positive restores hunger, negative drains it.
+    /// </para>
+    /// <para>
+    /// 获取该物品成功使用时造成的带符号饥饿变化。正数恢复，负数消耗。
+    /// </para>
     /// </summary>
-    public virtual float GetUsingHungerCost()
+    public virtual float GetUsingHungerDelta()
     {
-        return MathF.Max(0.0F, Definition.UsingHungerCost);
+        return Definition.UsingHungerDelta;
     }
 
     /// <summary>
-    /// <para>Get the magic cost charged when this item is successfully used.</para>
-    /// <para>获取该物品成功使用时扣除的法术值。</para>
+    /// <para>Get the minimum hunger required to use this item.</para>
+    /// <para>获取使用该物品所需的最小饥饿值。</para>
     /// </summary>
-    public virtual float GetUsingMagicCost()
+    public virtual float GetMinHunger()
     {
-        return MathF.Max(0.0F, Definition.UsingMagicCost);
+        return MathF.Max(0.0F, Definition.MinHunger);
     }
 
     /// <summary>
-    /// <para>Charge the user's configured item-use hunger cost, if any.</para>
-    /// <para>扣除使用者配置的物品使用饥饿消耗。</para>
+    /// <para>Get the minimum magic required to use this item.</para>
+    /// <para>获取使用该物品所需的最小法术值。</para>
     /// </summary>
-    protected void ApplyUsingHungerCost(ItemUseContext context)
+    public virtual float GetMinMagic()
     {
-        var cost = GetUsingHungerCost();
-        if (cost > 0.0F)
+        return MathF.Max(0.0F, Definition.MinMagic);
+    }
+
+    /// <summary>
+    /// <para>
+    /// Get the signed magic change applied when this item is successfully used.
+    /// Positive restores magic, negative drains it.
+    /// </para>
+    /// <para>
+    /// 获取该物品成功使用时造成的带符号法术变化。正数恢复，负数消耗。
+    /// </para>
+    /// </summary>
+    public virtual float GetUsingMagicDelta()
+    {
+        return Definition.UsingMagicDelta;
+    }
+
+    /// <summary>
+    /// <para>Apply the user's configured item-use hunger delta, if any.</para>
+    /// <para>应用使用者配置的物品使用饥饿变化。</para>
+    /// </summary>
+    protected void ApplyUsingHungerDelta(ItemUseContext context)
+    {
+        var delta = GetUsingHungerDelta();
+        if (delta != 0.0F)
         {
-            context.AdjustHunger?.Invoke(-cost);
+            context.AdjustHunger?.Invoke(delta);
         }
     }
 
     /// <summary>
-    /// <para>Charge the user's configured item-use magic cost, if any.</para>
-    /// <para>扣除使用者配置的物品使用法术消耗。</para>
+    /// <para>Apply the user's configured item-use magic delta, if any.</para>
+    /// <para>应用使用者配置的物品使用法术变化。</para>
     /// </summary>
-    protected void ApplyUsingMagicCost(ItemUseContext context)
+    protected void ApplyUsingMagicDelta(ItemUseContext context)
     {
-        var cost = GetUsingMagicCost();
-        if (cost > 0.0F)
+        var delta = GetUsingMagicDelta();
+        if (delta != 0.0F)
         {
-            context.AdjustMagic?.Invoke(-cost);
+            context.AdjustMagic?.Invoke(delta);
         }
     }
 

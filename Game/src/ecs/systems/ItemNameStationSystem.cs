@@ -405,6 +405,8 @@ public class ItemNameStationSystem : GameSystem
 
         public Widget Content { get; } = content;
 
+        public IReadOnlyList<MaterialLayer> IconMaterialLayers => PageIcons.NameEditor;
+
         public string GetTitle(ToolWindowContext? context) => titleProvider(context);
 
         public bool IsAvailable(ToolWindowContext? context) =>

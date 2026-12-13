@@ -159,6 +159,20 @@ public class EntityResource : Resource
     public ResourceRef LightRef { get; set; } = new();
 
     /// <summary>
+    /// <para>
+    /// Item used when this creature has no held item, or when the held item does not handle
+    /// the use action. The player uses this to punch or mine with bare hands.
+    /// </para>
+    /// <para>
+    /// 生物没有手持物品，或手持物品未处理本次使用时采用的物品。玩家用它在空手时进行
+    /// 徒手挖掘。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("empty_use_item")]
+    public ResourceRef EmptyUseItem { get; set; } = new();
+
+    /// <summary>
     /// <para>Whether this entity is controlled by the player controller.</para>
     /// <para>该实体是否由玩家控制器控制。</para>
     /// </summary>
@@ -181,6 +195,7 @@ public class EntityResource : Resource
         SetRequesterPackId(SkeletalAnimation, selfPackId);
         SetRequesterPackId(HurtSound, selfPackId);
         SetRequesterPackId(DeathSound, selfPackId);
+        SetRequesterPackId(EmptyUseItem, selfPackId);
         if (!string.IsNullOrEmpty(LightRef.ResourceType) || !string.IsNullOrEmpty(LightRef.ResourceId))
         {
             LightRef.RequesterPackId = selfPackId;

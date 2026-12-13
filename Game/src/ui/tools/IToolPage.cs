@@ -1,3 +1,4 @@
+using GlimmerWorks.Engine.Mods.Resources;
 using Myra.Graphics2D.UI;
 
 namespace GlimmerWorks.Game.Ui.Tools;
@@ -36,6 +37,12 @@ public interface IToolPage
     /// <para>右侧显示的页面内容。</para>
     /// </summary>
     Widget Content { get; }
+
+    /// <summary>
+    /// <para>Material layers used to draw this page's tab icon. Empty means text only.</para>
+    /// <para>用于绘制该页面标签图标的材质图层。为空时只显示文字。</para>
+    /// </summary>
+    IReadOnlyList<MaterialLayer> IconMaterialLayers => [];
 
     /// <summary>
     /// <para>Title shown in the window header. Defaults to <see cref="Title"/>.</para>

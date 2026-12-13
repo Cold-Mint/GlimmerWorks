@@ -99,6 +99,7 @@ public sealed class ItemSlot : Panel
                 Style = itemResource.ItemRarity.ToTooltipTextStyle(),
                 LineBreak = true
             });
+            AddTagLine(appContext, advancedTooltipData, itemResource);
             if (item is ComposableItem composableItem)
             {
                 foreach (var abilityItem in composableItem.Abilities)
@@ -111,6 +112,7 @@ public sealed class ItemSlot : Panel
                         Size = ThemeFontKind.Tiny,
                         LineBreak = true
                     });
+                    AddTagLine(appContext, advancedTooltipData, abilityItemResource);
                 }
             }
 
@@ -119,6 +121,35 @@ public sealed class ItemSlot : Panel
             _iconHost.Tooltip = toolTip;
             Tooltip = toolTip;
         }
+    }
+
+    /// <summary>
+    /// <para>Append a small gray line listing the item's tags.</para>
+    /// <para>追加一行显示物品标签的小号灰色文本。</para>
+    /// </summary>
+    private static void AddTagLine(GameAppContext appContext, AdvancedTooltipData tooltipData,
+        ItemResource itemResource)
+    {
+        if (itemResource.Tags.Count == 0)
+        {
+            return;
+        }
+
+        var tags = string.Join(", ", itemResource.Tags
+            .Where(static tag => !string.IsNullOrWhiteSpace(tag))
+            .Select(static tag => tag.Trim()));
+        if (tags.Length == 0)
+        {
+            return;
+        }
+
+        tooltipData.AdvancedTooltipItemList.Add(new AdvancedTooltipItem
+        {
+            Text = appContext.Localizer["item.tags", tags].Value,
+            Style = TooltipTextStyle.Poor,
+            Size = ThemeFontKind.Tiny,
+            LineBreak = true
+        });
     }
 
     /// <summary>

@@ -20,7 +20,7 @@ public sealed class ContainerComponent(GameWorldContext world)
     /// </summary>
     public StationStorage GetOrCreate(TileVector tile, StationResource station)
     {
-        var zones = station.GetEffectiveZones();
+        var zones = station.Zones;
         lock (_sync)
         {
             if (_containers.TryGetValue(tile, out var existing) &&
@@ -84,7 +84,7 @@ public sealed class ContainerComponent(GameWorldContext world)
             _containers.Clear();
             foreach (var snapshot in snapshots)
             {
-                var zones = snapshot.Station.GetEffectiveZones();
+                var zones = snapshot.Station.Zones;
                 var storage = CreateStorage(snapshot.Station, zones);
                 storage.RestoreSnapshot(snapshot.Slots);
                 _containers[snapshot.Tile] = storage;

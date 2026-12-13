@@ -84,7 +84,7 @@ public sealed class LightingConfig
     [TomlPropertyName("brightness")]
     [Preference(PreferenceEditor.Number, Group = "Lighting", Order = 252,
         Min = 0.0, Max = 0.5, Step = 0.01)]
-    public float Brightness { get; set; } = 0.10F;
+    public float Brightness { get; set; } = 0.15F;
 
     /// <summary>
     /// <para>Whether the light map uses bilinear (smooth) or nearest (pixel) sampling.</para>

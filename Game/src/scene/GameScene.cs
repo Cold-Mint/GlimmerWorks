@@ -10,13 +10,11 @@ using GlimmerWorks.Game.Ecs;
 using GlimmerWorks.Game.Ecs.Components;
 using GlimmerWorks.Game.Ecs.systems;
 using GlimmerWorks.Game.Graphics.Rendering;
-using GlimmerWorks.Game.Items;
 using GlimmerWorks.Game.Save;
 using GlimmerWorks.Game.Widgets;
 using GlimmerWorks.Game.World;
 using Myra.Graphics2D.UI;
 using SDL3;
-using GlimmerWorks.Engine.Items;
 
 namespace GlimmerWorks.Game.Scene;
 
@@ -41,7 +39,7 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
     /// </summary>
     private const int SpawnTileX = 0;
 
-    protected override Color ClearColor => new(170, 200, 225);
+    protected override Color ClearColor => new(92, 148, 196);
 
     public override void OnCreate()
     {
@@ -318,56 +316,12 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
 
     private void CreateStartingInventory()
     {
+        // New games start with an empty hotbar and backpack. The player can fall back to
+        // bare-handed mining through the entity's empty_use_item.
+        // 新游戏使用空的快捷栏与背包。玩家可以通过实体的 empty_use_item 徒手挖掘。
         var inventory = _worldContext.Inventory;
         inventory.Clear();
-        inventory.SetHotbarSlot(0, CreateComposedTool("tool_handle", "pickaxe_head_iron"));
-        inventory.SetHotbarSlot(1, CreateComposedTool("tool_handle", "hammer_head_iron"));
-        inventory.SetHotbarSlot(2, CreateItem("dirt_item"));
-        inventory.SetHotbarSlot(3, CreateItem("large_block_item"));
-        inventory.SetHotbarSlot(4, CreateItem("workbench_item"));
-        inventory.SetHotbarSlot(5, CreateItem("furnace_item"));
-        inventory.SetHotbarSlot(6, CreateItem("pistol"));
-
-        inventory.SetBackpackSlot(0, CreateItem("tool_handle"));
-        inventory.SetBackpackSlot(1, CreateItem("refactor_table_item"));
-        inventory.SetBackpackSlot(2, CreateItem("pickaxe_head_wood"));
-        inventory.SetBackpackSlot(3, CreateItem("hammer_head_wood"));
-        inventory.SetBackpackSlot(4, CreateItem("item_name_station_item"));
         inventory.SelectedIndex = 0;
-    }
-
-    private BaseItem? CreateComposedTool(string handleId, string headId)
-    {
-        if (CreateItem(handleId) is not ComposableItem handle)
-        {
-            return null;
-        }
-
-        if (CreateItem(headId) is AbilityItem head)
-        {
-            handle.Abilities.Add(head);
-        }
-
-        return handle;
-    }
-
-    private BaseItem? CreateItem(string itemId)
-    {
-        var resource = AppContext.DataRepository.GetResourceList<ItemResource>()
-            .FirstOrDefault(candidate => candidate.ResourceId == itemId);
-        if (resource == null)
-        {
-            LogCat.Warn($"Starting item '{itemId}' was not found.");
-            return null;
-        }
-
-        var count = itemId switch
-        {
-            "dirt_item" => 64,
-            "large_block_item" => 16,
-            _ => 1
-        };
-        return ItemFactory.Create(AppContext, resource, count);
     }
 
     private EntityResource FindPlayerEntityDefinition()

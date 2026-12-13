@@ -1,4 +1,5 @@
 using FontStashSharp;
+using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Game.Items;
 using GlimmerWorks.Game.Ui.Theme;
 using GlimmerWorks.Game.Widgets;
@@ -53,6 +54,10 @@ public sealed class BackpackPage : IToolPage
     public int Order => 0;
 
     public Widget Content { get; }
+
+    public IReadOnlyList<MaterialLayer> IconMaterialLayers => PageIcons.Backpack;
+
+    public bool ShowInventoryFooter => false;
 
     public void Update()
     {

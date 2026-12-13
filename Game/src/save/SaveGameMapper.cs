@@ -209,7 +209,7 @@ public static class SaveGameMapper
             }
 
             var slotCount = 0;
-            foreach (var zone in station.GetEffectiveZones())
+            foreach (var zone in station.Zones)
             {
                 slotCount += System.Math.Max(0, zone.GetMaxSlots());
             }

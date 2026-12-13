@@ -36,6 +36,32 @@ public static class RecipeService
     }
 
     /// <summary>
+    /// <para>Find a recipe group definition by its group id.</para>
+    /// <para>按组 ID 查找配方组定义。</para>
+    /// </summary>
+    public static RecipeGroupResource? FindRecipeGroup(GameAppContext appContext, string groupId)
+    {
+        if (string.IsNullOrWhiteSpace(groupId))
+        {
+            return null;
+        }
+
+        return appContext.DataRepository.GetResourceList<RecipeGroupResource>()
+            .FirstOrDefault(group => string.Equals(group.GetGroupId(), groupId,
+                StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// <para>Get the icon material layers of a recipe group.</para>
+    /// <para>获取配方组的图标材质图层。</para>
+    /// </summary>
+    public static IReadOnlyList<MaterialLayer> GetGroupIconMaterialLayers(
+        GameAppContext appContext, string groupId)
+    {
+        return FindRecipeGroup(appContext, groupId)?.MaterialLayerList ?? [];
+    }
+
+    /// <summary>
     /// <para>Find every recipe whose tag inputs can be satisfied by the given items.</para>
     /// <para>查找所有输入标签能够被给定物品满足的配方。</para>
     /// </summary>
@@ -105,6 +131,35 @@ public static class RecipeService
     public static bool TryBuildConsumptionPlan(GameAppContext appContext, RecipeResource recipe,
         IReadOnlyList<BaseItem> items, out IReadOnlyList<RecipeConsumption> consumption)
     {
+        return TryBuildConsumptionPlan(appContext, recipe, items, out consumption, null);
+    }
+
+    /// <summary>
+    /// <para>
+    /// Get the required and matched amount of every recipe input. The matching order is
+    /// the same as <see cref="TryBuildConsumptionPlan(GameAppContext, RecipeResource,
+    /// IReadOnlyList{BaseItem}, out IReadOnlyList{RecipeConsumption})"/>, so shared tags do
+    /// not count the same item twice.
+    /// </para>
+    /// <para>
+    /// 获取每条配方输入的需求量与已匹配量。匹配顺序与
+    /// <see cref="TryBuildConsumptionPlan(GameAppContext, RecipeResource,
+    /// IReadOnlyList{BaseItem}, out IReadOnlyList{RecipeConsumption})"/> 一致，共享标签不会
+    /// 把同一物品重复计算。
+    /// </para>
+    /// </summary>
+    public static IReadOnlyList<RecipeInputStatus> GetInputStatuses(GameAppContext appContext,
+        RecipeResource recipe, IReadOnlyList<BaseItem> items)
+    {
+        var statuses = new List<RecipeInputStatus>(recipe.Inputs.Count);
+        TryBuildConsumptionPlan(appContext, recipe, items, out _, statuses);
+        return statuses;
+    }
+
+    private static bool TryBuildConsumptionPlan(GameAppContext appContext, RecipeResource recipe,
+        IReadOnlyList<BaseItem> items, out IReadOnlyList<RecipeConsumption> consumption,
+        List<RecipeInputStatus>? inputStatuses)
+    {
         var available = new List<AvailableItem>();
         foreach (var stack in items)
         {
@@ -116,9 +171,12 @@ public static class RecipeService
             available.Add(new AvailableItem(stack, stack.Definition, stack.Count));
         }
 
+        var allInputsSatisfied = recipe.Inputs.Count > 0;
+        inputStatuses?.Clear();
         foreach (var input in recipe.Inputs)
         {
-            var remaining = Math.Max(0, input.Count);
+            var required = Math.Max(0, input.Count);
+            var remaining = required;
             for (var index = 0; index < available.Count && remaining > 0; index++)
             {
                 var entry = available[index];
@@ -133,14 +191,15 @@ public static class RecipeService
                 remaining -= used;
             }
 
+            var matched = required - remaining;
+            inputStatuses?.Add(new RecipeInputStatus(input.Tag, required, matched));
             if (remaining > 0)
             {
-                consumption = Array.Empty<RecipeConsumption>();
-                return false;
+                allInputsSatisfied = false;
             }
         }
 
-        if (recipe.Inputs.Count == 0)
+        if (!allInputsSatisfied)
         {
             consumption = Array.Empty<RecipeConsumption>();
             return false;
@@ -199,3 +258,22 @@ public static class RecipeService
 /// <para>配方从某一个具体物品堆叠中消耗的数量。</para>
 /// </summary>
 public readonly record struct RecipeConsumption(BaseItem Stack, int Count);
+
+/// <summary>
+/// <para>Required and matched amount for one recipe input line.</para>
+/// <para>一条配方输入的需求量与已匹配量。</para>
+/// </summary>
+public readonly record struct RecipeInputStatus(string Tag, int Required, int Available)
+{
+    /// <summary>
+    /// <para>The number of items still missing for this input.</para>
+    /// <para>该输入仍然缺少的数量。</para>
+    /// </summary>
+    public int Missing => Math.Max(0, Required - Available);
+
+    /// <summary>
+    /// <para>Whether this input has enough matching items.</para>
+    /// <para>该输入是否有足够的匹配物品。</para>
+    /// </summary>
+    public bool IsSatisfied => Missing == 0;
+}

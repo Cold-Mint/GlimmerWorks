@@ -162,7 +162,16 @@ public sealed class CraftingComponent(GameWorldContext world)
         }
     }
 
-    private static IReadOnlyList<BaseItem> GetRecipeInputs(IItemStore store)
+    /// <summary>
+    /// <para>
+    /// Get the item stacks a recipe may read. Station storage exposes only its input zones;
+    /// the player inventory exposes the hotbar and backpack.
+    /// </para>
+    /// <para>
+    /// 获取配方可以读取的物品堆叠。加工站存储只暴露输入区；玩家物品栏暴露快捷栏与背包。
+    /// </para>
+    /// </summary>
+    public static IReadOnlyList<BaseItem> GetRecipeInputs(IItemStore store)
     {
         return store is StationStorage stationStorage
             ? stationStorage.GetRecipeInputStacks()

@@ -1,8 +1,10 @@
 using FontStashSharp;
 using FontStashSharp.RichText;
+using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Engine.World;
 using GlimmerWorks.Game.Graphics.Rendering;
 using GlimmerWorks.Game.Items;
+using GlimmerWorks.Game.Ui;
 using GlimmerWorks.Game.Ui.Tools;
 using GlimmerWorks.Game.Ui.Theme;
 using GlimmerWorks.Game.Widgets;
@@ -35,10 +37,7 @@ public class ToolWindowSystem : GameSystem
     private Panel? _overlay;
     private VerticalStackPanel? _tabStrip;
     private Panel? _contentHost;
-    private VerticalStackPanel? _rightPanel;
     private Label? _titleLabel;
-    private Widget? _footerRoot;
-    private Action? _footerUpdate;
 
     private ToolWindowContext? _context;
     private string? _activePageId;
@@ -88,32 +87,25 @@ public class ToolWindowSystem : GameSystem
 
         var left = new Panel
         {
-            Width = 220,
-            Padding = new Thickness(12),
+            Width = 72,
+            Padding = new Thickness(8),
             Background = new RoundedCornersSolidBrush(new FSColor(20, 20, 24, 255)) { Radius = 12 }
         };
         root.Widgets.Add(left);
 
-        var leftContent = new VerticalStackPanel { Spacing = 8 };
-        left.Widgets.Add(leftContent);
-        leftContent.Widgets.Add(new Label(AppContext.Theme)
+        _tabStrip = new VerticalStackPanel
         {
-            Text = AppContext.Localizer["Tools"].Value,
-            Font = AppContext.Theme.GetFont(ThemeFontKind.Large),
-            TextColor = new FSColor(255, 255, 255),
-            MinHeight = 0,
-            HorizontalAlignment = HorizontalAlignment.Center
-        });
-
-        _tabStrip = new VerticalStackPanel { Spacing = 6 };
-        leftContent.Widgets.Add(_tabStrip);
+            Spacing = 6,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Top
+        };
+        left.Widgets.Add(_tabStrip);
 
         var right = new VerticalStackPanel
         {
             Spacing = 10,
             HorizontalAlignment = HorizontalAlignment.Stretch
         };
-        _rightPanel = right;
         root.Widgets.Add(right);
 
         var header = new HorizontalStackPanel { Spacing = 12 };
@@ -157,36 +149,6 @@ public class ToolWindowSystem : GameSystem
         _pages[page.Id] = page;
         page.OnContextChanged(_context);
         _uiDirty = true;
-    }
-
-    /// <summary>
-    /// <para>Register the player-inventory footer supplied by the backpack page.</para>
-    /// <para>注册由背包页提供的玩家物品栏底栏。</para>
-    /// </summary>
-    public void RegisterFooter(Widget root, Action update)
-    {
-        if (_footerRoot != null)
-        {
-            _rightPanel?.Widgets.Remove(_footerRoot);
-        }
-
-        _footerRoot = root;
-        _footerUpdate = update;
-        root.Visible = false;
-        _rightPanel?.Widgets.Add(root);
-    }
-
-    private void SetFooterVisible(bool visible)
-    {
-        if (_footerRoot != null)
-        {
-            _footerRoot.Visible = visible;
-        }
-
-        if (!visible)
-        {
-            GameWorld.DragController.Cancel();
-        }
     }
 
     public void Open(string pageId, ToolWindowContext? context = null, bool preserveContext = true)
@@ -275,7 +237,6 @@ public class ToolWindowSystem : GameSystem
             _overlay.Visible = false;
         }
 
-        SetFooterVisible(false);
 
         GameWorld.DragController.Cancel();
         GameWorld.DragController.UnregisterArea(InventoryArea.Container);
@@ -329,11 +290,6 @@ public class ToolWindowSystem : GameSystem
         if (_shownPageId != null && _pages.TryGetValue(_shownPageId, out var page))
         {
             page.Update();
-        }
-
-        if (_footerRoot is { Visible: true })
-        {
-            _footerUpdate?.Invoke();
         }
     }
 
@@ -399,8 +355,6 @@ public class ToolWindowSystem : GameSystem
             active.Content.Visible = true;
         }
 
-        SetFooterVisible(active.Id != "backpack");
-
         _uiDirty = false;
     }
 
@@ -415,7 +369,7 @@ public class ToolWindowSystem : GameSystem
         foreach (var page in _visiblePages)
         {
             var pageId = page.Id;
-            var button = CreateTabButton(page.Title, page.Id == active.Id);
+            var button = CreateTabButton(page.Title, page.IconMaterialLayers, page.Id == active.Id);
             button.Click += (_, _) =>
             {
                 _activePageId = pageId;
@@ -425,25 +379,34 @@ public class ToolWindowSystem : GameSystem
         }
     }
 
-    private Button CreateTabButton(string text, bool active)
+    private Button CreateTabButton(string text, IReadOnlyList<MaterialLayer> iconLayers, bool active)
     {
         var theme = AppContext.Theme;
-        var label = new Label(theme)
+        var icon = iconLayers.Count > 0
+            ? ItemIconFactory.Create(AppContext, iconLayers, 32)
+            : null;
+        var content = new Panel
         {
-            Text = text,
-            Font = theme.GetFont(ThemeFontKind.Normal),
-            TextColor = active ? theme.OnPrimary : theme.Primary,
-            TextAlign = TextHorizontalAlignment.Center,
-            Padding = new Thickness(12, 6),
-            MinWidth = 0,
-            MinHeight = 0,
-            HorizontalAlignment = HorizontalAlignment.Stretch
+            Width = 40,
+            Height = 40,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
         };
+        if (icon != null)
+        {
+            content.Widgets.Add(icon);
+        }
 
         return new Button
         {
+            Width = 56,
+            Height = 56,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             MouseCursor = MouseCursorType.Hand,
+            Padding = new Thickness(4),
+            MinWidth = 0,
+            MinHeight = 0,
+            Tooltip = text,
             Background = active
                 ? new RoundedCornersSolidBrush(theme.Primary) { Radius = theme.Radius }
                 : new RoundedCornersHollowBrush(theme.Primary, GameTheme.Transparent, theme.BorderWidth)
@@ -456,7 +419,7 @@ public class ToolWindowSystem : GameSystem
                 ? new RoundedCornersSolidBrush(theme.PrimaryPressed()) { Radius = theme.Radius }
                 : new RoundedCornersHollowBrush(theme.PrimaryPressed(), GameTheme.Transparent, theme.BorderWidth)
                     { Radius = theme.Radius },
-            Content = label
+            Content = content
         };
     }
 

@@ -4,15 +4,9 @@ using GlimmerWorks.Engine.Items;
 using GlimmerWorks.Engine.Log;
 using GlimmerWorks.Engine.Math;
 using GlimmerWorks.Engine.Mods;
-using GlimmerWorks.Engine.Mods.Resources;
-using GlimmerWorks.Engine.World;
-using GlimmerWorks.Engine.World.Ecs;
-using GlimmerWorks.Engine.World.Terrain;
 using GlimmerWorks.Game.Ecs.Components;
-using GlimmerWorks.Game.Graphics.Rendering;
 using GlimmerWorks.Game.Graphics.Uniform;
 using GlimmerWorks.Game.Items;
-using GlimmerWorks.Game.World;
 using JetBrains.Annotations;
 using SDL3;
 
@@ -32,6 +26,10 @@ public class ItemUseSystem : GameSystem
     private int _placingHeld;
     private long _currentTick;
     private long _lastActionTick = long.MinValue / 2;
+    private long _lastEmptyActionTick = long.MinValue / 2;
+
+    private ResourceRef? _emptyUseItemDefinition;
+    private BaseItem? _emptyUseItem;
 
     public override int Order => 200;
 
@@ -76,7 +74,6 @@ public class ItemUseSystem : GameSystem
             if (sdlEvent.Button.Button == 1)
             {
                 Volatile.Write(ref _miningHeld, 0);
-                Volatile.Write(ref _placingHeld, 0);
                 return true;
             }
 
@@ -97,17 +94,11 @@ public class ItemUseSystem : GameSystem
         var button = sdlEvent.Button.Button;
         if (button == 1)
         {
-            if (IsSelectedTileItem())
-            {
-                LogCat.Debug($"[ItemUse] place hold begin at ({sdlEvent.Button.X},{sdlEvent.Button.Y})");
-                Volatile.Write(ref _placingHeld, 1);
-            }
-            else
-            {
-                LogCat.Debug($"[ItemUse] mine hold begin at ({sdlEvent.Button.X},{sdlEvent.Button.Y})");
-                Volatile.Write(ref _miningHeld, 1);
-            }
-
+            // Left click always performs the held item's primary action (mining, shooting).
+            // Tile items are placed with right click instead.
+            // 左键始终执行手持物品的主操作（挖掘、射击）。方块物品改用右键放置。
+            LogCat.Debug($"[ItemUse] mine hold begin at ({sdlEvent.Button.X},{sdlEvent.Button.Y})");
+            Volatile.Write(ref _miningHeld, 1);
             return true;
         }
 
@@ -116,8 +107,12 @@ public class ItemUseSystem : GameSystem
             return false;
         }
 
-        LogCat.Debug($"[ItemUse] place hold begin at ({sdlEvent.Button.X},{sdlEvent.Button.Y})");
-        Volatile.Write(ref _placingHeld, 1);
+        if (IsSelectedTileItem())
+        {
+            LogCat.Debug($"[ItemUse] place hold begin at ({sdlEvent.Button.X},{sdlEvent.Button.Y})");
+            Volatile.Write(ref _placingHeld, 1);
+        }
+
         return true;
     }
 
@@ -134,8 +129,7 @@ public class ItemUseSystem : GameSystem
             miningHeld = false;
         }
 
-        if (placingHeld &&
-            (mouseFlags & (SDL.MouseButtonFlags.Left | SDL.MouseButtonFlags.Right)) == 0)
+        if (placingHeld && (mouseFlags & SDL.MouseButtonFlags.Right) == 0)
         {
             Volatile.Write(ref _placingHeld, 0);
             placingHeld = false;
@@ -224,11 +218,48 @@ public class ItemUseSystem : GameSystem
         ColliderComponent collider, float deltaSeconds)
     {
         var item = GameWorld.Inventory.SelectedItem;
-        if (item == null)
+        if (item != null && item is not TileItem)
+        {
+            var context = new ItemUseContext
+            {
+                World = World,
+                TargetTile = tile,
+                UserCollider = collider.ToBodyCollider(playerPosition),
+                MainAction = true,
+                DeltaSeconds = deltaSeconds,
+                TryUseCooldown = TryUseCooldown
+            };
+
+            if (item.OnUse(AppContext, context))
+            {
+                return;
+            }
+        }
+
+        UseEmptyItem(tile, playerPosition, collider, deltaSeconds);
+    }
+
+    /// <summary>
+    /// <para>
+    /// Use the creature's fallback item when the hotbar slot is empty or the held item
+    /// did not handle the action.
+    /// </para>
+    /// <para>
+    /// 快捷栏为空或手持物品未处理本次操作时，使用生物配置的默认物品。
+    /// </para>
+    /// </summary>
+    private void UseEmptyItem(TileVector tile, Vector2 playerPosition,
+        ColliderComponent collider, float deltaSeconds)
+    {
+        var emptyItem = GetEmptyItem();
+        if (emptyItem == null)
         {
             return;
         }
 
+        // The fallback item owns its own cooldown so that a held item rejecting the action
+        // cannot consume the cooldown and block bare-handed use.
+        // 默认物品使用独立冷却，避免手持物品拒绝操作时占用冷却并挡住空手使用。
         var context = new ItemUseContext
         {
             World = World,
@@ -236,10 +267,31 @@ public class ItemUseSystem : GameSystem
             UserCollider = collider.ToBodyCollider(playerPosition),
             MainAction = true,
             DeltaSeconds = deltaSeconds,
-            TryUseCooldown = TryUseCooldown
+            TryUseCooldown = TryUseEmptyCooldown
         };
 
-        item.OnUse(AppContext, context);
+        emptyItem.OnUse(AppContext, context);
+    }
+
+    private BaseItem? GetEmptyItem()
+    {
+        if (GameWorld.PlayerEntity is not { } player ||
+            !Entities.IsAlive(player) ||
+            !Entities.TryGetComponent<CreatureComponent>(player, out var creature))
+        {
+            return null;
+        }
+
+        var definition = creature.EmptyUseItem;
+        if (!ReferenceEquals(definition, _emptyUseItemDefinition))
+        {
+            _emptyUseItemDefinition = definition;
+            _emptyUseItem = definition.IsValid
+                ? ItemFactory.Create(AppContext, definition)
+                : null;
+        }
+
+        return _emptyUseItem;
     }
 
     private bool IsSelectedTileItem()
@@ -295,6 +347,18 @@ public class ItemUseSystem : GameSystem
         }
 
         _lastActionTick = now;
+        return true;
+    }
+
+    private bool TryUseEmptyCooldown(int cooldownTicks)
+    {
+        var now = Volatile.Read(ref _currentTick);
+        if (now - _lastEmptyActionTick < Math.Max(0, cooldownTicks))
+        {
+            return false;
+        }
+
+        _lastEmptyActionTick = now;
         return true;
     }
 

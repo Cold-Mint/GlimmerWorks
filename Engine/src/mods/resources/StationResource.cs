@@ -22,12 +22,13 @@ public class StationResource : Resource
     /// <summary>
     /// <para>
     /// Station UI kind. Use <c>crafting</c> for normal recipe/storage stations,
-    /// <c>refactor</c> for the composable-item refactor table and <c>name_editor</c> for
-    /// the item naming station.
+    /// <c>refactor</c> for the composable-item refactor table, <c>name_editor</c> for
+    /// the item naming station and <c>hardness_station</c> for the tile hardness gauge.
     /// </para>
     /// <para>
     /// 站台界面类型。普通配方/存储站台使用 <c>crafting</c>，可组合物品重构台使用
-    /// <c>refactor</c>，物品命名台使用 <c>name_editor</c>。
+    /// <c>refactor</c>，物品命名台使用 <c>name_editor</c>，瓦片硬度测量站使用
+    /// <c>hardness_station</c>。
     /// </para>
     /// </summary>
     [UsedImplicitly]
@@ -49,10 +50,17 @@ public class StationResource : Resource
         string.Equals(Ui?.Trim(), "name_editor", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
+    /// <para>Whether this station opens the tile hardness gauge.</para>
+    /// <para>该站台是否打开瓦片硬度测量界面。</para>
+    /// </summary>
+    public bool IsHardnessStation =>
+        string.Equals(Ui?.Trim(), "hardness_station", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
     /// <para>Whether this station uses the normal crafting/storage UI.</para>
     /// <para>该站台是否使用普通的配方/存储界面。</para>
     /// </summary>
-    public bool IsCrafting => !IsRefactor && !IsNameEditor;
+    public bool IsCrafting => !IsRefactor && !IsNameEditor && !IsHardnessStation;
 
     /// <summary>
     /// <para>The recipe group shown by this station.</para>
@@ -147,32 +155,10 @@ public class StationResource : Resource
     public int FuelCount { get; set; } = 1;
 
     /// <summary>
-    /// <para>
-    /// Legacy single storage area size. It is only used when <see cref="Zones"/> is
-    /// empty. Zero means the station reads and writes the player inventory.
-    /// </para>
-    /// <para>
-    /// 旧版单一存储区大小。仅在 <see cref="Zones"/> 为空时使用。为 0 表示加工站直接
-    /// 读写玩家物品栏。
-    /// </para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("storage_slots")]
-    public int StorageSlots { get; set; }
-
-    /// <summary>
-    /// <para>Legacy number of slots per row in the storage grid.</para>
-    /// <para>旧版存储区每行的槽位数量。</para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("storage_columns")]
-    public int StorageColumns { get; set; } = 3;
-
-    /// <summary>
     /// <para>Whether this station reads and writes the player inventory instead of its own zones.</para>
     /// <para>该加工站是否直接读写玩家物品栏，而不是使用自己的存储区。</para>
     /// </summary>
-    public bool UsesPlayerInventory => GetEffectiveZones().Count == 0;
+    public bool UsesPlayerInventory => Zones.Count == 0;
 
     /// <summary>
     /// <para>Maximum number of jobs kept by this station. Always at least one.</para>
@@ -194,45 +180,11 @@ public class StationResource : Resource
     public bool AutoStartsAutomatically => IsAutoRecipeSelection && AutoStart;
 
     /// <summary>
-    /// <para>
-    /// Resolve the configured zones. When no zones are configured, the legacy
-    /// <see cref="StorageSlots"/> fields are converted into one storage zone.
-    /// </para>
-    /// <para>
-    /// 解析配置的存储区。未配置存储区时，会把旧版 <see cref="StorageSlots"/> 字段转换
-    /// 为一个存储区。
-    /// </para>
-    /// </summary>
-    public IReadOnlyList<StationZoneResource> GetEffectiveZones()
-    {
-        if (Zones.Count > 0)
-        {
-            return Zones;
-        }
-
-        if (StorageSlots <= 0)
-        {
-            return Array.Empty<StationZoneResource>();
-        }
-
-        return
-        [
-            new StationZoneResource
-            {
-                Id = "storage",
-                Role = StationZoneRoles.Storage,
-                Slots = StorageSlots,
-                Columns = StorageColumns
-            }
-        ];
-    }
-
-    /// <summary>
     /// <para>Whether a fuel zone is configured.</para>
     /// <para>是否配置了燃料区。</para>
     /// </summary>
     public bool HasFuelZone =>
-        GetEffectiveZones().Any(zone => zone.GetRole() == StationZoneRole.Fuel);
+        Zones.Any(zone => zone.GetRole() == StationZoneRole.Fuel);
 
     public override void BeforeRegister(string selfPackId)
     {

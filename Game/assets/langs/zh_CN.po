@@ -376,6 +376,14 @@ msgstr "制作时间：{0} Tick"
 msgid "crafting.input_line"
 msgstr "{0} x {1}"
 
+#: src/game/RecipeDisplayModel.cs
+msgid "crafting.input_progress"
+msgstr "{0}  {1}/{2}"
+
+#: src/game/ItemSlot.cs
+msgid "item.tags"
+msgstr "标签：{0}"
+
 #: src/game/CraftingStationSystem.cs
 msgid "crafting.no_recipes"
 msgstr "没有可用配方"
@@ -585,5 +593,25 @@ msgid "Place any item in the slot first."
 msgstr "请先把任意物品放入槽位。"
 
 #: src/game/ecs/systems/ItemNameStationSystem.cs
+msgid "This station has no item slot."
+msgstr "该站台没有物品槽。"
+
+#: src/game/ecs/systems/HardnessStationSystem.cs
+msgid "Hardness"
+msgstr "硬度"
+
+#: src/game/ecs/systems/HardnessStationSystem.cs
+msgid "Place a tile in the slot to measure its hardness."
+msgstr "放入一个瓦片以测量其硬度。"
+
+#: src/game/ecs/systems/HardnessStationSystem.cs
+msgid "This item is not a tile."
+msgstr "该物品不是瓦片。"
+
+#: src/game/ecs/systems/HardnessStationSystem.cs
+msgid "Hardness: {0}"
+msgstr "硬度：{0}"
+
+#: src/game/ecs/systems/HardnessStationSystem.cs
 msgid "This station has no item slot."
 msgstr "该站台没有物品槽。"

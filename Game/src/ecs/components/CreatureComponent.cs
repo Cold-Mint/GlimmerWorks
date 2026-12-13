@@ -43,6 +43,17 @@ public struct CreatureComponent : IComponent
 
     public ResourceRef DeathSound { get; set; }
 
+    /// <summary>
+    /// <para>
+    /// Item used when this creature has no held item, or when the held item does not handle
+    /// the use action.
+    /// </para>
+    /// <para>
+    /// 生物没有手持物品，或手持物品未处理本次使用时采用的物品。
+    /// </para>
+    /// </summary>
+    public ResourceRef EmptyUseItem { get; set; }
+
     public bool Grounded { get; set; }
 
     public float MaxHealth { get; set; }
@@ -109,6 +120,7 @@ public struct CreatureComponent : IComponent
             Material = new ResourceRef(),
             HurtSound = resource.HurtSound.Clone(),
             DeathSound = resource.DeathSound.Clone(),
+            EmptyUseItem = resource.EmptyUseItem.Clone(),
             Grounded = false,
             MaxHealth = MathF.Max(0.0F, resource.MaxHealth),
             Health = MathF.Max(0.0F, resource.MaxHealth),

@@ -144,6 +144,13 @@ public class DimensionResource : Resource
     /// <returns></returns>
     public ResourceRef GetTileRef(TerrainType terrainType, TileLayerTypes tileLayerType)
     {
+        // Overlay layers have no terrain tile. Empty cells simply contain no device.
+        // 覆盖层没有地形瓦片。空格子就是不包含任何设备。
+        if (tileLayerType is TileLayerTypes.Signal or TileLayerTypes.Circuit)
+        {
+            return new ResourceRef();
+        }
+
         var overRide = TileOverRide.FirstOrDefault(
                            candidate => candidate.TerrainType == terrainType &&
                                         candidate.TileLayerTypes == tileLayerType)
@@ -164,6 +171,11 @@ public class DimensionResource : Resource
     /// <returns></returns>
     public ResourceRef GetVoidTileRef(TileLayerTypes tileLayerType)
     {
+        if (tileLayerType is TileLayerTypes.Signal or TileLayerTypes.Circuit)
+        {
+            return new ResourceRef();
+        }
+
         return ResourceRef.Create(TileResourceType, ResourceRef.CoreDataPackId, GetVoidTileId(tileLayerType));
     }
 

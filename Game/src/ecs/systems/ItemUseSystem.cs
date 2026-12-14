@@ -4,6 +4,7 @@ using GlimmerWorks.Engine.Items;
 using GlimmerWorks.Engine.Log;
 using GlimmerWorks.Engine.Math;
 using GlimmerWorks.Engine.Mods;
+using GlimmerWorks.Engine.World;
 using GlimmerWorks.Game.Ecs.Components;
 using GlimmerWorks.Game.Graphics.Uniform;
 using GlimmerWorks.Game.Items;
@@ -20,6 +21,7 @@ namespace GlimmerWorks.Game.Ecs.systems;
 public class ItemUseSystem : GameSystem
 {
     private int _useHeld;
+    private int _rotateRequested;
     private long _currentTick;
     private readonly AbilityCooldownService _cooldowns = new();
 
@@ -34,6 +36,27 @@ public class ItemUseSystem : GameSystem
     public override bool Input(SDL.Event sdlEvent)
     {
         var eventType = (SDL.EventType)sdlEvent.Type;
+        if (eventType == SDL.EventType.KeyDown &&
+            sdlEvent.Key.Scancode == SDL.Scancode.O &&
+            !sdlEvent.Key.Repeat)
+        {
+            if (GameWorld.Inventory.SelectedItem is TileItem tileItem)
+            {
+                var next = GameWorld.PlacementRotation.NextAllowed(
+                    tileItem.TileResource.EffectiveRotationMask);
+                GameWorld.PlacementRotation = next;
+                LogCat.Debug(
+                    $"[ItemUse] rotate placement item={tileItem.Definition.ResourceId} " +
+                    $"rotation={((int)next - 1) * 90}");
+                return true;
+            }
+
+            // With no placeable item selected, rotate the tile under the cursor on the next tick.
+            // 没有选中可放置物品时，在下一 Tick 旋转光标下的瓦片。
+            Interlocked.Exchange(ref _rotateRequested, 1);
+            return true;
+        }
+
         if (eventType == SDL.EventType.KeyDown && TrySelectSlot(sdlEvent.Key.Scancode))
         {
             return true;
@@ -91,6 +114,7 @@ public class ItemUseSystem : GameSystem
     public override void OnTick(long deltaMs, long globalTick)
     {
         Volatile.Write(ref _currentTick, globalTick);
+        HandleRotationRequest();
 
         var button = Volatile.Read(ref _useHeld);
         if (button == 0)
@@ -218,6 +242,7 @@ public class ItemUseSystem : GameSystem
             ItemAction = action,
             DeltaSeconds = deltaSeconds,
             CurrentTick = Volatile.Read(ref _currentTick),
+            PlacementRotation = GameWorld.PlacementRotation,
             Cooldowns = _cooldowns,
             AdjustHunger = AdjustPlayerHunger,
             AdjustMagic = AdjustPlayerMagic
@@ -311,6 +336,7 @@ public class ItemUseSystem : GameSystem
             ItemAction = ItemActions.Main,
             DeltaSeconds = deltaSeconds,
             CurrentTick = Volatile.Read(ref _currentTick),
+            PlacementRotation = GameWorld.PlacementRotation,
             Cooldowns = _cooldowns,
             AdjustHunger = AdjustPlayerHunger,
             AdjustMagic = AdjustPlayerMagic
@@ -447,6 +473,30 @@ public class ItemUseSystem : GameSystem
         }
 
         return applied;
+    }
+
+    private void HandleRotationRequest()
+    {
+        if (Interlocked.Exchange(ref _rotateRequested, 0) == 0)
+        {
+            return;
+        }
+
+        if (GameWorld.CameraEntity is not { } cameraEntity ||
+            !Entities.IsAlive(cameraEntity) ||
+            !Entities.TryGetComponent<Transform2D>(cameraEntity, out var cameraTransform) ||
+            !Entities.TryGetComponent<CameraComponent>(cameraEntity, out var camera))
+        {
+            return;
+        }
+
+        SDL.GetMouseState(out var mouseX, out var mouseY);
+        var target = GetTargetTile(mouseX, mouseY, cameraTransform.Position, camera.Zoom);
+        if (World.TryRotateTileAt(target, GameWorld.SignalLayerVisible,
+                GameWorld.CircuitLayerVisible))
+        {
+            LogCat.Debug($"[ItemUse] rotate tile=({target.X},{target.Y})");
+        }
     }
 
     private static TileVector GetTargetTile(float mouseX, float mouseY, Vector2 cameraPosition, float cameraZoom)

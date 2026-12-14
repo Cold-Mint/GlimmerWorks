@@ -72,6 +72,7 @@ public sealed partial class SavedTileEdit
     public bool IsLargeTilePart { get; set; }
     public int LargeOriginX { get; set; }
     public int LargeOriginY { get; set; }
+    public int Rotation { get; set; } = 1;
 }
 
 [MemoryPackable]
@@ -106,4 +107,15 @@ public sealed partial class SavedContainerSlot
 {
     public int Index { get; set; }
     public SavedItem Item { get; set; } = new();
+}
+
+[MemoryPackable]
+public sealed partial class SavedCircuitState
+{
+    public int X { get; set; }
+    public int Y { get; set; }
+    public int Layer { get; set; }
+    public int DeviceSlot { get; set; }
+    public SavedResourceRef Device { get; set; } = new();
+    public List<double> State { get; set; } = [];
 }

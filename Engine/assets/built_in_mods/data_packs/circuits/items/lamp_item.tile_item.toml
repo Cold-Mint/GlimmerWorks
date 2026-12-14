@@ -1,0 +1,17 @@
+item_rarity = "Common"
+tags = ["circuit", "lamp"]
+show_signal_layer = true
+
+[display_name]
+target_pack_id = "circuits"
+resource_id = "item_lamp"
+resource_type = "strings"
+
+[[material_layers]]
+[material_layers.offset_pixels]
+x = 0.0
+y = 0.0
+[material_layers.material]
+target_pack_id = "circuits_res"
+resource_id = "tiles/lamp"
+resource_type = "material"

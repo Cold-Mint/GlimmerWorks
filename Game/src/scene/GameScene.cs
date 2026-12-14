@@ -10,6 +10,7 @@ using GlimmerWorks.Game.Ecs;
 using GlimmerWorks.Game.Ecs.Components;
 using GlimmerWorks.Game.Ecs.systems;
 using GlimmerWorks.Game.Graphics.Rendering;
+using GlimmerWorks.Game.Items;
 using GlimmerWorks.Game.Save;
 using GlimmerWorks.Game.Widgets;
 using GlimmerWorks.Game.World;
@@ -216,6 +217,15 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
             return true;
         }
 
+        if ((SDL.EventType)sdlEvent.Type == SDL.EventType.KeyDown &&
+            sdlEvent.Key.Scancode == SDL.Scancode.F6 &&
+            !sdlEvent.Key.Repeat)
+        {
+            AddCircuitTestKit();
+            LogCat.Info("[Debug] circuit test kit added to backpack");
+            return true;
+        }
+
         foreach (var system in _worldContext.SystemScheduler.GetActivatedSystemList())
         {
             if (system is not GameSystem gameSystem)
@@ -322,12 +332,57 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
 
     private void CreateStartingInventory()
     {
-        // New games start with an empty hotbar and backpack. The player can fall back to
-        // bare-handed mining through the entity's empty_use_item.
-        // 新游戏使用空的快捷栏与背包。玩家可以通过实体的 empty_use_item 徒手挖掘。
+        // New games start with an empty hotbar and a backpack containing a small
+        // circuit/rotation test kit. The player can still fall back to bare-handed mining.
+        // 新游戏使用空的快捷栏，背包中放入一小套电路/旋转测试物品。玩家仍可徒手挖掘。
         var inventory = _worldContext.Inventory;
         inventory.Clear();
         inventory.SelectedIndex = 0;
+
+        AddCircuitTestKit();
+    }
+
+    /// <summary>
+    /// <para>Add the circuit/rotation test kit to the backpack. Also bound to F6 for existing saves.</para>
+    /// <para>把电路/旋转测试套件放入背包。旧存档可用 F6 再次添加。</para>
+    /// </summary>
+    private void AddCircuitTestKit()
+    {
+        var inventory = _worldContext.Inventory;
+        AddTestItem(inventory, "circuits", "tile_item", "wire_item", 64);
+        AddTestItem(inventory, "circuits", "tile_item", "power_wire_item", 64);
+        AddTestItem(inventory, "circuits", "tile_item", "and_gate_item", 16);
+        AddTestItem(inventory, "circuits", "tile_item", "or_gate_item", 16);
+        AddTestItem(inventory, "circuits", "tile_item", "not_gate_item", 16);
+        AddTestItem(inventory, "circuits", "tile_item", "switch_item", 16);
+        AddTestItem(inventory, "circuits", "tile_item", "lamp_item", 16);
+        AddTestItem(inventory, "circuits", "wire_cutter", "signal_pliers", 1);
+        AddTestItem(inventory, "circuits", "wire_cutter", "electrician_pliers", 1);
+        AddTestItem(inventory, "glimmerworks", "material_item", "copper_ingot", 64);
+        AddTestItem(inventory, "glimmerworks", "tile_item", "large_block_item", 4);
+    }
+
+    private void AddTestItem(PlayerInventory inventory, string packId, string resourceType,
+        string resourceId, int count)
+    {
+        var reference = new ResourceRef
+        {
+            RequesterPackId = packId,
+            TargetPackId = packId,
+            ResourceType = resourceType,
+            ResourceId = resourceId
+        };
+        var item = ItemFactory.Create(AppContext, reference, count);
+        if (item == null)
+        {
+            LogCat.Warn($"[GameScene] test item not found: {packId}:{resourceType}:{resourceId}");
+            return;
+        }
+
+        if (!inventory.TryAddToBackpack(item))
+        {
+            LogCat.Warn($"[GameScene] backpack full while adding test item: {packId}:{resourceId}");
+        }
     }
 
     private EntityResource FindPlayerEntityDefinition()
@@ -407,6 +462,8 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
         CreateTileLayer(entityManager, TileLayerTypes.BackGroud, 0);
         CreateTileLayer(entityManager, TileLayerTypes.BackgroundDecoration, 1);
         CreateTileLayer(entityManager, TileLayerTypes.Ground, 2);
+        CreateTileLayer(entityManager, TileLayerTypes.Circuit, 3);
+        CreateTileLayer(entityManager, TileLayerTypes.Signal, 4);
     }
 
     private static void CreateTileLayer(EntityManager entityManager, TileLayerTypes layer, int zOrder)

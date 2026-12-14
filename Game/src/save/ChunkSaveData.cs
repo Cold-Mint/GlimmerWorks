@@ -16,4 +16,5 @@ public sealed partial class ChunkSaveData
     public List<SavedMiningProgress> MiningProgress { get; set; } = [];
     public List<SavedDrop> DroppedItems { get; set; } = [];
     public List<SavedContainer> Containers { get; set; } = [];
+    public List<SavedCircuitState> CircuitStates { get; set; } = [];
 }

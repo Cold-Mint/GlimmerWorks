@@ -5,6 +5,7 @@ using GlimmerWorks.Engine.Math;
 using GlimmerWorks.Engine.Mods;
 using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Engine.World;
+using GlimmerWorks.Engine.World.Circuits;
 using GlimmerWorks.Engine.World.Ecs;
 using GlimmerWorks.Engine.World.Terrain;
 using GlimmerWorks.Game.Ecs.Components;
@@ -98,7 +99,8 @@ public static class SaveGameMapper
                 TerrainType = (int)edit.Status.TerrainType,
                 IsLargeTilePart = edit.Status.IsLargeTilePart,
                 LargeOriginX = edit.Status.LargeTileOrigin.X,
-                LargeOriginY = edit.Status.LargeTileOrigin.Y
+                LargeOriginY = edit.Status.LargeTileOrigin.Y,
+                Rotation = (int)edit.Status.Rotation
             });
         }
 
@@ -158,6 +160,19 @@ public static class SaveGameMapper
             data.Containers.Add(saved);
         }
 
+        foreach (var state in world.CircuitRuntime.CaptureStateSnapshot())
+        {
+            data.CircuitStates.Add(new SavedCircuitState
+            {
+                X = state.Key.Tile.X,
+                Y = state.Key.Tile.Y,
+                Layer = (int)state.Key.Layer,
+                DeviceSlot = state.Key.DeviceSlot,
+                Device = SavedResourceRef.From(state.Device),
+                State = state.State.ToList()
+            });
+        }
+
         return data;
     }
 
@@ -167,6 +182,23 @@ public static class SaveGameMapper
         if (data.TimeOfDay >= 0.0F)
         {
             world.TimeOfDay = data.TimeOfDay % 1.0F;
+        }
+
+        if (data.CircuitStates is { Count: > 0 })
+        {
+            var states = new List<CircuitStateSnapshot>(data.CircuitStates.Count);
+            foreach (var saved in data.CircuitStates)
+            {
+                states.Add(new CircuitStateSnapshot(
+                    new CircuitNodeKey(
+                        new TileVector(saved.X, saved.Y),
+                        (TileLayerTypes)saved.Layer,
+                        saved.DeviceSlot),
+                    (saved.Device ?? new SavedResourceRef()).ToResourceRef(),
+                    saved.State is null ? [] : saved.State.ToArray()));
+            }
+
+            world.CircuitRuntime.RestoreStateSnapshot(states);
         }
 
         foreach (var edit in data.TileEdits)
@@ -184,7 +216,8 @@ public static class SaveGameMapper
                     TileResource = tileResource,
                     CollisionMask = tileResource?.EffectiveCollisionMask ?? TileCollisionMask.None,
                     IsLargeTilePart = edit.IsLargeTilePart,
-                    LargeTileOrigin = new TileVector(edit.LargeOriginX, edit.LargeOriginY)
+                    LargeTileOrigin = new TileVector(edit.LargeOriginX, edit.LargeOriginY),
+                    Rotation = (TileRotation)System.Math.Clamp(edit.Rotation, 1, 4)
                 });
         }
 

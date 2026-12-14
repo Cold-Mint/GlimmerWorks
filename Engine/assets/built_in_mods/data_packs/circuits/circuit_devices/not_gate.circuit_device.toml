@@ -1,0 +1,25 @@
+kind = "Not"
+
+[[ports]]
+id = "in"
+cell_x = 0
+cell_y = 0
+side = "Left"
+direction = "Input"
+
+[[ports]]
+id = "out"
+cell_x = 0
+cell_y = 0
+side = "Right"
+direction = "Output"
+
+[[groups]]
+id = "in"
+domain = "signal"
+ports = ["in"]
+
+[[groups]]
+id = "out"
+domain = "signal"
+ports = ["out"]

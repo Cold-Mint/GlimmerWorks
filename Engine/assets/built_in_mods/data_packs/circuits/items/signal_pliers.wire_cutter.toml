@@ -1,0 +1,21 @@
+item_rarity = "Common"
+tags = ["circuit", "tool", "pliers", "signal"]
+show_signal_layer = true
+cut_layer = 16
+require_wire = true
+cut_range = 6.0
+cut_cooldown_ticks = 2
+
+[display_name]
+target_pack_id = "circuits"
+resource_id = "item_signal_pliers"
+resource_type = "strings"
+
+[[material_layers]]
+[material_layers.offset_pixels]
+x = 0.0
+y = 0.0
+[material_layers.material]
+target_pack_id = "circuits_res"
+resource_id = "items/signal_pliers"
+resource_type = "material"

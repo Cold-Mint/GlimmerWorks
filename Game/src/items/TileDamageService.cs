@@ -51,8 +51,10 @@ public static class TileDamageService
         }
 
         var minedTile = status.TileResource;
-        var width = System.Math.Max(1, minedTile?.Width ?? 1);
-        var height = System.Math.Max(1, minedTile?.Height ?? 1);
+        var canonicalWidth = Math.Max(1, minedTile?.Width ?? 1);
+        var canonicalHeight = Math.Max(1, minedTile?.Height ?? 1);
+        var (width, height) = TileRotationExtensions.RotatedSize(
+            canonicalWidth, canonicalHeight, status.Rotation);
         var airReference = world.Dimension.GetTileRef(TerrainType.Air, layer);
         var clearedAll = true;
         for (var offsetY = 0; offsetY < height; offsetY++)

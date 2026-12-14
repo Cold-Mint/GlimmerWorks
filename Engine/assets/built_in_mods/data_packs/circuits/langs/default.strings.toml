@@ -1,0 +1,63 @@
+[[string]]
+resource_id = "tile_wire"
+value = "Copper Wire"
+
+[[string]]
+resource_id = "tile_and_gate"
+value = "AND Gate"
+
+[[string]]
+resource_id = "tile_or_gate"
+value = "OR Gate"
+
+[[string]]
+resource_id = "tile_not_gate"
+value = "NOT Gate"
+
+[[string]]
+resource_id = "tile_switch"
+value = "Signal Switch"
+
+[[string]]
+resource_id = "tile_lamp"
+value = "Signal Lamp"
+
+[[string]]
+resource_id = "item_wire"
+value = "Copper Wire"
+
+[[string]]
+resource_id = "item_and_gate"
+value = "AND Gate"
+
+[[string]]
+resource_id = "item_or_gate"
+value = "OR Gate"
+
+[[string]]
+resource_id = "item_not_gate"
+value = "NOT Gate"
+
+[[string]]
+resource_id = "item_switch"
+value = "Signal Switch"
+
+[[string]]
+resource_id = "item_lamp"
+value = "Signal Lamp"
+
+[[string]]
+resource_id = "item_signal_pliers"
+value = "Signal Pliers"
+
+[[string]]
+resource_id = "item_electrician_pliers"
+value = "Electrician's Pliers"
+
+[[string]]
+resource_id = "tile_power_wire"
+value = "Power Wire"
+
+[[string]]
+resource_id = "item_power_wire"
+value = "Power Wire"

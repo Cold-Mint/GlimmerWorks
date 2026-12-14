@@ -1,0 +1,37 @@
+kind = "And"
+
+[[ports]]
+id = "in_a"
+cell_x = 0
+cell_y = 0
+side = "Left"
+direction = "Input"
+
+[[ports]]
+id = "in_b"
+cell_x = 0
+cell_y = 0
+side = "Top"
+direction = "Input"
+
+[[ports]]
+id = "out"
+cell_x = 0
+cell_y = 0
+side = "Right"
+direction = "Output"
+
+[[groups]]
+id = "in_a"
+domain = "signal"
+ports = ["in_a"]
+
+[[groups]]
+id = "in_b"
+domain = "signal"
+ports = ["in_b"]
+
+[[groups]]
+id = "out"
+domain = "signal"
+ports = ["out"]

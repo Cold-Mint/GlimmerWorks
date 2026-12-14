@@ -1,4 +1,5 @@
 using GlimmerWorks.Engine.Math;
+using GlimmerWorks.Engine.Log;
 using GlimmerWorks.Engine.Mods;
 using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Engine.World.Decorators;
@@ -20,6 +21,18 @@ public class DimensionRuntime
     private readonly Lock _chunkLock = new();
 
     private readonly TerrainGenerator _terrainGenerator = new();
+
+    /// <summary>
+    /// <para>Raised after a chunk has been generated and inserted into the runtime.</para>
+    /// <para>区块生成并加入运行时后触发。</para>
+    /// </summary>
+    public event Action<ChunkVertexVector>? ChunkLoaded;
+
+    /// <summary>
+    /// <para>Raised before a loaded chunk is removed. Handlers may still read the chunk.</para>
+    /// <para>已加载区块被移除前触发。处理器仍可读取该区块。</para>
+    /// </summary>
+    public event Action<ChunkVertexVector>? ChunkUnloading;
 
     /// <summary>
     /// <para>The vertices of all chunks that are currently loaded.</para>
@@ -69,6 +82,25 @@ public class DimensionRuntime
     /// </summary>
     public void UnloadChunk(ChunkVertexVector chunkVertexVector)
     {
+        lock (_chunkLock)
+        {
+            if (!_chunks.ContainsKey(chunkVertexVector))
+            {
+                return;
+            }
+        }
+
+        // Let listeners release their per-chunk state while the chunk is still readable.
+        // 在区块仍可读取时，让监听者释放其区块状态。
+        try
+        {
+            ChunkUnloading?.Invoke(chunkVertexVector);
+        }
+        catch (Exception exception)
+        {
+            LogCat.Error($"[Dimension] chunk unload listener failed for {chunkVertexVector}: {exception}");
+        }
+
         lock (_chunkLock)
         {
             _chunks.Remove(chunkVertexVector);
@@ -127,6 +159,15 @@ public class DimensionRuntime
         lock (_chunkLock)
         {
             _chunks[chunkVertexVector] = chunk;
+        }
+
+        try
+        {
+            ChunkLoaded?.Invoke(chunkVertexVector);
+        }
+        catch (Exception exception)
+        {
+            LogCat.Error($"[Dimension] chunk load listener failed for {chunkVertexVector}: {exception}");
         }
 
         return chunk;
@@ -317,7 +358,8 @@ public class DimensionRuntime
             TileResource = status.TileResource,
             CollisionMask = status.CollisionMask,
             IsLargeTilePart = status.IsLargeTilePart,
-            LargeTileOrigin = status.LargeTileOrigin
+            LargeTileOrigin = status.LargeTileOrigin,
+            Rotation = status.Rotation
         };
     }
 

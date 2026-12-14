@@ -21,6 +21,12 @@ public sealed class GameWorldContext(
 {
     public RenderSnapshotState RenderSnapshot { get; } = new();
 
+    /// <summary>
+    /// <para>Latest circuit state used by tile rendering and debug overlays.</para>
+    /// <para>瓦片渲染与调试覆盖层使用的最近电路状态。</para>
+    /// </summary>
+    public CircuitVisualState CircuitVisual { get; } = new();
+
     private long _currentTick;
 
     /// <summary>
@@ -45,6 +51,45 @@ public sealed class GameWorldContext(
     /// <para>归一化的世界时间，范围 [0, 1)。0 为午夜，0.5 为中午。</para>
     /// </summary>
     public float TimeOfDay { get; set; } = -1.0F;
+
+    /// <summary>
+    /// <para>The orientation used by the next tile placement.</para>
+    /// <para>下一次放置瓦片使用的方向。</para>
+    /// </summary>
+    public TileRotation PlacementRotation { get; set; } = TileRotation.Deg0;
+
+    private int _signalLayerVisible;
+    private int _circuitLayerVisible;
+
+    /// <summary>
+    /// <para>Whether the signal/automation overlay layer should be drawn and targeted.</para>
+    /// <para>是否绘制并允许交互信号/自动化覆盖层。</para>
+    /// </summary>
+    public bool SignalLayerVisible => Volatile.Read(ref _signalLayerVisible) != 0;
+
+    /// <summary>
+    /// <para>Whether the power/electric circuit overlay layer should be drawn and targeted.</para>
+    /// <para>是否绘制并允许交互电力/电路覆盖层。</para>
+    /// </summary>
+    public bool CircuitLayerVisible => Volatile.Read(ref _circuitLayerVisible) != 0;
+
+    /// <summary>
+    /// <para>Update the signal layer visibility from the currently held item.</para>
+    /// <para>根据当前手持物品更新信号层可见性。</para>
+    /// </summary>
+    internal void SetSignalLayerVisible(bool visible)
+    {
+        Volatile.Write(ref _signalLayerVisible, visible ? 1 : 0);
+    }
+
+    /// <summary>
+    /// <para>Update the circuit layer visibility from the currently held item.</para>
+    /// <para>根据当前手持物品更新电路层可见性。</para>
+    /// </summary>
+    internal void SetCircuitLayerVisible(bool visible)
+    {
+        Volatile.Write(ref _circuitLayerVisible, visible ? 1 : 0);
+    }
 
     /// <summary>
     /// <para>The shared tool window used by backpack, crafting stations and the creature editor.</para>

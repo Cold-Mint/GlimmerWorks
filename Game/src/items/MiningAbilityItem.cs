@@ -23,6 +23,8 @@ public class MiningAbilityItem(MiningAbilityItemResource resource, ItemStatus it
 
     private static readonly TileLayerTypes[] MiningLayerOrder =
     [
+        TileLayerTypes.Signal,
+        TileLayerTypes.Circuit,
         TileLayerTypes.Ground,
         TileLayerTypes.BackgroundDecoration,
         TileLayerTypes.BackGroud
@@ -30,11 +32,30 @@ public class MiningAbilityItem(MiningAbilityItemResource resource, ItemStatus it
 
 
     private static TileLayerTypes? FindMineLayer(WorldContext world, TileVector tile,
-        int mineableLayers)
+        int mineableLayers, bool showSignalLayer, bool showCircuitLayer)
     {
         foreach (var layer in MiningLayerOrder)
         {
-            if ((mineableLayers & (int)layer) == 0 || world.IsTileLayerEmpty(tile, layer))
+            if (layer == TileLayerTypes.Signal && !showSignalLayer)
+            {
+                continue;
+            }
+
+            if (layer == TileLayerTypes.Circuit && !showCircuitLayer)
+            {
+                continue;
+            }
+
+            var canMine = (mineableLayers & (int)layer) != 0;
+            if (!canMine && layer is TileLayerTypes.Signal or TileLayerTypes.Circuit)
+            {
+                // Signal/circuit devices are overlays; any tool that can mine the ground
+                // can remove them when the layer is visible.
+                // 信号/电路设备是覆盖层；图层可见时，能挖地面的工具都可以拆除它们。
+                canMine = (mineableLayers & (int)TileLayerTypes.Ground) != 0;
+            }
+
+            if (!canMine || world.IsTileLayerEmpty(tile, layer))
             {
                 continue;
             }
@@ -69,7 +90,10 @@ public class MiningAbilityItem(MiningAbilityItemResource resource, ItemStatus it
             return false;
         }
 
-        var layer = FindMineLayer(context.World, context.TargetTile, Resource.MineableLayers);
+        var showSignalLayer = context.World is GameWorldContext { SignalLayerVisible: true };
+        var showCircuitLayer = context.World is GameWorldContext { CircuitLayerVisible: true };
+        var layer = FindMineLayer(context.World, context.TargetTile, Resource.MineableLayers,
+            showSignalLayer, showCircuitLayer);
         if (layer == null)
         {
             return false;

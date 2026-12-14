@@ -23,5 +23,17 @@ public enum TileLayerTypes
     /// <para>The ground layer.</para>
     /// <para>地面层。</para>
     /// </summary>
-    Ground = 1 << 3
+    Ground = 1 << 3,
+
+    /// <summary>
+    /// <para>An overlay layer for signal wires, logic gates and automation devices.</para>
+    /// <para>用于信号导线、逻辑门和自动化设备的覆盖层。</para>
+    /// </summary>
+    Signal = 1 << 4,
+
+    /// <summary>
+    /// <para>An overlay layer for power/electric circuit devices.</para>
+    /// <para>用于电力/电路设备的覆盖层。</para>
+    /// </summary>
+    Circuit = 1 << 5
 }

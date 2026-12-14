@@ -79,6 +79,7 @@ public static class ItemFactory
             ComposableItemResource composable => new ComposableItem(composable, itemStatus),
             MaterialItemResource material => new MaterialItem(material, itemStatus),
             ToolItemResource tool => new ToolItem(tool, itemStatus),
+            WireCutterItemResource cutter => new WireCutterItem(cutter, itemStatus),
             TileItemResource tile => CreateTileItem(appContext, tile, itemStatus),
             _ => new BasicItem(resource, itemStatus)
         };

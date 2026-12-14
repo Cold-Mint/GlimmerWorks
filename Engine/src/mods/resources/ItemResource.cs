@@ -45,6 +45,32 @@ public abstract class ItemResource : Resource
     public List<string> Tags { get; set; } = [];
 
     /// <summary>
+    /// <para>
+    /// Whether holding this item makes the signal/circuit overlay layer visible.
+    /// The layer is hidden by default.
+    /// </para>
+    /// <para>
+    /// 持有该物品时是否显示信号/电路覆盖层。该图层默认隐藏。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("show_signal_layer")]
+    public bool ShowSignalLayer { get; set; }
+
+    /// <summary>
+    /// <para>
+    /// Whether holding this item makes the power/electric circuit overlay layer visible.
+    /// The layer is hidden by default.
+    /// </para>
+    /// <para>
+    /// 持有该物品时是否显示电力/电路覆盖层。该图层默认隐藏。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("show_circuit_layer")]
+    public bool ShowCircuitLayer { get; set; }
+
+    /// <summary>
     /// <para>ItemRarity</para>
     /// <para>物品稀有度</para>
     /// </summary>

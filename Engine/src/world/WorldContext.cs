@@ -2,6 +2,7 @@ using GlimmerWorks.Engine.Math;
 using GlimmerWorks.Engine.Mods;
 using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Engine.World.Ecs;
+using GlimmerWorks.Engine.World.Circuits;
 using GlimmerWorks.Engine.World.Generator;
 using GlimmerWorks.Engine.World.Terrain;
 
@@ -23,6 +24,10 @@ public class WorldContext : IDisposable
 
         DimensionRuntime = new DimensionRuntime();
         EntityManager = new EntityManager();
+        CircuitRuntime = new CircuitRuntime();
+        CircuitRuntime.Attach(this);
+        DimensionRuntime.ChunkLoaded += CircuitRuntime.OnChunkLoaded;
+        DimensionRuntime.ChunkUnloading += CircuitRuntime.OnChunkUnloading;
         SystemScheduler = new SystemScheduler();
         SystemScheduler.Attach(this);
     }
@@ -32,6 +37,12 @@ public class WorldContext : IDisposable
     /// <para>维度运行时</para>
     /// </summary>
     public DimensionRuntime DimensionRuntime { get; }
+
+    /// <summary>
+    /// <para>Dimension-scoped circuit graph and signal solver.</para>
+    /// <para>维度级电路图与信号求解器。</para>
+    /// </summary>
+    public CircuitRuntime CircuitRuntime { get; }
 
     /// <summary>
     /// <para>WorldSettings</para>
@@ -226,11 +237,13 @@ public class WorldContext : IDisposable
         }
 
         TileResource? tileResource = null;
+        TileStatus? tileStatus = null;
         var origin = tile;
         var chunk = DimensionRuntime.GetChunk(tile.ToChunkVertex());
         if (chunk != null)
         {
             var status = chunk.GetTileStatus(layer, tile.ToChunkRelative());
+            tileStatus = status;
             tileResource = status.TileResource;
             if (status.IsLargeTilePart)
             {
@@ -242,6 +255,19 @@ public class WorldContext : IDisposable
         var offsetY = tileResource?.CollisionOffset.Y ?? 0.0F;
         var width = tileResource?.CollisionWidth ?? 1.0F;
         var height = tileResource?.CollisionHeight ?? 1.0F;
+        if (tileStatus?.Rotation is { } rotation && rotation != TileRotation.Deg0)
+        {
+            var canonicalWidth = tileResource?.Width ?? 1;
+            var canonicalHeight = tileResource?.Height ?? 1;
+            var (rotatedWidth, rotatedHeight) = TileRotationExtensions.RotatedSize(
+                canonicalWidth, canonicalHeight, rotation);
+            if (tileResource is { CollisionSize.X: <= 0.0F, CollisionSize.Y: <= 0.0F })
+            {
+                width = rotatedWidth;
+                height = rotatedHeight;
+            }
+        }
+
         if (width <= 0.0F || height <= 0.0F)
         {
             return null;
@@ -371,11 +397,143 @@ public class WorldContext : IDisposable
     }
 
     /// <summary>
+    /// <para>
+    /// Rotate the first placed tile under the given position clockwise to the next
+    /// orientation allowed by its tile resource.
+    /// </para>
+    /// <para>
+    /// 把指定位置下第一个已放置瓦片顺时针旋转到资源允许的下一个方向。
+    /// </para>
+    /// </summary>
+    public bool TryRotateTileAt(TileVector tile, bool includeSignalLayer = true,
+        bool includeCircuitLayer = true)
+    {
+        ThrowIfDisposed();
+
+        var layerOrder = new List<TileLayerTypes>(5);
+        if (includeSignalLayer)
+        {
+            layerOrder.Add(TileLayerTypes.Signal);
+        }
+
+        if (includeCircuitLayer)
+        {
+            layerOrder.Add(TileLayerTypes.Circuit);
+        }
+
+        layerOrder.Add(TileLayerTypes.Ground);
+        layerOrder.Add(TileLayerTypes.BackgroundDecoration);
+        layerOrder.Add(TileLayerTypes.BackGroud);
+
+        foreach (var layer in layerOrder)
+        {
+            if (IsTileLayerEmpty(tile, layer))
+            {
+                continue;
+            }
+
+            var status = GetTileStatus(tile, layer);
+            if (status?.TileResource is not { } tileResource ||
+                string.IsNullOrEmpty(status.TileResourceRef.ResourceId))
+            {
+                continue;
+            }
+
+            if (!tileResource.Rotatable)
+            {
+                return false;
+            }
+
+            var origin = status.IsLargeTilePart ? status.LargeTileOrigin : tile;
+            var originStatus = GetTileStatus(origin, layer);
+            if (originStatus == null)
+            {
+                return false;
+            }
+
+            var next = originStatus.Rotation.NextAllowed(tileResource.EffectiveRotationMask);
+            if (next == originStatus.Rotation)
+            {
+                return false;
+            }
+
+            var canonicalWidth = System.Math.Max(1, tileResource.Width);
+            var canonicalHeight = System.Math.Max(1, tileResource.Height);
+            var (oldWidth, oldHeight) = TileRotationExtensions.RotatedSize(
+                canonicalWidth, canonicalHeight, originStatus.Rotation);
+            var (newWidth, newHeight) = TileRotationExtensions.RotatedSize(
+                canonicalWidth, canonicalHeight, next);
+
+            bool IsPartOfOldTile(TileVector cell)
+            {
+                if (cell == origin)
+                {
+                    return true;
+                }
+
+                var cellStatus = GetTileStatus(cell, layer);
+                return cellStatus is { IsLargeTilePart: true } &&
+                       cellStatus.LargeTileOrigin == origin;
+            }
+
+            // Refuse the rotation when the new footprint would overlap another tile.
+            // 新占位与其它瓦片重叠时拒绝旋转。
+            for (var y = 0; y < newHeight; y++)
+            {
+                for (var x = 0; x < newWidth; x++)
+                {
+                    var cell = new TileVector(origin.X + x, origin.Y + y);
+                    if (!IsTileInsideWorld(cell))
+                    {
+                        return false;
+                    }
+
+                    var cellStatus = GetTileStatus(cell, layer);
+                    if (cellStatus == null ||
+                        (!IsTileLayerEmpty(cell, layer) && !IsPartOfOldTile(cell)))
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            var airReference = Dimension.GetTileRef(TerrainType.Air, layer);
+            for (var y = 0; y < oldHeight; y++)
+            {
+                for (var x = 0; x < oldWidth; x++)
+                {
+                    var cell = new TileVector(origin.X + x, origin.Y + y);
+                    if (x < newWidth && y < newHeight)
+                    {
+                        continue;
+                    }
+
+                    SetTile(cell, layer, airReference, TerrainType.Air);
+                }
+            }
+
+            for (var y = 0; y < newHeight; y++)
+            {
+                for (var x = 0; x < newWidth; x++)
+                {
+                    var cell = new TileVector(origin.X + x, origin.Y + y);
+                    SetTile(cell, layer, originStatus.TileResourceRef, originStatus.TerrainType,
+                        origin, next);
+                }
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// <para>Replace one tile layer with a new tile status.</para>
     /// <para>用新的瓦片状态替换指定图层。</para>
     /// </summary>
     public bool SetTile(TileVector tile, TileLayerTypes layer, ResourceRef tileReference, TerrainType terrainType,
-        TileVector? largeTileOrigin = null)
+        TileVector? largeTileOrigin = null, TileRotation rotation = TileRotation.Deg0)
     {
         ThrowIfDisposed();
         if (!IsTileInsideWorld(tile))
@@ -390,10 +548,12 @@ public class WorldContext : IDisposable
             return false;
         }
 
-        var tileResource = AppContext.DataRepository.Get<TileResource>(tileReference);
+        var tileResource = tileReference.IsValid
+            ? AppContext.DataRepository.Get<TileResource>(tileReference)
+            : null;
         var chunkRelative = tile.ToChunkRelative();
         var current = chunk.GetTileStatus(layer, chunkRelative);
-        return DimensionRuntime.SetTileStatus(chunkVertex, layer, chunkRelative, new TileStatus
+        var placed = DimensionRuntime.SetTileStatus(chunkVertex, layer, chunkRelative, new TileStatus
         {
             TerrainType = terrainType,
             BiomeResource = current.BiomeResource,
@@ -401,8 +561,16 @@ public class WorldContext : IDisposable
             TileResource = tileResource,
             CollisionMask = tileResource?.EffectiveCollisionMask ?? TileCollisionMask.None,
             IsLargeTilePart = largeTileOrigin.HasValue,
-            LargeTileOrigin = largeTileOrigin ?? default
+            LargeTileOrigin = largeTileOrigin ?? default,
+            Rotation = rotation
         });
+
+        if (placed)
+        {
+            CircuitRuntime.NotifyTileChanged(tile, layer);
+        }
+
+        return placed;
     }
 
     public void Dispose()
@@ -413,6 +581,9 @@ public class WorldContext : IDisposable
         }
 
         _disposed = true;
+        DimensionRuntime.ChunkLoaded -= CircuitRuntime.OnChunkLoaded;
+        DimensionRuntime.ChunkUnloading -= CircuitRuntime.OnChunkUnloading;
+        CircuitRuntime.Detach();
         SystemScheduler.DetachAll();
         EntityManager.Dispose();
     }

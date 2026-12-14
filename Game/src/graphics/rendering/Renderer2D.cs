@@ -4,6 +4,7 @@ using System.Diagnostics;
 using GlimmerWorks.Engine;
 using GlimmerWorks.Engine.Log;
 using GlimmerWorks.Engine.Mods;
+using GlimmerWorks.Engine.World;
 using GlimmerWorks.Game.Graphics.Pipeline;
 using GlimmerWorks.Game.Graphics.Uniform;
 using GlimmerWorks.Game.Graphics.Vertex;
@@ -150,9 +151,9 @@ public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu
     /// <para>把材质绘制到世界空间矩形中。</para>
     /// </summary>
     public void DrawMaterialWorld(Material? material, WorldRect destination, Color? tint = null,
-        RectF? source = null)
+        RectF? source = null, TileRotation rotation = TileRotation.Deg0)
     {
-        DrawMaterial(material, WorldToScreen(destination), tint, source);
+        DrawMaterial(material, WorldToScreen(destination), tint, source, rotation);
     }
 
     /// <summary>
@@ -262,7 +263,7 @@ public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu
     ///<para>可选的纹理源矩形（像素坐标）。</para>
     /// </param>
     public void DrawMaterial(Material? material, RectF destination, Color? tint = null,
-        RectF? source = null)
+        RectF? source = null, TileRotation rotation = TileRotation.Deg0)
     {
         if (!_begun || material?.Texture == null || material.Pipeline == null ||
             destination.Width <= 0 || destination.Height <= 0)
@@ -310,6 +311,8 @@ public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu
         var uvMin = new Vector2(sourceX / texture.Width, sourceY / texture.Height);
         var uvMax = new Vector2((sourceX + sourceWidth) / texture.Width,
             (sourceY + sourceHeight) / texture.Height);
+        var (uvTopLeft, uvTopRight, uvBottomRight, uvBottomLeft) =
+            RotateUvs(uvMin, uvMax, rotation);
         var firstVertexByteOffset = _materialVertexByteCount;
 
         AddMaterialQuad(
@@ -317,7 +320,7 @@ public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu
             new Vector2(destination.Right, destination.Top),
             new Vector2(destination.Right, destination.Bottom),
             new Vector2(destination.Left, destination.Bottom),
-            uvMin, uvMax, layout);
+            uvTopLeft, uvTopRight, uvBottomRight, uvBottomLeft, layout);
 
         // A primitive drawn after this material must start a new batch.
         // 此材质之后绘制的图元必须开启新的批次。
@@ -1027,15 +1030,33 @@ public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu
     private readonly record struct UiQuad(Vector2 TopLeft, Vector2 TopRight, Vector2 BottomRight,
         Vector2 BottomLeft);
 
-    private void AddMaterialQuad(Vector2 topLeft, Vector2 topRight, Vector2 bottomRight,
-        Vector2 bottomLeft, Vector2 uvMin, Vector2 uvMax, VertexLayout layout)
+    private static (Vector2 TopLeft, Vector2 TopRight, Vector2 BottomRight, Vector2 BottomLeft)
+        RotateUvs(Vector2 uvMin, Vector2 uvMax, TileRotation rotation)
     {
-        AddMaterialVertex(topLeft, uvMin, layout);
-        AddMaterialVertex(topRight, new Vector2(uvMax.X, uvMin.Y), layout);
-        AddMaterialVertex(bottomRight, uvMax, layout);
-        AddMaterialVertex(topLeft, uvMin, layout);
-        AddMaterialVertex(bottomRight, uvMax, layout);
-        AddMaterialVertex(bottomLeft, new Vector2(uvMin.X, uvMax.Y), layout);
+        var topLeft = new Vector2(uvMin.X, uvMin.Y);
+        var topRight = new Vector2(uvMax.X, uvMin.Y);
+        var bottomRight = new Vector2(uvMax.X, uvMax.Y);
+        var bottomLeft = new Vector2(uvMin.X, uvMax.Y);
+
+        return rotation switch
+        {
+            TileRotation.Deg90 => (bottomLeft, topLeft, topRight, bottomRight),
+            TileRotation.Deg180 => (bottomRight, bottomLeft, topLeft, topRight),
+            TileRotation.Deg270 => (topRight, bottomRight, bottomLeft, topLeft),
+            _ => (topLeft, topRight, bottomRight, bottomLeft)
+        };
+    }
+
+    private void AddMaterialQuad(Vector2 topLeft, Vector2 topRight, Vector2 bottomRight,
+        Vector2 bottomLeft, Vector2 uvTopLeft, Vector2 uvTopRight, Vector2 uvBottomRight,
+        Vector2 uvBottomLeft, VertexLayout layout)
+    {
+        AddMaterialVertex(topLeft, uvTopLeft, layout);
+        AddMaterialVertex(topRight, uvTopRight, layout);
+        AddMaterialVertex(bottomRight, uvBottomRight, layout);
+        AddMaterialVertex(topLeft, uvTopLeft, layout);
+        AddMaterialVertex(bottomRight, uvBottomRight, layout);
+        AddMaterialVertex(bottomLeft, uvBottomLeft, layout);
     }
 
     private void EnsurePrimitiveCommand(Texture2D texture)

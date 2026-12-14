@@ -1,0 +1,13 @@
+recipe_group = "hand"
+
+[[inputs]]
+tag = "copper"
+count = 1
+
+[[outputs]]
+count = 4
+
+[outputs.item]
+target_pack_id = "circuits"
+resource_id = "wire_item"
+resource_type = "tile_item"

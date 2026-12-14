@@ -138,6 +138,88 @@ public class TileResource : Resource
     public ResourceRef Station { get; set; } = new();
 
     /// <summary>
+    /// <para>Optional circuit device attached to this tile.</para>
+    /// <para>可选：挂载在该瓦片上的电路设备。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("circuit_device")]
+    public ResourceRef CircuitDevice { get; set; } = new();
+
+    /// <summary>
+    /// <para>
+    /// Connection group used by rule-tile appearance variants. Adjacent tiles with the
+    /// same non-empty group count as connected.
+    /// </para>
+    /// <para>
+    /// 规则瓦片外观变体使用的连接组。相邻且具有相同非空连接组的瓦片视为连通。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("connection_group")]
+    public string ConnectionGroup { get; set; } = string.Empty;
+
+    /// <summary>
+    /// <para>
+    /// Sides of this tile that may connect to the connection group. Bits use
+    /// TileConnectionMask: Left=1, Right=2, Top=4, Bottom=8. Defaults to all sides.
+    /// </para>
+    /// <para>
+    /// 该瓦片允许连接连接组的边。位值使用 TileConnectionMask：左=1，右=2，上=4，下=8。
+    /// 默认四面都可连接。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("connection_mask")]
+    public int ConnectionMask { get; set; } = (int)TileConnectionMask.All;
+
+    /// <summary>
+    /// <para>Appearance variants selected from the neighbour connection mask.</para>
+    /// <para>根据邻居连接掩码选择的外观变体。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("state_variants")]
+    public List<TileStateVariant> StateVariants { get; set; } = [];
+
+    /// <summary>
+    /// <para>Whether the O key may rotate this tile. Defaults to true.</para>
+    /// <para>是否允许按 O 旋转该瓦片。默认允许。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("rotatable")]
+    public bool Rotatable { get; set; } = true;
+
+    /// <summary>
+    /// <para>
+    /// Allowed orientations as a bit mask: 1 = 0°, 2 = 90°, 4 = 180°, 8 = 270°.
+    /// The default 15 allows every orientation.
+    /// </para>
+    /// <para>
+    /// 允许的方向位掩码：1 = 0°，2 = 90°，4 = 180°，8 = 270°。默认 15 表示全部允许。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("rotation_mask")]
+    public int RotationMask { get; set; } = (int)TileRotationMask.All;
+
+    /// <summary>
+    /// <para>The effective rotation mask after applying <see cref="Rotatable"/>.</para>
+    /// <para>应用 <see cref="Rotatable"/> 后最终生效的旋转掩码。</para>
+    /// </summary>
+    public TileRotationMask EffectiveRotationMask
+    {
+        get
+        {
+            if (!Rotatable)
+            {
+                return TileRotationMask.Deg0;
+            }
+
+            var mask = (TileRotationMask)RotationMask & TileRotationMask.All;
+            return mask == TileRotationMask.None ? TileRotationMask.Deg0 : mask;
+        }
+    }
+
+    /// <summary>
     /// <para>
     /// Per-side collision mask: bit 1 top, bit 2 bottom, bit 3 left, bit 4 right.
     /// A negative value means "infer from the layer": Ground defaults to all sides, other layers to none.
@@ -223,6 +305,15 @@ public class TileResource : Resource
             layer.Material.RequesterPackId = selfPackId;
         }
 
+        foreach (var variant in StateVariants)
+        {
+            foreach (var layer in variant.MaterialLayerList.Where(layer =>
+                         string.IsNullOrEmpty(layer.Material.RequesterPackId)))
+            {
+                layer.Material.RequesterPackId = selfPackId;
+            }
+        }
+
         if (!string.IsNullOrEmpty(LootTable.ResourceType) || !string.IsNullOrEmpty(LootTable.ResourceId))
         {
             LootTable.RequesterPackId = selfPackId;
@@ -241,6 +332,16 @@ public class TileResource : Resource
         if (!string.IsNullOrEmpty(Station.ResourceType) || !string.IsNullOrEmpty(Station.ResourceId))
         {
             Station.RequesterPackId = selfPackId;
+        }
+
+        if (!string.IsNullOrEmpty(CircuitDevice.ResourceType) ||
+            !string.IsNullOrEmpty(CircuitDevice.ResourceId))
+        {
+            CircuitDevice.RequesterPackId = selfPackId;
+            if (string.IsNullOrEmpty(CircuitDevice.ResourceType))
+            {
+                CircuitDevice.ResourceType = "circuit_device";
+            }
         }
 
         if (!string.IsNullOrEmpty(LightRef.ResourceType) || !string.IsNullOrEmpty(LightRef.ResourceId))

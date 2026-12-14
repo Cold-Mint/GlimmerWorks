@@ -38,8 +38,9 @@ public class TileItem(TileItemResource resource, TileResource tileResource, Item
             return false;
         }
 
-        var width = System.Math.Max(1, tileResource.Width);
-        var height = System.Math.Max(1, tileResource.Height);
+        var rotation = context.PlacementRotation.Normalize(tileResource.EffectiveRotationMask);
+        var (width, height) = TileRotationExtensions.RotatedSize(
+            tileResource.Width, tileResource.Height, rotation);
         for (var offsetY = 0; offsetY < height; offsetY++)
         {
             for (var offsetX = 0; offsetX < width; offsetX++)
@@ -79,6 +80,8 @@ public class TileItem(TileItemResource resource, TileResource tileResource, Item
 
         var width = System.Math.Max(1, tileResource.Width);
         var height = System.Math.Max(1, tileResource.Height);
+        var rotation = context.PlacementRotation.Normalize(tileResource.EffectiveRotationMask);
+        (width, height) = TileRotationExtensions.RotatedSize(width, height, rotation);
         for (var offsetY = 0; offsetY < height; offsetY++)
         {
             for (var offsetX = 0; offsetX < width; offsetX++)
@@ -91,7 +94,8 @@ public class TileItem(TileItemResource resource, TileResource tileResource, Item
                         tileResource.TileLayerTypes,
                         tileReference,
                         TerrainType.Structure,
-                        context.TargetTile))
+                        context.TargetTile,
+                        rotation))
                 {
                     return false;
                 }

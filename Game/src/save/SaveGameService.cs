@@ -220,6 +220,15 @@ public static class SaveGameService
             GetChunk(chunk.X, chunk.Y).Containers.Add(container);
         }
 
+        if (dimension.CircuitStates is { } circuitStates)
+        {
+            foreach (var state in circuitStates)
+            {
+                var chunk = new TileVector(state.X, state.Y).ToChunkVertex();
+                GetChunk(chunk.X, chunk.Y).CircuitStates.Add(state);
+            }
+        }
+
         foreach (var ((x, y), chunk) in chunks)
         {
             appContext.VirtualFileSystem.WriteMemoryPack(
@@ -277,6 +286,10 @@ public static class SaveGameService
             dimension.MiningProgress.AddRange(chunk.MiningProgress);
             dimension.DroppedItems.AddRange(chunk.DroppedItems);
             dimension.Containers.AddRange(chunk.Containers);
+            if (chunk.CircuitStates is { Count: > 0 })
+            {
+                dimension.CircuitStates.AddRange(chunk.CircuitStates);
+            }
         }
 
         LogCat.Info(

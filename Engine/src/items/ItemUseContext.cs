@@ -59,6 +59,12 @@ public sealed class ItemUseContext
     public long CurrentTick { get; init; }
 
     /// <summary>
+    /// <para>The orientation requested for a placeable tile.</para>
+    /// <para>可放置瓦片请求的方向。</para>
+    /// </summary>
+    public TileRotation PlacementRotation { get; init; } = TileRotation.Deg0;
+
+    /// <summary>
     /// <para>Shared ability cooldown state used by every item ability.</para>
     /// <para>所有物品能力共用的冷却状态。</para>
     /// </summary>

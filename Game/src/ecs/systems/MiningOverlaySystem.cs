@@ -28,6 +28,8 @@ public class MiningOverlaySystem : GameSystem
 
     private static readonly TileLayerTypes[] HoverLayerOrder =
     [
+        TileLayerTypes.Signal,
+        TileLayerTypes.Circuit,
         TileLayerTypes.Ground,
         TileLayerTypes.BackgroundDecoration,
         TileLayerTypes.BackGroud
@@ -39,6 +41,16 @@ public class MiningOverlaySystem : GameSystem
     {
         foreach (var entry in World.GetMiningProgressEntries())
         {
+            if (entry.Layer == TileLayerTypes.Signal && !GameWorld.SignalLayerVisible)
+            {
+                continue;
+            }
+
+            if (entry.Layer == TileLayerTypes.Circuit && !GameWorld.CircuitLayerVisible)
+            {
+                continue;
+            }
+
             var status = World.GetTileStatus(entry.Tile, entry.Layer);
             if (status?.TileResource is not { } tileResource)
             {
@@ -76,8 +88,11 @@ public class MiningOverlaySystem : GameSystem
             var tileResource = tileItem.TileResource;
             if (tileResource.TileLayerTypes.IsSingleLayer())
             {
-                var width = System.Math.Max(1, tileResource.Width);
-                var height = System.Math.Max(1, tileResource.Height);
+                var rotation = GameWorld.PlacementRotation.Normalize(tileResource.EffectiveRotationMask);
+                var (width, height) = TileRotationExtensions.RotatedSize(
+                    System.Math.Max(1, tileResource.Width),
+                    System.Math.Max(1, tileResource.Height),
+                    rotation);
                 var allValid = true;
                 var validColor = new Color(80, 160, 255, 190);
                 var invalidColor = new Color(255, 80, 80, 190);
@@ -123,7 +138,7 @@ public class MiningOverlaySystem : GameSystem
                             ghostRect.Width,
                             ghostRect.Height);
                         renderer.DrawMaterialWorld(material, ghostRect,
-                            new Color(120, 180, 255, 120));
+                            new Color(120, 180, 255, 120), null, rotation);
                     }
                 }
 
@@ -142,8 +157,10 @@ public class MiningOverlaySystem : GameSystem
     private static WorldRect GetTileRect(TileVector tile, TileStatus status, TileResource tileResource)
     {
         var origin = status.IsLargeTilePart ? status.LargeTileOrigin : tile;
-        var width = System.Math.Max(1, tileResource.Width);
-        var height = System.Math.Max(1, tileResource.Height);
+        var (width, height) = TileRotationExtensions.RotatedSize(
+            System.Math.Max(1, tileResource.Width),
+            System.Math.Max(1, tileResource.Height),
+            status.Rotation);
         return new WorldRect(
             origin.X * (float)EngineConstant.TilePixelSize,
             origin.Y * (float)EngineConstant.TilePixelSize,
@@ -159,6 +176,16 @@ public class MiningOverlaySystem : GameSystem
     {
         foreach (var layer in HoverLayerOrder)
         {
+            if (layer == TileLayerTypes.Signal && !GameWorld.SignalLayerVisible)
+            {
+                continue;
+            }
+
+            if (layer == TileLayerTypes.Circuit && !GameWorld.CircuitLayerVisible)
+            {
+                continue;
+            }
+
             var status = World.GetTileStatus(tile, layer);
             if (status?.TileResource is not { } tileResource || tileResource.MaterialLayerList.Count == 0)
             {

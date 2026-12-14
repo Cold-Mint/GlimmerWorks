@@ -1,0 +1,249 @@
+tile_layer_type = 32
+collision_mask = 0
+hardness = 20.0
+mining_hunger_cost = 1.0
+rotatable = true
+rotation_mask = 15
+connection_group = "power_wire"
+
+[circuit_device]
+target_pack_id = "circuits"
+resource_id = "power_wire"
+resource_type = "circuit_device"
+
+[display_name]
+target_pack_id = "circuits"
+resource_id = "tile_power_wire"
+resource_type = "strings"
+
+[[material_layers]]
+[material_layers.offset_pixels]
+x = 0.0
+y = 0.0
+[material_layers.material]
+target_pack_id = "circuits_res"
+resource_id = "tiles/power_wire_0"
+resource_type = "material"
+
+[loot_table]
+target_pack_id = "circuits"
+resource_id = "power_wire"
+resource_type = "loot_table"
+
+[break_sound]
+target_pack_id = "glimmerworks"
+resource_id = "tile_break"
+resource_type = "sound"
+
+[hit_sound]
+target_pack_id = "glimmerworks"
+resource_id = "tile_hit"
+resource_type = "sound"
+
+[[state_variants]]
+mask = 0
+exact = true
+
+[[state_variants.material_layers]]
+[state_variants.material_layers.offset_pixels]
+x = 0.0
+y = 0.0
+[state_variants.material_layers.material]
+target_pack_id = "circuits_res"
+resource_id = "tiles/power_wire_0"
+resource_type = "material"
+
+[[state_variants]]
+mask = 1
+exact = true
+
+[[state_variants.material_layers]]
+[state_variants.material_layers.offset_pixels]
+x = 0.0
+y = 0.0
+[state_variants.material_layers.material]
+target_pack_id = "circuits_res"
+resource_id = "tiles/power_wire_1"
+resource_type = "material"
+
+[[state_variants]]
+mask = 2
+exact = true
+
+[[state_variants.material_layers]]
+[state_variants.material_layers.offset_pixels]
+x = 0.0
+y = 0.0
+[state_variants.material_layers.material]
+target_pack_id = "circuits_res"
+resource_id = "tiles/power_wire_2"
+resource_type = "material"
+
+[[state_variants]]
+mask = 3
+exact = true
+
+[[state_variants.material_layers]]
+[state_variants.material_layers.offset_pixels]
+x = 0.0
+y = 0.0
+[state_variants.material_layers.material]
+target_pack_id = "circuits_res"
+resource_id = "tiles/power_wire_3"
+resource_type = "material"
+
+[[state_variants]]
+mask = 4
+exact = true
+
+[[state_variants.material_layers]]
+[state_variants.material_layers.offset_pixels]
+x = 0.0
+y = 0.0
+[state_variants.material_layers.material]
+target_pack_id = "circuits_res"
+resource_id = "tiles/power_wire_4"
+resource_type = "material"
+
+[[state_variants]]
+mask = 5
+exact = true
+
+[[state_variants.material_layers]]
+[state_variants.material_layers.offset_pixels]
+x = 0.0
+y = 0.0
+[state_variants.material_layers.material]
+target_pack_id = "circuits_res"
+resource_id = "tiles/power_wire_5"
+resource_type = "material"
+
+[[state_variants]]
+mask = 6
+exact = true
+
+[[state_variants.material_layers]]
+[state_variants.material_layers.offset_pixels]
+x = 0.0
+y = 0.0
+[state_variants.material_layers.material]
+target_pack_id = "circuits_res"
+resource_id = "tiles/power_wire_6"
+resource_type = "material"
+
+[[state_variants]]
+mask = 7
+exact = true
+
+[[state_variants.material_layers]]
+[state_variants.material_layers.offset_pixels]
+x = 0.0
+y = 0.0
+[state_variants.material_layers.material]
+target_pack_id = "circuits_res"
+resource_id = "tiles/power_wire_7"
+resource_type = "material"
+
+[[state_variants]]
+mask = 8
+exact = true
+
+[[state_variants.material_layers]]
+[state_variants.material_layers.offset_pixels]
+x = 0.0
+y = 0.0
+[state_variants.material_layers.material]
+target_pack_id = "circuits_res"
+resource_id = "tiles/power_wire_8"
+resource_type = "material"
+
+[[state_variants]]
+mask = 9
+exact = true
+
+[[state_variants.material_layers]]
+[state_variants.material_layers.offset_pixels]
+x = 0.0
+y = 0.0
+[state_variants.material_layers.material]
+target_pack_id = "circuits_res"
+resource_id = "tiles/power_wire_9"
+resource_type = "material"
+
+[[state_variants]]
+mask = 10
+exact = true
+
+[[state_variants.material_layers]]
+[state_variants.material_layers.offset_pixels]
+x = 0.0
+y = 0.0
+[state_variants.material_layers.material]
+target_pack_id = "circuits_res"
+resource_id = "tiles/power_wire_10"
+resource_type = "material"
+
+[[state_variants]]
+mask = 11
+exact = true
+
+[[state_variants.material_layers]]
+[state_variants.material_layers.offset_pixels]
+x = 0.0
+y = 0.0
+[state_variants.material_layers.material]
+target_pack_id = "circuits_res"
+resource_id = "tiles/power_wire_11"
+resource_type = "material"
+
+[[state_variants]]
+mask = 12
+exact = true
+
+[[state_variants.material_layers]]
+[state_variants.material_layers.offset_pixels]
+x = 0.0
+y = 0.0
+[state_variants.material_layers.material]
+target_pack_id = "circuits_res"
+resource_id = "tiles/power_wire_12"
+resource_type = "material"
+
+[[state_variants]]
+mask = 13
+exact = true
+
+[[state_variants.material_layers]]
+[state_variants.material_layers.offset_pixels]
+x = 0.0
+y = 0.0
+[state_variants.material_layers.material]
+target_pack_id = "circuits_res"
+resource_id = "tiles/power_wire_13"
+resource_type = "material"
+
+[[state_variants]]
+mask = 14
+exact = true
+
+[[state_variants.material_layers]]
+[state_variants.material_layers.offset_pixels]
+x = 0.0
+y = 0.0
+[state_variants.material_layers.material]
+target_pack_id = "circuits_res"
+resource_id = "tiles/power_wire_14"
+resource_type = "material"
+
+[[state_variants]]
+mask = 15
+exact = true
+
+[[state_variants.material_layers]]
+[state_variants.material_layers.offset_pixels]
+x = 0.0
+y = 0.0
+[state_variants.material_layers.material]
+target_pack_id = "circuits_res"
+resource_id = "tiles/power_wire_15"
+resource_type = "material"

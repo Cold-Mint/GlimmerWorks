@@ -13,6 +13,12 @@ public class TileStatus
 {
     public TerrainType TerrainType { get; set; } = TerrainType.Air;
     public BiomeResource? BiomeResource { get; set; }
+
+    /// <summary>
+    /// <para>The clockwise orientation of this tile. Multi-cell tiles store the same value in every cell.</para>
+    /// <para>该瓦片的顺时针方向。多格瓦片的每个格子保存相同值。</para>
+    /// </summary>
+    public TileRotation Rotation { get; set; } = TileRotation.Deg0;
     
     /// <summary>
     /// <para>The tile reference used while generating and decorating the chunk.</para>

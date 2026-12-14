@@ -1,30 +1,32 @@
+using System.Numerics;
 using GlimmerWorks.Engine.World.Ecs;
 using GlimmerWorks.Game.Ecs.Components;
-using GlimmerWorks.Game.World;
 using JetBrains.Annotations;
 
 namespace GlimmerWorks.Game.Ecs.systems;
 
 /// <summary>
 /// <para>
-/// Drains creature hunger over time and applies starvation damage once hunger reaches zero.
-/// It runs before <see cref="CreatureHealthSystem"/> so a creature that starves to death can
-/// be removed in the same tick.
+/// Drains creature hunger while it is actually moving and applies starvation damage once
+/// hunger reaches zero. It runs after movement so it can measure the position change made
+/// this tick.
 /// </para>
 /// <para>
-/// 随时间消耗生物饥饿度，并在饥饿度归零后造成饥饿伤害。它在
-/// <see cref="CreatureHealthSystem"/> 之前运行，因此饿死的生物可以在同一 Tick 内被移除。
+/// 在生物实际移动时消耗饥饿度，并在饥饿度归零后造成饥饿伤害。它在移动系统之后运行，
+/// 因此可以读取本 Tick 的实际位移。
 /// </para>
 /// </summary>
 [UsedImplicitly]
 public class CreatureHungerSystem : GameSystem
 {
+    private const float MovementEpsilonSquared = 0.0001F;
+
     private readonly List<Entity> _creatures = [];
 
-    public override int Order => -350;
+    public override int Order => -150;
 
     public override IReadOnlyList<Type> DependentComponents { get; } =
-        [typeof(CreatureComponent)];
+        [typeof(CreatureComponent), typeof(Transform2D)];
 
     public override void OnTick(long deltaMs, long globalTick)
     {
@@ -51,9 +53,13 @@ public class CreatureHungerSystem : GameSystem
                 continue;
             }
 
+            var moved = Entities.TryGetComponent<Transform2D>(entity, out var transform) &&
+                        Vector2.DistanceSquared(transform.Position, transform.PreviousPosition) >
+                        MovementEpsilonSquared;
+
             var hunger = Math.Clamp(creature.Hunger, 0.0F, maxHunger);
             var changed = hunger != creature.Hunger;
-            if (hunger > 0.0F)
+            if (hunger > 0.0F && moved)
             {
                 var drain = MathF.Max(0.0F, creature.HungerDrainPerSecond) * deltaSeconds;
                 if (drain > 0.0F)

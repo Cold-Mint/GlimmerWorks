@@ -44,6 +44,16 @@ public class ComposableItem(ComposableItemResource resource, ItemStatus itemStat
             handled |= abilityItem.OnComposedUse(appContext, context);
         }
 
+        // Broken modules are removed from the composable item.
+        // 耐久度耗尽的能力模块会从可组合物品中移除。
+        for (var index = Abilities.Count - 1; index >= 0; index--)
+        {
+            if (Abilities[index].IsDurabilityExhausted)
+            {
+                Abilities.RemoveAt(index);
+            }
+        }
+
         return handled || base.DoUse(appContext, context);
     }
 

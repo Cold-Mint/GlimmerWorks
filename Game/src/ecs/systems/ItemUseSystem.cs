@@ -21,8 +21,7 @@ public class ItemUseSystem : GameSystem
 {
     private int _useHeld;
     private long _currentTick;
-    private long _lastActionTick = long.MinValue / 2;
-    private long _lastEmptyActionTick = long.MinValue / 2;
+    private readonly AbilityCooldownService _cooldowns = new();
 
     private ResourceRef? _emptyUseItemDefinition;
     private BaseItem? _emptyUseItem;
@@ -218,7 +217,8 @@ public class ItemUseSystem : GameSystem
             UserCollider = collider.ToBodyCollider(playerPosition),
             ItemAction = action,
             DeltaSeconds = deltaSeconds,
-            TryUseCooldown = TryUseCooldown,
+            CurrentTick = Volatile.Read(ref _currentTick),
+            Cooldowns = _cooldowns,
             AdjustHunger = AdjustPlayerHunger,
             AdjustMagic = AdjustPlayerMagic
         };
@@ -228,6 +228,13 @@ public class ItemUseSystem : GameSystem
             if (item.Count < countBefore)
             {
                 inventory.SetHotbarSlot(hotbarIndex, item.Count > 0 ? item : null);
+                GiveConsumeResult(item, playerPosition);
+            }
+
+            if (item.Count > 0 && item.IsDurabilityExhausted)
+            {
+                ItemDurabilityService.HandleBrokenTopLevel(
+                    GameWorld, inventory, hotbarIndex, item);
             }
 
             return;
@@ -236,6 +243,36 @@ public class ItemUseSystem : GameSystem
         if (action == ItemActions.Main)
         {
             UseEmptyItem(tile, playerPosition, collider, deltaSeconds);
+        }
+    }
+
+    /// <summary>
+    /// <para>
+    /// Give the item's configured consume result after it has been consumed. If the
+    /// inventory is full, the result is dropped at the player.
+    /// </para>
+    /// <para>
+    /// 物品被消耗后给予其配置的结果物品。物品栏已满时掉落在玩家位置。
+    /// </para>
+    /// </summary>
+    private void GiveConsumeResult(BaseItem item, Vector2 position)
+    {
+        var resultReference = item.Definition.ConsumeResult;
+        if (!resultReference.IsValid)
+        {
+            return;
+        }
+
+        var count = System.Math.Max(1, item.Definition.ConsumeResultCount);
+        var result = ItemFactory.Create(AppContext, resultReference, count);
+        if (result == null)
+        {
+            return;
+        }
+
+        if (!GameWorld.Inventory.TryAddItem(result))
+        {
+            ItemDropFactory.Spawn(GameWorld, position, result);
         }
     }
 
@@ -273,7 +310,8 @@ public class ItemUseSystem : GameSystem
             UserCollider = collider.ToBodyCollider(playerPosition),
             ItemAction = ItemActions.Main,
             DeltaSeconds = deltaSeconds,
-            TryUseCooldown = TryUseEmptyCooldown,
+            CurrentTick = Volatile.Read(ref _currentTick),
+            Cooldowns = _cooldowns,
             AdjustHunger = AdjustPlayerHunger,
             AdjustMagic = AdjustPlayerMagic
         };
@@ -300,18 +338,6 @@ public class ItemUseSystem : GameSystem
         }
 
         return _emptyUseItem;
-    }
-
-    private bool TryUseCooldown(int cooldownTicks)
-    {
-        var now = Volatile.Read(ref _currentTick);
-        if (now - _lastActionTick < Math.Max(0, cooldownTicks))
-        {
-            return false;
-        }
-
-        _lastActionTick = now;
-        return true;
     }
 
     /// <summary>
@@ -421,18 +447,6 @@ public class ItemUseSystem : GameSystem
         }
 
         return applied;
-    }
-
-    private bool TryUseEmptyCooldown(int cooldownTicks)
-    {
-        var now = Volatile.Read(ref _currentTick);
-        if (now - _lastEmptyActionTick < Math.Max(0, cooldownTicks))
-        {
-            return false;
-        }
-
-        _lastEmptyActionTick = now;
-        return true;
     }
 
     private static TileVector GetTargetTile(float mouseX, float mouseY, Vector2 cameraPosition, float cameraZoom)

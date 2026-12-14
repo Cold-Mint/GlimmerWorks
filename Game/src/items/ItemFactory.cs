@@ -16,8 +16,47 @@ public static class ItemFactory
     /// </summary>
     public static BaseItem? Create(GameAppContext appContext, ResourceRef itemReference, int count = 1)
     {
+        if (string.Equals(itemReference.ResourceType, "item_preset", StringComparison.OrdinalIgnoreCase))
+        {
+            var preset = appContext.DataRepository.Get<ItemPresetResource>(itemReference);
+            return preset == null ? null : CreateFromPreset(appContext, preset);
+        }
+
         var resource = appContext.DataRepository.Get<ItemResource>(itemReference);
         return resource == null ? null : Create(appContext, resource, count);
+    }
+
+    /// <summary>
+    /// <para>
+    /// Create a runtime item from a data-driven preset, including its inserted abilities.
+    /// </para>
+    /// <para>
+    /// 根据数据预设创建运行时物品，并插入预设中的能力物品。
+    /// </para>
+    /// </summary>
+    public static BaseItem? CreateFromPreset(GameAppContext appContext, ItemPresetResource preset)
+    {
+        var item = Create(appContext, preset.Item, System.Math.Max(1, preset.Count));
+        if (item == null)
+        {
+            return null;
+        }
+
+        item.CustomName = preset.CustomName ?? string.Empty;
+        if (item is not ComposableItem composable)
+        {
+            return item;
+        }
+
+        foreach (var abilityReference in preset.Abilities)
+        {
+            if (Create(appContext, abilityReference) is AbilityItem abilityItem)
+            {
+                composable.Abilities.Add(abilityItem);
+            }
+        }
+
+        return item;
     }
 
     /// <summary>
@@ -26,11 +65,16 @@ public static class ItemFactory
     /// </summary>
     public static BaseItem Create(GameAppContext appContext, ItemResource resource, int count = 1)
     {
-        var itemStatus = new ItemStatus { Count = Math.Max(0, count) };
+        var itemStatus = new ItemStatus
+        {
+            Count = Math.Max(0, count),
+            Durability = MathF.Max(0.0F, resource.MaxDurability)
+        };
         return resource switch
         {
             MiningAbilityItemResource mining => new MiningAbilityItem(mining, itemStatus),
             RangedAbilityItemResource ranged => new RangedAbilityItem(ranged, itemStatus),
+            MeleeAbilityItemResource melee => new MeleeAbilityItem(melee, itemStatus),
             FoodItemResource food => new FoodItem(food, itemStatus),
             ComposableItemResource composable => new ComposableItem(composable, itemStatus),
             MaterialItemResource material => new MaterialItem(material, itemStatus),

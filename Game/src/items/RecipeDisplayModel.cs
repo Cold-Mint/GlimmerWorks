@@ -159,6 +159,7 @@ public sealed class RecipeInputDisplayModel
     /// </summary>
     public string GetProgressText(GameAppContext appContext)
     {
-        return appContext.Localizer["crafting.input_progress", Tag, Available, Required].Value;
+        var tagName = appContext.GetTagDisplayName(Tag);
+        return appContext.Localizer["crafting.input_progress", tagName, Available, Required].Value;
     }
 }

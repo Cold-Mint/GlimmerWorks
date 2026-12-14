@@ -21,6 +21,19 @@ public sealed class GameWorldContext(
 {
     public RenderSnapshotState RenderSnapshot { get; } = new();
 
+    private long _currentTick;
+
+    /// <summary>
+    /// <para>The latest simulation tick, used by time-based item durability.</para>
+    /// <para>最近的模拟 Tick，用于物品的时间耐久损耗。</para>
+    /// </summary>
+    public long CurrentTick => Volatile.Read(ref _currentTick);
+
+    internal void SetCurrentTick(long tick)
+    {
+        Volatile.Write(ref _currentTick, tick);
+    }
+
     /// <summary>
     /// <para>The latest light map published by the tick thread.</para>
     /// <para>Tick 线程发布的最新光照图。</para>

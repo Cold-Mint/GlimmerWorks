@@ -11,4 +11,8 @@ namespace GlimmerWorks.Engine.Mods.Resources;
 [DataPackResource("food_item")]
 public class FoodItemResource : AbilityItemResource
 {
+    public FoodItemResource()
+    {
+        MaxDurability = 0.0F;
+    }
 }

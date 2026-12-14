@@ -1,4 +1,5 @@
-﻿using JetBrains.Annotations;
+﻿using GlimmerWorks.Engine.Attributes;
+using JetBrains.Annotations;
 using Tomlyn.Serialization;
 
 namespace GlimmerWorks.Engine.Mods.Resources;
@@ -7,6 +8,8 @@ namespace GlimmerWorks.Engine.Mods.Resources;
 /// <para>TagStringResources</para>
 /// <para>标签字符串资源</para>
 /// </summary>
+[UsedImplicitly]
+[DataPackResource("tag_string", autoDeserialization: false)]
 public class TagStringResource : Resource
 {
     [UsedImplicitly]

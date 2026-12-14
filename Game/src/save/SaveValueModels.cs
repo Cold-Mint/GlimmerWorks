@@ -46,6 +46,18 @@ public sealed partial class SavedItem
     /// <para>可选的玩家自定义物品名称。</para>
     /// </summary>
     public string CustomName { get; set; } = string.Empty;
+
+    /// <summary>
+    /// <para>Durability of each inserted ability, aligned with <see cref="Abilities"/>.</para>
+    /// <para>每个已插入能力的耐久度，与 <see cref="Abilities"/> 顺序对应。</para>
+    /// </summary>
+    public List<float> AbilityDurabilities { get; set; } = [];
+
+    /// <summary>
+    /// <para>Current durability.</para>
+    /// <para>当前耐久度。</para>
+    /// </summary>
+    public float Durability { get; set; }
 }
 
 [MemoryPackable]

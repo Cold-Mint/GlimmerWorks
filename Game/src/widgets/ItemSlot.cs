@@ -7,6 +7,7 @@ using Myra.Graphics2D;
 using Myra.Graphics2D.Brushes;
 using Myra.Graphics2D.UI;
 using GlimmerWorks.Engine.Items;
+using GlimmerWorks.Engine.Mods;
 using GlimmerWorks.Engine.Mods.Resources;
 
 namespace GlimmerWorks.Game.Widgets;
@@ -25,6 +26,15 @@ public sealed class ItemSlot : Panel
     private readonly GameTheme _theme;
     private readonly Panel _iconHost;
     private readonly Label _countLabel;
+    private readonly Panel _durabilityBar;
+    private readonly Panel _durabilityFill;
+    private BaseItem? _stack;
+    private float _lastDurabilityRatio = -1.0F;
+
+    private static readonly SolidBrush DurabilityHighBrush = new(new FSColor(80, 220, 100));
+    private static readonly SolidBrush DurabilityMediumBrush = new(new FSColor(255, 200, 60));
+    private static readonly SolidBrush DurabilityLowBrush = new(new FSColor(255, 80, 80));
+    private static readonly SolidBrush DurabilityBackgroundBrush = new(new FSColor(0, 0, 0, 180));
 
     public ItemSlot(GameTheme theme)
     {
@@ -49,11 +59,31 @@ public sealed class ItemSlot : Panel
             MinHeight = 0,
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Bottom,
-            Margin = new Thickness(0, 0, 4, 1)
+            Margin = new Thickness(0, 0, 4, 7)
         };
+
+        _durabilityBar = new Panel
+        {
+            Width = Math.Max(1, theme.SlotSize - 10),
+            Height = 4,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            Margin = new Thickness(0, 0, 0, 3),
+            Background = DurabilityBackgroundBrush,
+            Visible = false
+        };
+        _durabilityFill = new Panel
+        {
+            Width = 0,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Stretch,
+            Background = DurabilityHighBrush
+        };
+        _durabilityBar.Widgets.Add(_durabilityFill);
 
         Widgets.Add(_iconHost);
         Widgets.Add(_countLabel);
+        Widgets.Add(_durabilityBar);
     }
 
     /// <summary>
@@ -72,6 +102,8 @@ public sealed class ItemSlot : Panel
     public void SetStack(GameAppContext appContext, BaseItem? item,
         IReadOnlyList<MaterialLayer>? materialLayers)
     {
+        _stack = item;
+        _lastDurabilityRatio = -1.0F;
         _iconHost.Widgets.Clear();
         var icon = item == null
             ? null
@@ -99,6 +131,7 @@ public sealed class ItemSlot : Panel
                 Style = itemResource.ItemRarity.ToTooltipTextStyle(),
                 LineBreak = true
             });
+            AddDurabilityLine(advancedTooltipData, item);
             AddTagLine(appContext, advancedTooltipData, itemResource);
             if (item is ComposableItem composableItem)
             {
@@ -112,6 +145,7 @@ public sealed class ItemSlot : Panel
                         Size = ThemeFontKind.Tiny,
                         LineBreak = true
                     });
+                    AddDurabilityLine(advancedTooltipData, abilityItem);
                     AddTagLine(appContext, advancedTooltipData, abilityItemResource);
                 }
             }
@@ -121,6 +155,64 @@ public sealed class ItemSlot : Panel
             _iconHost.Tooltip = toolTip;
             Tooltip = toolTip;
         }
+
+        UpdateDurability();
+    }
+
+    /// <summary>
+    /// <para>Refresh only the durability bar from the current stack.</para>
+    /// <para>仅根据当前堆叠刷新耐久度条。</para>
+    /// </summary>
+    public void UpdateDurability()
+    {
+        if (_stack is not { HasDurability: true } || _stack.MaxDurability <= 0.0F)
+        {
+            _durabilityBar.Visible = false;
+            _lastDurabilityRatio = -1.0F;
+            return;
+        }
+
+        var ratio = Math.Clamp(_stack.Durability / _stack.MaxDurability, 0.0F, 1.0F);
+        if (MathF.Abs(ratio - _lastDurabilityRatio) <= 0.0001F &&
+            _durabilityBar.Visible)
+        {
+            return;
+        }
+
+        _lastDurabilityRatio = ratio;
+        var innerWidth = Math.Max(1, _theme.SlotSize - 10);
+        _durabilityBar.Visible = true;
+        _durabilityFill.Width = Math.Max(1, (int)MathF.Round(innerWidth * ratio));
+        _durabilityFill.Background = GetDurabilityBrush(ratio);
+    }
+
+    private static void AddDurabilityLine(AdvancedTooltipData tooltipData, BaseItem item)
+    {
+        if (!item.HasDurability)
+        {
+            return;
+        }
+
+        var ratio = item.MaxDurability <= 0.0F
+            ? 0.0F
+            : Math.Clamp(item.Durability / item.MaxDurability, 0.0F, 1.0F);
+        tooltipData.AdvancedTooltipItemList.Add(new AdvancedTooltipItem
+        {
+            Text = $"{MathF.Round(ratio * 100.0F):0}%",
+            Style = TooltipTextStyle.Poor,
+            Size = ThemeFontKind.Tiny,
+            LineBreak = true
+        });
+    }
+
+    private static SolidBrush GetDurabilityBrush(float ratio)
+    {
+        return ratio switch
+        {
+            > 0.5F => DurabilityHighBrush,
+            > 0.25F => DurabilityMediumBrush,
+            _ => DurabilityLowBrush
+        };
     }
 
     /// <summary>
@@ -137,7 +229,7 @@ public sealed class ItemSlot : Panel
 
         var tags = string.Join(", ", itemResource.Tags
             .Where(static tag => !string.IsNullOrWhiteSpace(tag))
-            .Select(static tag => tag.Trim()));
+            .Select(tag => appContext.GetTagDisplayName(tag)));
         if (tags.Length == 0)
         {
             return;

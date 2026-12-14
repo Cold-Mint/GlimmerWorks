@@ -181,6 +181,7 @@ public class RefactorStationSystem : GameSystem
         _openTile = context.StationTile;
         _openStation = station;
         _openStorage = context.Storage ?? GameWorld.Containers.GetOrCreate(context.StationTile, station);
+        ItemDurabilityService.UpdateContainer(GameWorld, _openStorage, GameWorld.CurrentTick);
         _composable = null;
         _draftCopies.Clear();
         _storageRevision = -1;

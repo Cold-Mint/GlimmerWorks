@@ -1,5 +1,6 @@
 using GlimmerWorks.Engine.World.Ecs;
 using GlimmerWorks.Game.Ecs.Components;
+using GlimmerWorks.Game.Items;
 using GlimmerWorks.Game.World;
 using JetBrains.Annotations;
 
@@ -51,6 +52,15 @@ public class CreatureHealthSystem : GameSystem
             if (Entities.TryGetComponent<Transform2D>(entity, out var deathTransform))
             {
                 GameWorld.Audio.PlaySound(creature.DeathSound, deathTransform.Position);
+
+                if (creature.LootTable.IsValid)
+                {
+                    var drops = LootTableService.Roll(AppContext, creature.LootTable);
+                    foreach (var drop in drops)
+                    {
+                        ItemDropFactory.Spawn(GameWorld, deathTransform.Position, drop);
+                    }
+                }
             }
 
             Entities.DestroyEntity(entity);

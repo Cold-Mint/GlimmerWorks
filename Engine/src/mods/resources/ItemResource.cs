@@ -99,6 +99,77 @@ public abstract class ItemResource : Resource
     public float UsingMagicDelta { get; set; }
 
     /// <summary>
+    /// <para>Maximum durability. Zero disables durability.</para>
+    /// <para>最大耐久度。为零表示不启用耐久度。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("max_durability")]
+    public float MaxDurability { get; set; }
+
+    /// <summary>
+    /// <para>Durability lost per successful use.</para>
+    /// <para>每次成功使用损失的耐久度。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("durability_per_use")]
+    public float DurabilityPerUse { get; set; } = 1.0F;
+
+    /// <summary>
+    /// <para>Durability lost per tick while the item is in the player's hotbar.</para>
+    /// <para>物品在玩家快捷栏中时每 Tick 损失的耐久度。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("durability_decay_per_tick")]
+    public float DurabilityDecayPerTick { get; set; }
+
+    /// <summary>
+    /// <para>
+    /// Item produced or left behind when durability reaches zero. Empty means the item
+    /// is simply removed.
+    /// </para>
+    /// <para>
+    /// 耐久度归零时产出或留下的物品。为空表示直接移除该物品。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("durability_exhausted_target")]
+    public ResourceRef DurabilityExhaustedTarget { get; set; } = new();
+
+    /// <summary>
+    /// <para>
+    /// Whether durability exhaustion affects the whole stack instead of one item.
+    /// When true, the entire stack is converted to the exhausted target or removed.
+    /// </para>
+    /// <para>
+    /// 耐久度耗尽时是否影响整组物品。为 true 时整组物品都会转化为耗尽目标或被移除。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("durability_exhausted_whole_stack")]
+    public bool DurabilityExhaustedWholeStack { get; set; }
+
+    /// <summary>
+    /// <para>
+    /// Item produced after this consumable is used, for example an empty bowl left after
+    /// eating. Empty means no result item.
+    /// </para>
+    /// <para>
+    /// 该消耗品使用后产出的物品，例如吃完后留下的空碗。为空表示不产出物品。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("consume_result")]
+    public ResourceRef ConsumeResult { get; set; } = new();
+
+    /// <summary>
+    /// <para>Number of result items produced after consumption.</para>
+    /// <para>消耗后产出的结果物品数量。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("consume_result_count")]
+    public int ConsumeResultCount { get; set; } = 1;
+
+    /// <summary>
     /// <para>The data-pack resource type declared by this item class.</para>
     /// <para>该物品类声明的数据包资源类型。</para>
     /// </summary>
@@ -137,6 +208,9 @@ public abstract class ItemResource : Resource
                 LightRef.ResourceType = ResourceType.Light;
             }
         }
+
+        SetRequesterPackId(ConsumeResult, selfPackId);
+        SetRequesterPackId(DurabilityExhaustedTarget, selfPackId);
     }
 
     protected static void SetRequesterPackId(ResourceRef resourceRef, string selfPackId)

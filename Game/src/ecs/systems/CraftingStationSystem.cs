@@ -124,6 +124,11 @@ public class CraftingStationSystem : GameSystem
         var storage = station.UsesPlayerInventory
             ? null
             : GameWorld.Containers.GetOrCreate(tile, station);
+        if (storage != null)
+        {
+            ItemDurabilityService.UpdateContainer(GameWorld, storage, GameWorld.CurrentTick);
+        }
+
         var context = new ToolWindowContext
         {
             Station = station,

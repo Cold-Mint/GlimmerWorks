@@ -16,7 +16,8 @@ public abstract class AbilityItem(AbilityItemResource resource, ItemStatus itemS
             return false;
         }
 
-        if (context.TryUseCooldown?.Invoke(Resource.CooldownTicks) != true)
+        if (context.Cooldowns == null ||
+            !context.Cooldowns.TryUse(this, context.CurrentTick, Resource.CooldownTicks))
         {
             return false;
         }
@@ -30,7 +31,8 @@ public abstract class AbilityItem(AbilityItemResource resource, ItemStatus itemS
     /// </summary>
     public override bool OnComposedUse(AppContext appContext, ItemUseContext context)
     {
-        if (ItemStatus.Count <= 0)
+        if (ItemStatus.Count <= 0 ||
+            (HasDurability && Durability <= 0.0F))
         {
             return false;
         }
@@ -40,12 +42,23 @@ public abstract class AbilityItem(AbilityItemResource resource, ItemStatus itemS
             return false;
         }
 
-        if (context.TryUseCooldown?.Invoke(Resource.CooldownTicks) != true)
+        if (context.Cooldowns == null ||
+            !context.Cooldowns.TryUse(this, context.CurrentTick, Resource.CooldownTicks))
         {
             return false;
         }
 
-        return DoAbilityUse(appContext, context);
+        if (!DoAbilityUse(appContext, context))
+        {
+            return false;
+        }
+
+        if (HasDurability)
+        {
+            ConsumeDurability(Resource.DurabilityPerUse, context.CurrentTick);
+        }
+
+        return true;
     }
 
     /// <summary>

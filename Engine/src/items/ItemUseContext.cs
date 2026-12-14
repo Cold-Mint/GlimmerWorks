@@ -53,10 +53,16 @@ public sealed class ItemUseContext
     public float DeltaSeconds { get; init; }
 
     /// <summary>
-    /// <para>Attempt to consume an ability cooldown in ticks. The game layer owns the cooldown state.</para>
-    /// <para>尝试消耗以 Tick 为单位的能力冷却。冷却状态由游戏层维护。</para>
+    /// <para>The global simulation tick for this use.</para>
+    /// <para>本次使用对应的全局模拟 Tick。</para>
     /// </summary>
-    public Func<int, bool>? TryUseCooldown { get; init; }
+    public long CurrentTick { get; init; }
+
+    /// <summary>
+    /// <para>Shared ability cooldown state used by every item ability.</para>
+    /// <para>所有物品能力共用的冷却状态。</para>
+    /// </summary>
+    public AbilityCooldownService? Cooldowns { get; init; }
 
     /// <summary>
     /// <para>

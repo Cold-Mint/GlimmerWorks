@@ -63,7 +63,8 @@ public class TileItem(TileItemResource resource, TileResource tileResource, Item
     protected override bool DoUse(AppContext appContext, ItemUseContext context)
     {
         if (!CanPlace(context) ||
-            context.TryUseCooldown?.Invoke(PlaceCooldownTicks) != true)
+            context.Cooldowns == null ||
+            !context.Cooldowns.TryUse(this, context.CurrentTick, PlaceCooldownTicks))
         {
             return false;
         }

@@ -13,6 +13,15 @@ namespace GlimmerWorks.Engine.Mods.Resources;
 public class ComposableItemResource : ItemResource
 {
     /// <summary>
+    /// <para>Create a composable item resource with default durability.</para>
+    /// <para>创建默认带有耐久度的可组合物品资源。</para>
+    /// </summary>
+    public ComposableItemResource()
+    {
+        MaxDurability = 100.0F;
+    }
+
+    /// <summary>
     /// <para>Maximum number of ability items a composable item can contain.</para>
     /// <para>可组合物品最多可以容纳的能力物品数量。</para>
     /// </summary>

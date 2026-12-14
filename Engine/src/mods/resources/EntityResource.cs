@@ -47,8 +47,8 @@ public class EntityResource : Resource
     public float MaxHunger { get; set; } = 100.0F;
 
     /// <summary>
-    /// <para>Hunger points lost per second. When hunger reaches zero the creature starves.</para>
-    /// <para>每秒损失的饥饿度。饥饿度降至零后生物开始挨饿。</para>
+    /// <para>Hunger points lost per second while the creature is moving.</para>
+    /// <para>生物移动时每秒损失的饥饿度。</para>
     /// </summary>
     [UsedImplicitly]
     [TomlPropertyName("hunger_drain_per_second")]
@@ -167,6 +167,14 @@ public class EntityResource : Resource
     public ResourceRef DeathSound { get; set; } = new();
 
     /// <summary>
+    /// <para>Loot table rolled when this creature dies.</para>
+    /// <para>该生物死亡时使用的战利品表。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("loot_table")]
+    public ResourceRef LootTable { get; set; } = new();
+
+    /// <summary>
     /// <para>Skeleton used to draw this entity. Empty means a single rectangular sprite.</para>
     /// <para>用于绘制该实体的骨架。为空时使用单个矩形精灵。</para>
     /// </summary>
@@ -235,6 +243,7 @@ public class EntityResource : Resource
         SetRequesterPackId(SkeletalAnimation, selfPackId);
         SetRequesterPackId(HurtSound, selfPackId);
         SetRequesterPackId(DeathSound, selfPackId);
+        SetRequesterPackId(LootTable, selfPackId);
         SetRequesterPackId(EmptyUseItem, selfPackId);
         if (!string.IsNullOrEmpty(LightRef.ResourceType) || !string.IsNullOrEmpty(LightRef.ResourceId))
         {

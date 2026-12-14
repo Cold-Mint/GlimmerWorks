@@ -24,9 +24,11 @@ public sealed class BackpackPage : IToolPage
 {
     private readonly SlotGrid _pageGrid;
     private readonly SlotGrid _footerGrid;
+    private readonly GameWorldContext _world;
 
     public BackpackPage(GameWorldContext world, GameAppContext appContext, string title, string hint)
     {
+        _world = world;
         _pageGrid = new SlotGrid(world, appContext,
             includeHotbar: false, includeBackpack: true);
         _footerGrid = new SlotGrid(world, appContext,
@@ -58,6 +60,13 @@ public sealed class BackpackPage : IToolPage
     public IReadOnlyList<MaterialLayer> IconMaterialLayers => PageIcons.Backpack;
 
     public bool ShowInventoryFooter => false;
+
+    public void OnShown()
+    {
+        ItemDurabilityService.UpdateBackpack(_world, _world.CurrentTick);
+        _pageGrid.Update(force: true);
+        _footerGrid.Update(force: true);
+    }
 
     public void Update()
     {

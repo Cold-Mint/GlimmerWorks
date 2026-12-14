@@ -44,6 +44,12 @@ public struct CreatureComponent : IComponent
     public ResourceRef DeathSound { get; set; }
 
     /// <summary>
+    /// <para>Loot table rolled when this creature dies.</para>
+    /// <para>该生物死亡时使用的战利品表。</para>
+    /// </summary>
+    public ResourceRef LootTable { get; set; }
+
+    /// <summary>
     /// <para>
     /// Item used when this creature has no held item, or when the held item does not handle
     /// the use action.
@@ -73,8 +79,8 @@ public struct CreatureComponent : IComponent
     public float Hunger { get; set; }
 
     /// <summary>
-    /// <para>Hunger points lost per second.</para>
-    /// <para>每秒损失的饥饿度。</para>
+    /// <para>Hunger points lost per second while moving.</para>
+    /// <para>移动时每秒损失的饥饿度。</para>
     /// </summary>
     public float HungerDrainPerSecond { get; set; }
 
@@ -162,6 +168,7 @@ public struct CreatureComponent : IComponent
             Material = new ResourceRef(),
             HurtSound = resource.HurtSound.Clone(),
             DeathSound = resource.DeathSound.Clone(),
+            LootTable = resource.LootTable.Clone(),
             EmptyUseItem = resource.EmptyUseItem.Clone(),
             Grounded = false,
             MaxHealth = MathF.Max(0.0F, resource.MaxHealth),

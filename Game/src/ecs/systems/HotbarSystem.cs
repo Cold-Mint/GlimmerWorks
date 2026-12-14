@@ -69,6 +69,11 @@ public class HotbarSystem : GameSystem
         {
             UpdateSelection(inventory.SelectedIndex);
         }
+
+        foreach (var slot in _slots)
+        {
+            slot.UpdateDurability();
+        }
     }
 
     private void Rebuild(PlayerInventory inventory)

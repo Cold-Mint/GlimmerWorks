@@ -69,20 +69,9 @@ public static class SaveGameMapper
             world.EntityManager.IsAlive(playerEntity) &&
             world.EntityManager.TryGetComponent<CreatureComponent>(playerEntity, out var creature))
         {
-            if (data.Health >= 0.0F)
-            {
-                creature.Health = Math.Clamp(data.Health, 0.0F, MathF.Max(0.0F, creature.MaxHealth));
-            }
-
-            if (data.Hunger >= 0.0F)
-            {
-                creature.Hunger = Math.Clamp(data.Hunger, 0.0F, MathF.Max(0.0F, creature.MaxHunger));
-            }
-
-            if (data.Magic >= 0.0F)
-            {
-                creature.Magic = Math.Clamp(data.Magic, 0.0F, MathF.Max(0.0F, creature.MaxMagic));
-            }
+            creature.Health = Math.Clamp(data.Health, 0.0F, MathF.Max(0.0F, creature.MaxHealth));
+            creature.Hunger = Math.Clamp(data.Hunger, 0.0F, MathF.Max(0.0F, creature.MaxHunger));
+            creature.Magic = Math.Clamp(data.Magic, 0.0F, MathF.Max(0.0F, creature.MaxMagic));
 
             world.EntityManager.SetComponent(playerEntity, creature);
         }
@@ -284,13 +273,15 @@ public static class SaveGameMapper
         {
             Item = SavedResourceRef.From(item.DefinitionRef),
             Count = item.Count,
-            CustomName = item.CustomName
+            CustomName = item.CustomName,
+            Durability = item.Durability
         };
         if (item is ComposableItem composable)
         {
             foreach (var ability in composable.Abilities)
             {
                 saved.Abilities.Add(SavedResourceRef.From(ability.DefinitionRef));
+                saved.AbilityDurabilities.Add(ability.Durability);
             }
         }
 
@@ -312,15 +303,21 @@ public static class SaveGameMapper
         }
 
         item.CustomName = saved.CustomName ?? string.Empty;
+        item.Durability = saved.Durability;
+        item.DurabilityUpdatedTick = -1;
 
         if (item is ComposableItem composable)
         {
-            foreach (var ability in saved.Abilities)
+            for (var index = 0; index < saved.Abilities.Count; index++)
             {
-                if (ItemFactory.Create(appContext, ability.ToResourceRef()) is AbilityItem abilityItem)
+                if (ItemFactory.Create(appContext, saved.Abilities[index].ToResourceRef()) is not AbilityItem abilityItem)
                 {
-                    composable.Abilities.Add(abilityItem);
+                    continue;
                 }
+
+                abilityItem.Durability = saved.AbilityDurabilities[index];
+                abilityItem.DurabilityUpdatedTick = -1;
+                composable.Abilities.Add(abilityItem);
             }
         }
 

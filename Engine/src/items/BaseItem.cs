@@ -44,6 +44,54 @@ public abstract class BaseItem(ItemResource definition, ItemStatus itemStatus)
     }
 
     /// <summary>
+    /// <para>Whether this item uses the durability system.</para>
+    /// <para>该物品是否使用耐久度系统。</para>
+    /// </summary>
+    public bool HasDurability => Definition.MaxDurability > 0.0F;
+
+    /// <summary>
+    /// <para>Maximum durability, or zero when durability is disabled.</para>
+    /// <para>最大耐久度；未启用时为零。</para>
+    /// </summary>
+    public float MaxDurability => MathF.Max(0.0F, Definition.MaxDurability);
+
+    /// <summary>
+    /// <para>Current durability. Uninitialized items start at maximum durability.</para>
+    /// <para>当前耐久度。尚未初始化的物品从最大耐久度开始。</para>
+    /// </summary>
+    public float Durability
+    {
+        get
+        {
+            if (!HasDurability)
+            {
+                return 0.0F;
+            }
+
+            return System.Math.Clamp(ItemStatus.Durability, 0.0F, MaxDurability);
+        }
+        set => ItemStatus.Durability = HasDurability
+            ? System.Math.Clamp(value, 0.0F, MaxDurability)
+            : 0.0F;
+    }
+
+    /// <summary>
+    /// <para>The global tick when durability was last updated.</para>
+    /// <para>上次更新耐久度时的全局 Tick。</para>
+    /// </summary>
+    public long DurabilityUpdatedTick
+    {
+        get => ItemStatus.DurabilityUpdatedTick;
+        set => ItemStatus.DurabilityUpdatedTick = value;
+    }
+
+    /// <summary>
+    /// <para>Whether this item has durability and it has reached zero.</para>
+    /// <para>该物品是否启用了耐久度且耐久度已归零。</para>
+    /// </summary>
+    public bool IsDurabilityExhausted => HasDurability && Durability <= 0.0F;
+
+    /// <summary>
     /// <para>Optional player-given name. Empty means the item uses its definition name.</para>
     /// <para>可选的玩家自定义名称。为空时使用物品定义名称。</para>
     /// </summary>
@@ -76,6 +124,62 @@ public abstract class BaseItem(ItemResource definition, ItemStatus itemStatus)
     }
 
     /// <summary>
+    /// <para>Consume durability and return the amount actually consumed.</para>
+    /// <para>消耗耐久度并返回实际消耗量。</para>
+    /// </summary>
+    public float ConsumeDurability(float amount, long currentTick)
+    {
+        if (!HasDurability || amount <= 0.0F)
+        {
+            return 0.0F;
+        }
+
+        var applied = MathF.Min(Durability, amount);
+        Durability -= applied;
+        DurabilityUpdatedTick = currentTick;
+        return applied;
+    }
+
+    /// <summary>
+    /// <para>
+    /// Apply time-based durability decay up to the given tick. Returns true when the
+    /// item is exhausted after this update.
+    /// </para>
+    /// <para>
+    /// 应用截至指定 Tick 的时间耐久损耗。更新后耐久度归零时返回 true。
+    /// </para>
+    /// </summary>
+    public bool ApplyDurabilityDecay(long currentTick)
+    {
+        if (!HasDurability || Definition.DurabilityDecayPerTick <= 0.0F)
+        {
+            return false;
+        }
+
+        if (Durability <= 0.0F)
+        {
+            return true;
+        }
+
+        if (DurabilityUpdatedTick < 0)
+        {
+            DurabilityUpdatedTick = currentTick;
+            return false;
+        }
+
+        if (currentTick <= DurabilityUpdatedTick)
+        {
+            DurabilityUpdatedTick = currentTick;
+            return false;
+        }
+
+        var elapsedTicks = currentTick - DurabilityUpdatedTick;
+        DurabilityUpdatedTick = currentTick;
+        Durability = MathF.Max(0.0F, Durability - elapsedTicks * Definition.DurabilityDecayPerTick);
+        return IsDurabilityExhausted;
+    }
+
+    /// <summary>
     /// <para>CheckItemStatus</para>
     /// <para>检查物品状态</para>
     /// </summary>
@@ -86,7 +190,8 @@ public abstract class BaseItem(ItemResource definition, ItemStatus itemStatus)
     /// <returns></returns>
     private bool CheckItemStatus(ItemUseContext context)
     {
-        if (ItemStatus.Count <= 0)
+        if (ItemStatus.Count <= 0 ||
+            (HasDurability && Durability <= 0.0F))
         {
             return false;
         }
@@ -138,6 +243,11 @@ public abstract class BaseItem(ItemResource definition, ItemStatus itemStatus)
         if (Definition.Consumable)
         {
             ItemStatus.Count--;
+        }
+
+        if (HasDurability)
+        {
+            ConsumeDurability(Definition.DurabilityPerUse, context.CurrentTick);
         }
 
         return true;

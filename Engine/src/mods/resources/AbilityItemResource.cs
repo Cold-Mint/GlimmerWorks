@@ -11,6 +11,15 @@ namespace GlimmerWorks.Engine.Mods.Resources;
 public abstract class AbilityItemResource : ItemResource
 {
     /// <summary>
+    /// <para>Create an ability item resource with default durability.</para>
+    /// <para>创建默认带有耐久度的能力物品资源。</para>
+    /// </summary>
+    protected AbilityItemResource()
+    {
+        MaxDurability = 100.0F;
+    }
+
+    /// <summary>
     /// <para>Cooldown between uses, in ticks.</para>
     /// <para>两次使用之间的冷却时间（Tick 数）。</para>
     /// </summary>

@@ -142,6 +142,11 @@ public sealed class DebugConfig
     [TomlPropertyName("show_lighting")]
     [Preference(PreferenceEditor.Switch, Group = "Debug", Order = 216)]
     public bool ShowLighting { get; set; }
+
+    [UsedImplicitly]
+    [TomlPropertyName("show_melee_range")]
+    [Preference(PreferenceEditor.Switch, Group = "Debug", Order = 217)]
+    public bool ShowMeleeRange { get; set; }
 }
 
 [UsedImplicitly]

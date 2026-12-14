@@ -7,12 +7,12 @@ namespace GlimmerWorks.Engine.World;
 /// <remarks>
 /// <para>
 /// The values follow the data format used by tile resources: 1 = 0°, 2 = 90°,
-/// 3 = 180°, 4 = 270°. Use <see cref="TileRotationMask"/> when a tile should allow
+/// 3 = 180°, 4 = 270°. Use <see cref="TileRotationMasks"/> when a tile should allow
 /// only a subset of these orientations.
 /// </para>
 /// <para>
 /// 数值沿用瓦片资源的数据格式：1 = 0°，2 = 90°，3 = 180°，4 = 270°。
-/// 需要只允许部分方向时，使用 <see cref="TileRotationMask"/>。
+/// 需要只允许部分方向时，使用 <see cref="TileRotationMasks"/>。
 /// </para>
 /// </remarks>
 public enum TileRotation : byte
@@ -28,7 +28,7 @@ public enum TileRotation : byte
 /// <para>允许的 <see cref="TileRotation"/> 方向位掩码。</para>
 /// </summary>
 [Flags]
-public enum TileRotationMask
+public enum TileRotationMasks
 {
     None = 0,
     Deg0 = 1 << 0,
@@ -57,16 +57,16 @@ public static class TileRotationExtensions
     /// <para>Convert one rotation value to its mask bit.</para>
     /// <para>把单个旋转值转换为掩码位。</para>
     /// </summary>
-    public static TileRotationMask ToMask(this TileRotation rotation)
+    public static TileRotationMasks ToMask(this TileRotation rotation)
     {
-        return (TileRotationMask)(1 << ((int)rotation - 1));
+        return (TileRotationMasks)(1 << ((int)rotation - 1));
     }
 
     /// <summary>
     /// <para>Whether a rotation is present in a mask.</para>
     /// <para>旋转方向是否包含在掩码中。</para>
     /// </summary>
-    public static bool IsAllowed(this TileRotation rotation, TileRotationMask mask)
+    public static bool IsAllowed(this TileRotation rotation, TileRotationMasks mask)
     {
         return (mask & rotation.ToMask()) != 0;
     }
@@ -94,7 +94,7 @@ public static class TileRotationExtensions
     /// <para>When no orientation is allowed, the current value is returned unchanged.</para>
     /// <para>没有任何方向被允许时，原样返回当前值。</para>
     /// </remarks>
-    public static TileRotation NextAllowed(this TileRotation rotation, TileRotationMask mask)
+    public static TileRotation NextAllowed(this TileRotation rotation, TileRotationMasks mask)
     {
         var candidate = rotation;
         for (var i = 0; i < ClockwiseOrder.Length; i++)
@@ -113,7 +113,7 @@ public static class TileRotationExtensions
     /// <para>Get the first allowed orientation in clockwise order.</para>
     /// <para>按顺时针顺序获取第一个允许方向。</para>
     /// </summary>
-    public static TileRotation FirstAllowed(TileRotationMask mask)
+    public static TileRotation FirstAllowed(TileRotationMasks mask)
     {
         foreach (var rotation in ClockwiseOrder)
         {
@@ -130,7 +130,7 @@ public static class TileRotationExtensions
     /// <para>Normalize a requested rotation to the tile's allowed mask.</para>
     /// <para>把请求的旋转方向规范到瓦片允许的掩码内。</para>
     /// </summary>
-    public static TileRotation Normalize(this TileRotation rotation, TileRotationMask mask)
+    public static TileRotation Normalize(this TileRotation rotation, TileRotationMasks mask)
     {
         return rotation.IsAllowed(mask) ? rotation : FirstAllowed(mask);
     }
@@ -167,6 +167,78 @@ public static class TileRotationExtensions
             TileRotation.Deg180 => (width - 1 - x, height - 1 - y),
             TileRotation.Deg270 => (height - 1 - y, x),
             _ => (x, y)
+        };
+    }
+
+    /// <summary>
+    /// <para>
+    /// Rotate per-side collision flags clockwise together with the tile. For example,
+    /// a top-only platform rotated 90 degrees becomes right-only.
+    /// </para>
+    /// <para>
+    /// 随瓦片顺时针旋转逐面碰撞标记。例如只允许站立的平台旋转 90 度后变为只在右侧阻挡。
+    /// </para>
+    /// </summary>
+    public static TileCollisionMask Rotate(this TileCollisionMask mask, TileRotation rotation)
+    {
+        if (mask == TileCollisionMask.None || rotation == TileRotation.Deg0)
+        {
+            return mask;
+        }
+
+        var result = TileCollisionMask.None;
+        if ((mask & TileCollisionMask.Top) != 0)
+        {
+            result |= RotateSide(TileCollisionMask.Top, rotation);
+        }
+
+        if ((mask & TileCollisionMask.Right) != 0)
+        {
+            result |= RotateSide(TileCollisionMask.Right, rotation);
+        }
+
+        if ((mask & TileCollisionMask.Bottom) != 0)
+        {
+            result |= RotateSide(TileCollisionMask.Bottom, rotation);
+        }
+
+        if ((mask & TileCollisionMask.Left) != 0)
+        {
+            result |= RotateSide(TileCollisionMask.Left, rotation);
+        }
+
+        return result;
+    }
+
+    private static TileCollisionMask RotateSide(TileCollisionMask side, TileRotation rotation)
+    {
+        return rotation switch
+        {
+            TileRotation.Deg90 => side switch
+            {
+                TileCollisionMask.Top => TileCollisionMask.Right,
+                TileCollisionMask.Right => TileCollisionMask.Bottom,
+                TileCollisionMask.Bottom => TileCollisionMask.Left,
+                TileCollisionMask.Left => TileCollisionMask.Top,
+                _ => TileCollisionMask.None
+            },
+            TileRotation.Deg180 => side switch
+            {
+                TileCollisionMask.Top => TileCollisionMask.Bottom,
+                TileCollisionMask.Right => TileCollisionMask.Left,
+                TileCollisionMask.Bottom => TileCollisionMask.Top,
+                TileCollisionMask.Left => TileCollisionMask.Right,
+                _ => TileCollisionMask.None
+            },
+            TileRotation.Deg270 => side switch
+            {
+                TileCollisionMask.Top => TileCollisionMask.Left,
+                TileCollisionMask.Right => TileCollisionMask.Top,
+                TileCollisionMask.Bottom => TileCollisionMask.Right,
+                TileCollisionMask.Left => TileCollisionMask.Bottom,
+                _ => TileCollisionMask.None
+            },
+            _ => side
         };
     }
 }

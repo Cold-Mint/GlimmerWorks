@@ -213,23 +213,23 @@ public class TileResource : Resource
     /// </summary>
     [UsedImplicitly]
     [TomlPropertyName("rotation_mask")]
-    public int RotationMask { get; set; } = (int)TileRotationMask.All;
+    public int RotationMask { get; set; } = (int)TileRotationMasks.All;
 
     /// <summary>
     /// <para>The effective rotation mask after applying <see cref="Rotatable"/>.</para>
     /// <para>应用 <see cref="Rotatable"/> 后最终生效的旋转掩码。</para>
     /// </summary>
-    public TileRotationMask EffectiveRotationMask
+    public TileRotationMasks EffectiveRotationMask
     {
         get
         {
             if (!Rotatable)
             {
-                return TileRotationMask.Deg0;
+                return TileRotationMasks.Deg0;
             }
 
-            var mask = (TileRotationMask)RotationMask & TileRotationMask.All;
-            return mask == TileRotationMask.None ? TileRotationMask.Deg0 : mask;
+            var mask = (TileRotationMasks)RotationMask & TileRotationMasks.All;
+            return mask == TileRotationMasks.None ? TileRotationMasks.Deg0 : mask;
         }
     }
 

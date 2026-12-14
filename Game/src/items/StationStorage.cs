@@ -436,7 +436,7 @@ public class StationStorage : ItemContainer, IItemStore
         var remaining = required;
         foreach (var index in fuelIndices)
         {
-            var stack = Slots[index];
+            var stack = GetSlotCore(index);
             if (stack == null || stack.Count <= 0)
             {
                 continue;
@@ -479,7 +479,7 @@ public class StationStorage : ItemContainer, IItemStore
         var mergeKeys = new HashSet<(string PackId, string ResourceId, string CustomName)>();
         foreach (var index in indices)
         {
-            var existing = Slots[index];
+            var existing = GetSlotCore(index);
             if (existing == null)
             {
                 emptyIndices.Add(index);
@@ -556,7 +556,7 @@ public class StationStorage : ItemContainer, IItemStore
             {
                 foreach (var index in indices)
                 {
-                    var existing = Slots[index];
+                    var existing = GetSlotCore(index);
                     if (existing == null || existing.HasChildItems ||
                         existing.DefinitionRef.TargetPackId != stack.DefinitionRef.TargetPackId ||
                         existing.DefinitionRef.ResourceId != stack.DefinitionRef.ResourceId ||
@@ -579,12 +579,12 @@ public class StationStorage : ItemContainer, IItemStore
 
             foreach (var index in indices)
             {
-                if (Slots[index] != null || !CanAccept(index, stack))
+                if (GetSlotCore(index) != null || !CanAccept(index, stack))
                 {
                     continue;
                 }
 
-                Slots[index] = stack;
+                WriteSlotCore(index, stack);
                 added = true;
                 merged = true;
                 break;
@@ -610,7 +610,7 @@ public class StationStorage : ItemContainer, IItemStore
         var result = new List<BaseItem>(indices.Count);
         foreach (var index in indices)
         {
-            var stack = Slots[index];
+            var stack = GetSlotCore(index);
             if (stack != null && stack.Count > 0)
             {
                 result.Add(stack);
@@ -657,11 +657,11 @@ public class StationStorage : ItemContainer, IItemStore
 
     private void CleanEmptySlots()
     {
-        for (var index = 0; index < Slots.Length; index++)
+        for (var index = 0; index < SlotCount; index++)
         {
-            if (Slots[index] is { Count: <= 0 })
+            if (GetSlotCore(index) is { Count: <= 0 })
             {
-                Slots[index] = null;
+                WriteSlotCore(index, null);
             }
         }
     }
@@ -679,7 +679,7 @@ public class StationStorage : ItemContainer, IItemStore
             var allOccupied = true;
             for (var offset = 0; offset < zone.ActiveSlotCount; offset++)
             {
-                if (Slots[zone.Offset + offset] != null)
+                if (GetSlotCore(zone.Offset + offset) != null)
                 {
                     continue;
                 }

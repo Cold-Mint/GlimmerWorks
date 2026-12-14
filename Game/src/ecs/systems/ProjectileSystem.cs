@@ -60,9 +60,33 @@ public class ProjectileSystem : GameSystem
                 continue;
             }
 
+            if (projectile.FuseStarted)
+            {
+                projectile.FuseRemainingSeconds -= deltaSeconds;
+                if (projectile.FuseRemainingSeconds <= 0.0F)
+                {
+                    Detonate(projectile, transform.Position);
+                    Entities.DestroyEntity(projectileEntity);
+                    continue;
+                }
+            }
+
+            if (projectile.Stuck)
+            {
+                Entities.SetComponent(projectileEntity, projectile);
+                continue;
+            }
+
             projectile.RemainingSeconds -= deltaSeconds;
             if (projectile.RemainingSeconds <= 0.0F)
             {
+                if (projectile.Sticky)
+                {
+                    StickProjectile(projectileEntity, projectile, transform, velocityComponent,
+                        transform.Position);
+                    continue;
+                }
+
                 Detonate(projectile, transform.Position);
                 Entities.DestroyEntity(projectileEntity);
                 continue;
@@ -134,6 +158,13 @@ public class ProjectileSystem : GameSystem
 
             if (hit)
             {
+                if (projectile.Sticky)
+                {
+                    StickProjectile(projectileEntity, projectile, transform, velocityComponent,
+                        position);
+                    continue;
+                }
+
                 Detonate(projectile, position);
                 Entities.DestroyEntity(projectileEntity);
                 continue;
@@ -141,7 +172,19 @@ public class ProjectileSystem : GameSystem
 
             transform.Position = position;
             Entities.SetComponent(projectileEntity, transform);
+            Entities.SetComponent(projectileEntity, projectile);
         }
+    }
+
+    private void StickProjectile(Entity projectileEntity, ProjectileComponent projectile,
+        Transform2D transform, VelocityComponent velocity, Vector2 position)
+    {
+        projectile.Stuck = true;
+        transform.Position = position;
+        velocity.Value = Vector2.Zero;
+        Entities.SetComponent(projectileEntity, transform);
+        Entities.SetComponent(projectileEntity, velocity);
+        Entities.SetComponent(projectileEntity, projectile);
     }
 
     private void Detonate(ProjectileComponent projectile, Vector2 position)

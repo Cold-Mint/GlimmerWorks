@@ -1,5 +1,3 @@
-using GlimmerWorks.Engine.Mods;
-
 namespace GlimmerWorks.Engine.Items;
 
 /// <summary>
@@ -17,12 +15,14 @@ public class ItemContainer
 {
     private readonly object _sync = new();
     private readonly BaseItem?[] _slots;
+    private readonly int _slotCount;
     private int _revision;
 
     public ItemContainer(int slotCount)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(slotCount);
         _slots = new BaseItem?[slotCount];
+        _slotCount = slotCount;
     }
 
     /// <summary>
@@ -38,10 +38,37 @@ public class ItemContainer
     protected object SyncRoot => _sync;
 
     /// <summary>
-    /// <para>The raw slot array. Derived containers may access it while holding <see cref="SyncRoot"/>.</para>
-    /// <para>原始槽位数组。派生容器可以在持有 <see cref="SyncRoot"/> 时访问它。</para>
+    /// <para>Number of slots in this container. The capacity never changes.</para>
+    /// <para>该容器的槽位数量。容量不会变化。</para>
     /// </summary>
-    protected BaseItem?[] Slots => _slots;
+    protected int SlotCount => _slotCount;
+
+    /// <summary>
+    /// <para>Read one slot while synchronized. Derived containers use this instead of exposing the raw array.</para>
+    /// <para>在同步状态下读取一个槽位。派生容器使用此方法，而不是暴露原始数组。</para>
+    /// </summary>
+    protected BaseItem? GetSlotCore(int index)
+    {
+        lock (_sync)
+        {
+            return IsValidIndex(index) ? _slots[index] : null;
+        }
+    }
+
+    /// <summary>
+    /// <para>Write one slot while synchronized, without changing the revision counter.</para>
+    /// <para>在同步状态下写入一个槽位，不递增版本号。</para>
+    /// </summary>
+    protected void WriteSlotCore(int index, BaseItem? stack)
+    {
+        lock (_sync)
+        {
+            if (IsValidIndex(index))
+            {
+                _slots[index] = stack;
+            }
+        }
+    }
 
     /// <summary>
     /// <para>Whether an index points at a slot in this container.</para>
@@ -49,7 +76,7 @@ public class ItemContainer
     /// </summary>
     public bool IsValidIndex(int index)
     {
-        return index >= 0 && index < _slots.Length;
+        return index >= 0 && index < _slotCount;
     }
 
     /// <summary>
@@ -178,6 +205,50 @@ public class ItemContainer
     }
 
     /// <summary>
+    /// <para>Merge a stack into an existing compatible stack without using an empty slot.</para>
+    /// <para>把物品堆叠合并到已有的兼容堆叠中，不占用空槽位。</para>
+    /// </summary>
+    /// <returns>
+    /// <para>True when an existing stack accepted the incoming items.</para>
+    /// <para>已有堆叠接收了传入物品时返回 true。</para>
+    /// </returns>
+    public bool TryMergeIntoExisting(BaseItem stack)
+    {
+        lock (_sync)
+        {
+            if (!TryMergeStackCore(stack))
+            {
+                return false;
+            }
+
+            IncrementRevision();
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// <para>Place a stack into the first empty slot without trying to merge it.</para>
+    /// <para>把物品堆叠放入第一个空槽位，不尝试合并。</para>
+    /// </summary>
+    /// <returns>
+    /// <para>True when an empty slot accepted the item.</para>
+    /// <para>有空槽位接收该物品时返回 true。</para>
+    /// </returns>
+    public bool TryAddToEmptySlot(BaseItem stack)
+    {
+        lock (_sync)
+        {
+            if (!PlaceInEmptySlotCore(stack))
+            {
+                return false;
+            }
+
+            IncrementRevision();
+            return true;
+        }
+    }
+
+    /// <summary>
     /// <para>Add a stack, merging with an existing compatible stack when possible.</para>
     /// <para>加入物品堆叠，并尽量与已有的兼容堆叠合并。</para>
     /// </summary>
@@ -185,13 +256,21 @@ public class ItemContainer
     {
         lock (_sync)
         {
-            if (TryMergeStackCore(stack))
+            if (TryMergeStackCore(stack) || PlaceInEmptySlotCore(stack))
             {
                 IncrementRevision();
                 return true;
             }
 
-            for (var index = 0; index < _slots.Length; index++)
+            return false;
+        }
+    }
+
+    private bool PlaceInEmptySlotCore(BaseItem stack)
+    {
+        lock (_sync)
+        {
+            for (var index = 0; index < _slotCount; index++)
             {
                 if (_slots[index] != null || !CanAccept(index, stack))
                 {
@@ -199,7 +278,6 @@ public class ItemContainer
                 }
 
                 _slots[index] = stack;
-                IncrementRevision();
                 return true;
             }
 
@@ -253,15 +331,18 @@ public class ItemContainer
     /// </summary>
     protected bool SetSlotCore(int index, BaseItem? stack, bool checkAccept)
     {
-        if (!IsValidIndex(index) || ReferenceEquals(_slots[index], stack) ||
-            (checkAccept && !CanAccept(index, stack)))
+        lock (_sync)
         {
-            return false;
-        }
+            if (!IsValidIndex(index) || ReferenceEquals(_slots[index], stack) ||
+                (checkAccept && !CanAccept(index, stack)))
+            {
+                return false;
+            }
 
-        _slots[index] = stack;
-        IncrementRevision();
-        return true;
+            _slots[index] = stack;
+            IncrementRevision();
+            return true;
+        }
     }
 
     /// <summary>
@@ -284,18 +365,21 @@ public class ItemContainer
     /// </summary>
     protected bool TryMergeStackCore(BaseItem stack)
     {
-        foreach (var existing in _slots)
+        lock (_sync)
         {
-            if (existing == null || !CanMerge(existing, stack))
+            foreach (var existing in _slots)
             {
-                continue;
+                if (existing == null || !CanMerge(existing, stack))
+                {
+                    continue;
+                }
+
+                existing.Count += stack.Count;
+                return true;
             }
 
-            existing.Count += stack.Count;
-            return true;
+            return false;
         }
-
-        return false;
     }
 
     /// <summary>

@@ -19,17 +19,21 @@ using SDL3;
 
 namespace GlimmerWorks.Game.Scene;
 
-public class GameScene(GameAppContext appContext, DimensionResource startingDimension, WorldSettings settings,
+public class GameScene(
+    GameAppContext appContext,
+    DimensionResource startingDimension,
+    WorldSettings settings,
     SaveLoadResult? save = null)
     : BaseScene(appContext)
 {
     private readonly GameWorldContext _worldContext = new(settings, appContext, startingDimension);
-    private readonly SaveLoadResult? _save = save;
     private readonly string _saveSlotId = save?.SlotId ?? Guid.NewGuid().ToString("N");
+
     private readonly long _saveCreatedAtUtcTicks =
         save is { Manifest.CreatedAtUtcTicks: > 0 }
             ? save.Manifest.CreatedAtUtcTicks
             : DateTime.UtcNow.Ticks;
+
     private int _saveRequested;
     private int _exitAfterSave;
     private bool _created;
@@ -62,7 +66,7 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
         var playerDefinition = FindPlayerEntityDefinition();
         var playerBodyHeight = MathF.Max(1.0F, playerDefinition.BodySize.Y);
         Vector2 spawnPosition;
-        if (_save == null)
+        if (save == null)
         {
             // Generate the terrain around the spawn point before the player is placed.
             // 在放置玩家之前生成出生点附近的地形。
@@ -72,22 +76,22 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
         }
         else
         {
-            spawnPosition = new Vector2(_save.Player.X, _save.Player.Y);
+            spawnPosition = new Vector2(save.Player.X, save.Player.Y);
         }
 
         _worldContext.PlayerSpawnPosition = spawnPosition;
         var playerEntity = CreatePlayer(spawnPosition, playerDefinition);
         AppContext.Audio.PlayMusic(startingDimension.Music);
-        if (_save == null)
+        if (save == null)
         {
             CreateStartingInventory();
         }
         else
         {
-            SaveGameMapper.RestorePlayer(AppContext, _worldContext, _save.Player);
-            if (_save.Dimension != null)
+            SaveGameMapper.RestorePlayer(AppContext, _worldContext, save.Player);
+            if (save.Dimension != null)
             {
-                SaveGameMapper.RestoreDimension(AppContext, _worldContext, _save.Dimension);
+                SaveGameMapper.RestoreDimension(AppContext, _worldContext, save.Dimension);
             }
         }
 
@@ -224,15 +228,6 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
             return true;
         }
 
-        if ((SDL.EventType)sdlEvent.Type == SDL.EventType.KeyDown &&
-            sdlEvent.Key.Scancode == SDL.Scancode.F6 &&
-            !sdlEvent.Key.Repeat)
-        {
-            AddCircuitTestKit();
-            LogCat.Info("[Debug] circuit test kit added to backpack");
-            return true;
-        }
-
         foreach (var system in _worldContext.SystemScheduler.GetActivatedSystemList())
         {
             if (system is not GameSystem gameSystem)
@@ -339,56 +334,46 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
 
     private void CreateStartingInventory()
     {
-        // New games start with an empty hotbar and a backpack containing a small
-        // circuit/rotation test kit. The player can still fall back to bare-handed mining.
-        // 新游戏使用空的快捷栏，背包中放入一小套电路/旋转测试物品。玩家仍可徒手挖掘。
+        // New games start with basic equipment in the backpack: a weapon, a stone
+        // pickaxe and a refactor table.
+        // 新游戏在背包中放入基础装备：一把武器、一把石镐和一个重构台。
         var inventory = _worldContext.Inventory;
         inventory.Clear();
         inventory.SelectedIndex = 0;
 
-        AddCircuitTestKit();
+        AddStartingItem(inventory, "melee_ability_item", "wooden_club", 1);
+        AddStartingItem(inventory, "item_preset", "starting_stone_pickaxe", 1);
+        AddStartingItem(inventory, "tile_item", "refactor_table_item", 1);
+        // Monster weapons for testing.
+        // 用于测试的怪物武器。
+        AddStartingItem(inventory, "item_preset", "pistol", 1);
+        AddStartingItem(inventory, "item_preset", "skeleton_bomb_launcher", 1);
+        AddStartingItem(inventory, "spread_angle_module", "spread_angle", 1);
+        AddStartingItem(inventory, "projectile_count_module", "projectile_count", 1);
+        AddStartingItem(inventory, "sticky_module", "sticky", 1);
+        AddStartingItem(inventory, "timed_explosion_module", "timed_explosion", 1);
     }
 
-    /// <summary>
-    /// <para>Add the circuit/rotation test kit to the backpack. Also bound to F6 for existing saves.</para>
-    /// <para>把电路/旋转测试套件放入背包。旧存档可用 F6 再次添加。</para>
-    /// </summary>
-    private void AddCircuitTestKit()
-    {
-        var inventory = _worldContext.Inventory;
-        AddTestItem(inventory, "circuits", "tile_item", "wire_item", 64);
-        AddTestItem(inventory, "circuits", "tile_item", "power_wire_item", 64);
-        AddTestItem(inventory, "circuits", "tile_item", "and_gate_item", 16);
-        AddTestItem(inventory, "circuits", "tile_item", "or_gate_item", 16);
-        AddTestItem(inventory, "circuits", "tile_item", "not_gate_item", 16);
-        AddTestItem(inventory, "circuits", "tile_item", "switch_item", 16);
-        AddTestItem(inventory, "circuits", "tile_item", "lamp_item", 16);
-        AddTestItem(inventory, "circuits", "wire_cutter", "signal_pliers", 1);
-        AddTestItem(inventory, "circuits", "wire_cutter", "electrician_pliers", 1);
-        AddTestItem(inventory, "glimmerworks", "material_item", "copper_ingot", 64);
-        AddTestItem(inventory, "glimmerworks", "tile_item", "large_block_item", 4);
-    }
-
-    private void AddTestItem(PlayerInventory inventory, string packId, string resourceType,
-        string resourceId, int count)
+    private void AddStartingItem(PlayerInventory inventory, string resourceType, string resourceId,
+        int count)
     {
         var reference = new ResourceRef
         {
-            RequesterPackId = packId,
-            TargetPackId = packId,
+            RequesterPackId = "glimmerworks",
+            TargetPackId = "glimmerworks",
             ResourceType = resourceType,
             ResourceId = resourceId
         };
         var item = ItemFactory.Create(AppContext, reference, count);
         if (item == null)
         {
-            LogCat.Warn($"[GameScene] test item not found: {packId}:{resourceType}:{resourceId}");
+            LogCat.Warn($"[GameScene] starting item not found: glimmerworks:{resourceType}:{resourceId}");
             return;
         }
 
         if (!inventory.TryAddToBackpack(item))
         {
-            LogCat.Warn($"[GameScene] backpack full while adding test item: {packId}:{resourceId}");
+            LogCat.Warn($"[GameScene] backpack full while adding starting item: glimmerworks:{resourceId}");
         }
     }
 

@@ -131,6 +131,7 @@ public sealed class ItemSlot : Panel
                 Style = itemResource.ItemRarity.ToTooltipTextStyle(),
                 LineBreak = true
             });
+            AddDescriptionLine(appContext, advancedTooltipData, itemResource);
             AddDurabilityLine(advancedTooltipData, item);
             AddTagLine(appContext, advancedTooltipData, itemResource);
             if (item is ComposableItem composableItem)
@@ -145,6 +146,7 @@ public sealed class ItemSlot : Panel
                         Size = ThemeFontKind.Tiny,
                         LineBreak = true
                     });
+                    AddDescriptionLine(appContext, advancedTooltipData, abilityItemResource);
                     AddDurabilityLine(advancedTooltipData, abilityItem);
                     AddTagLine(appContext, advancedTooltipData, abilityItemResource);
                 }
@@ -184,6 +186,29 @@ public sealed class ItemSlot : Panel
         _durabilityBar.Visible = true;
         _durabilityFill.Width = Math.Max(1, (int)MathF.Round(innerWidth * ratio));
         _durabilityFill.Background = GetDurabilityBrush(ratio);
+    }
+
+    private static void AddDescriptionLine(GameAppContext appContext, AdvancedTooltipData tooltipData,
+        ItemResource itemResource)
+    {
+        if (!itemResource.Description.IsValid)
+        {
+            return;
+        }
+
+        var description = appContext.DataRepository.Get<StringResource>(itemResource.Description);
+        if (description == null || string.IsNullOrWhiteSpace(description.Value))
+        {
+            return;
+        }
+
+        tooltipData.AdvancedTooltipItemList.Add(new AdvancedTooltipItem
+        {
+            Text = description.Value,
+            Style = TooltipTextStyle.Normal,
+            Size = ThemeFontKind.Tiny,
+            LineBreak = true
+        });
     }
 
     private static void AddDurabilityLine(AdvancedTooltipData tooltipData, BaseItem item)

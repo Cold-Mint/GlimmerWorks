@@ -91,4 +91,40 @@ public sealed class ItemUseContext
     /// </para>
     /// </summary>
     public Func<float, float>? AdjustMagic { get; init; }
+
+    /// <summary>
+    /// <para>
+    /// Ability modules currently installed in the composable item that is being used.
+    /// Active modules can inspect passive modules here to build their composed behavior.
+    /// </para>
+    /// <para>
+    /// 当前使用的可组合物品中已安装的能力模块。主动模块可以在这里查找被动模块，
+    /// 以组合出自己的行为参数。
+    /// </para>
+    /// </summary>
+    public IReadOnlyList<AbilityItem> ComposedAbilities { get; init; } = [];
+
+    /// <summary>
+    /// <para>Create a copy of this context with the given composed ability modules.</para>
+    /// <para>创建带有指定可组合能力模块列表的上下文副本。</para>
+    /// </summary>
+    public ItemUseContext WithComposedAbilities(IReadOnlyList<AbilityItem> abilities)
+    {
+        return new ItemUseContext
+        {
+            World = World,
+            TargetTile = TargetTile,
+            UserCollider = UserCollider,
+            User = User,
+            ItemAction = ItemAction,
+            UseRangeTiles = UseRangeTiles,
+            DeltaSeconds = DeltaSeconds,
+            CurrentTick = CurrentTick,
+            PlacementRotation = PlacementRotation,
+            Cooldowns = Cooldowns,
+            AdjustHunger = AdjustHunger,
+            AdjustMagic = AdjustMagic,
+            ComposedAbilities = abilities
+        };
+    }
 }

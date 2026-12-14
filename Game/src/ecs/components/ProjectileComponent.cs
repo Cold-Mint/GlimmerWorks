@@ -64,4 +64,34 @@ public struct ProjectileComponent : IComponent
     /// <para>弹丸飞行时发出的光照。</para>
     /// </summary>
     public ResolvedLightEmission Light { get; set; }
+
+    /// <summary>
+    /// <para>Whether the projectile sticks in place on impact instead of being destroyed.</para>
+    /// <para>弹丸命中后是否黏在原地而不是立刻消失。</para>
+    /// </summary>
+    public bool Sticky { get; set; }
+
+    /// <summary>
+    /// <para>Timed-explosion delay in seconds before an explosive projectile detonates.</para>
+    /// <para>爆炸弹丸定时引爆前的延迟秒数。</para>
+    /// </summary>
+    public float FuseDelaySeconds { get; set; }
+
+    /// <summary>
+    /// <para>Remaining timed-explosion time in seconds.</para>
+    /// <para>定时爆炸剩余秒数。</para>
+    /// </summary>
+    public float FuseRemainingSeconds { get; set; }
+
+    /// <summary>
+    /// <para>Whether the timed explosion is currently counting down.</para>
+    /// <para>定时爆炸是否正在倒计时。</para>
+    /// </summary>
+    public bool FuseStarted { get; set; }
+
+    /// <summary>
+    /// <para>Whether the projectile is stuck in place after impact.</para>
+    /// <para>弹丸命中后是否已经黏在当前位置。</para>
+    /// </summary>
+    public bool Stuck { get; set; }
 }

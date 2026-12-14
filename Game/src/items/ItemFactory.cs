@@ -74,6 +74,15 @@ public static class ItemFactory
         {
             MiningAbilityItemResource mining => new MiningAbilityItem(mining, itemStatus),
             RangedAbilityItemResource ranged => new RangedAbilityItem(ranged, itemStatus),
+            ProjectileModuleItemResource projectile => new ProjectileModuleItem(projectile, itemStatus),
+            DamageModuleItemResource damage => new DamageModuleItem(damage, itemStatus),
+            ExplosionModuleItemResource explosion => new ExplosionModuleItem(explosion, itemStatus),
+            SpreadAngleModuleItemResource spread => new SpreadAngleModuleItem(spread, itemStatus),
+            ProjectileCountModuleItemResource projectileCount =>
+                new ProjectileCountModuleItem(projectileCount, itemStatus),
+            StickyModuleItemResource sticky => new StickyModuleItem(sticky, itemStatus),
+            TimedExplosionModuleItemResource timedExplosion =>
+                new TimedExplosionModuleItem(timedExplosion, itemStatus),
             MeleeAbilityItemResource melee => new MeleeAbilityItem(melee, itemStatus),
             FoodItemResource food => new FoodItem(food, itemStatus),
             ComposableItemResource composable => new ComposableItem(composable, itemStatus),

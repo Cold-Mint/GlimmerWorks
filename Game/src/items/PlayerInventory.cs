@@ -130,7 +130,17 @@ public sealed class PlayerInventory : IItemStore
     {
         lock (_sync)
         {
-            if (!_hotbar.TryAddItem(stack) && !_backpack.TryAddItem(stack))
+            // Merge into an existing matching stack anywhere in the inventory before
+            // taking an empty hotbar slot, so crafted items stack with backpack items.
+            // 先合并到快捷栏或背包中已有的同类堆叠，再考虑占用空的快捷栏槽位，
+            // 避免合成产物跑到快捷栏而背包里的同类物品数量不变。
+            if (_hotbar.TryMergeIntoExisting(stack) || _backpack.TryMergeIntoExisting(stack))
+            {
+                IncrementRevision();
+                return true;
+            }
+
+            if (!_hotbar.TryAddToEmptySlot(stack) && !_backpack.TryAddToEmptySlot(stack))
             {
                 return false;
             }

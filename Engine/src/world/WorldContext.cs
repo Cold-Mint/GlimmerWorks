@@ -206,7 +206,8 @@ public class WorldContext : IDisposable
         var chunk = DimensionRuntime.GetChunk(tile.ToChunkVertex());
         if (chunk != null)
         {
-            return chunk.GetTileStatus(layer, tile.ToChunkRelative()).CollisionMask;
+            var status = chunk.GetTileStatus(layer, tile.ToChunkRelative());
+            return status.CollisionMask.Rotate(status.Rotation);
         }
 
         // Before a chunk is loaded only the terrain type is known, so use the
@@ -251,35 +252,49 @@ public class WorldContext : IDisposable
             }
         }
 
+        var canonicalWidth = System.Math.Max(1, tileResource?.Width ?? 1);
+        var canonicalHeight = System.Math.Max(1, tileResource?.Height ?? 1);
         var offsetX = tileResource?.CollisionOffset.X ?? 0.0F;
         var offsetY = tileResource?.CollisionOffset.Y ?? 0.0F;
         var width = tileResource?.CollisionWidth ?? 1.0F;
         var height = tileResource?.CollisionHeight ?? 1.0F;
-        if (tileStatus?.Rotation is { } rotation && rotation != TileRotation.Deg0)
+        var rotation = tileStatus?.Rotation ?? TileRotation.Deg0;
+        var rotatedOffsetX = offsetX;
+        var rotatedOffsetY = offsetY;
+        var rotatedWidth = width;
+        var rotatedHeight = height;
+        switch (rotation)
         {
-            var canonicalWidth = tileResource?.Width ?? 1;
-            var canonicalHeight = tileResource?.Height ?? 1;
-            var (rotatedWidth, rotatedHeight) = TileRotationExtensions.RotatedSize(
-                canonicalWidth, canonicalHeight, rotation);
-            if (tileResource is { CollisionSize.X: <= 0.0F, CollisionSize.Y: <= 0.0F })
-            {
-                width = rotatedWidth;
-                height = rotatedHeight;
-            }
+            case TileRotation.Deg90:
+                rotatedOffsetX = offsetY;
+                rotatedOffsetY = canonicalWidth - offsetX - width;
+                rotatedWidth = height;
+                rotatedHeight = width;
+                break;
+            case TileRotation.Deg180:
+                rotatedOffsetX = canonicalWidth - offsetX - width;
+                rotatedOffsetY = canonicalHeight - offsetY - height;
+                break;
+            case TileRotation.Deg270:
+                rotatedOffsetX = canonicalHeight - offsetY - height;
+                rotatedOffsetY = offsetX;
+                rotatedWidth = height;
+                rotatedHeight = width;
+                break;
         }
 
-        if (width <= 0.0F || height <= 0.0F)
+        if (rotatedWidth <= 0.0F || rotatedHeight <= 0.0F)
         {
             return null;
         }
 
-        var left = (origin.X + offsetX) * EngineConstant.TilePixelSize;
-        var bottom = (origin.Y + offsetY) * EngineConstant.TilePixelSize;
+        var left = (origin.X + rotatedOffsetX) * EngineConstant.TilePixelSize;
+        var bottom = (origin.Y + rotatedOffsetY) * EngineConstant.TilePixelSize;
         return new TileCollisionBox(
             left,
             bottom,
-            left + width * EngineConstant.TilePixelSize,
-            bottom + height * EngineConstant.TilePixelSize,
+            left + rotatedWidth * EngineConstant.TilePixelSize,
+            bottom + rotatedHeight * EngineConstant.TilePixelSize,
             mask);
     }
 

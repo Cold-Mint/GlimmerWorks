@@ -38,10 +38,11 @@ public class ComposableItem(ComposableItemResource resource, ItemStatus itemStat
 
     protected override bool DoUse(AppContext appContext, ItemUseContext context)
     {
+        var composedContext = context.WithComposedAbilities(Abilities);
         var handled = false;
         foreach (var abilityItem in Abilities)
         {
-            handled |= abilityItem.OnComposedUse(appContext, context);
+            handled |= abilityItem.OnComposedUse(appContext, composedContext);
         }
 
         // Broken modules are removed from the composable item.

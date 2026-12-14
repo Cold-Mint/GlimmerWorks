@@ -71,6 +71,14 @@ public abstract class ItemResource : Resource
     public bool ShowCircuitLayer { get; set; }
 
     /// <summary>
+    /// <para>Optional localized item or module description shown in tooltips.</para>
+    /// <para>可选的本地化物品或模块描述，在提示框中显示。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("description")]
+    public ResourceRef Description { get; set; } = new();
+
+    /// <summary>
     /// <para>ItemRarity</para>
     /// <para>物品稀有度</para>
     /// </summary>
@@ -237,6 +245,7 @@ public abstract class ItemResource : Resource
 
         SetRequesterPackId(ConsumeResult, selfPackId);
         SetRequesterPackId(DurabilityExhaustedTarget, selfPackId);
+        SetRequesterPackId(Description, selfPackId);
     }
 
     protected static void SetRequesterPackId(ResourceRef resourceRef, string selfPackId)

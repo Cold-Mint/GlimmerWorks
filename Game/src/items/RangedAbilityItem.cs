@@ -25,18 +25,18 @@ public class RangedAbilityItem(RangedAbilityItemResource resource, ItemStatus it
 
     protected override bool DoAbilityUse(AppContext appContext, ItemUseContext context)
     {
-        if (Resource.Damage <= 0.0F ||
+        if ((Resource.Damage <= 0.0F && Resource.ExplosionDamage <= 0.0F) ||
             Resource.ProjectileSpeed <= 0.0F)
         {
             return false;
         }
 
-        var world = (GameWorldContext)context.World;
-        if (world.PlayerEntity is not { } playerEntity)
+        if (context.User is not { } userEntity)
         {
             return false;
         }
 
+        var world = (GameWorldContext)context.World;
         var origin = context.UserCollider.Center;
         var targetPosition = new Vector2(
             (context.TargetTile.X + 0.5F) * EngineConstant.TilePixelSize,
@@ -50,6 +50,9 @@ public class RangedAbilityItem(RangedAbilityItemResource resource, ItemStatus it
         direction = Vector2.Normalize(direction);
         var projectileSize = MathF.Max(2.0F, Resource.ProjectileSize);
         var entities = context.World.EntityManager;
+        var ownerFactions = entities.TryGetComponent<CreatureComponent>(userEntity, out var ownerCreature)
+            ? ownerCreature.Factions
+            : [];
         var projectileEntity = entities.CreateEntity(new Transform2D
         {
             Position = origin,
@@ -61,11 +64,19 @@ public class RangedAbilityItem(RangedAbilityItemResource resource, ItemStatus it
         });
         entities.AddComponent(projectileEntity, new ProjectileComponent
         {
-            Owner = playerEntity,
+            Owner = userEntity,
+            FriendlyFire = Resource.FriendlyFire,
+            OwnerFactions = ownerFactions,
             Damage = Resource.Damage,
             RemainingSeconds = MathF.Max(0.05F,
                 Resource.Range * EngineConstant.TilePixelSize / Resource.ProjectileSpeed),
-            Radius = projectileSize * 0.5F
+            Radius = projectileSize * 0.5F,
+            ExplosionRadius = MathF.Max(0.0F, Resource.ExplosionRadiusTiles) *
+                              EngineConstant.TilePixelSize,
+            ExplosionDamage = MathF.Max(0.0F, Resource.ExplosionDamage),
+            ExplosionTileDamage = MathF.Max(0.0F, Resource.ExplosionTileDamage),
+            ExplosionSound = Resource.ExplosionSound.Clone(),
+            Light = Resource.ProjectileLight.Resolve()
         });
         entities.AddComponent(projectileEntity, new SpriteComponent
         {

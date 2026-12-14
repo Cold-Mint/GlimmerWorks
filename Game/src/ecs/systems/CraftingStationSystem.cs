@@ -121,11 +121,19 @@ public class CraftingStationSystem : GameSystem
         var pageId = !string.IsNullOrWhiteSpace(station.RecipeGroup)
             ? "station.recipes"
             : "station.storage";
+        var existingStorage = station.UsesPlayerInventory
+            ? null
+            : GameWorld.Containers.Get(tile);
         var storage = station.UsesPlayerInventory
             ? null
-            : GameWorld.Containers.GetOrCreate(tile, station);
+            : existingStorage ?? GameWorld.Containers.GetOrCreate(tile, station);
         if (storage != null)
         {
+            if (existingStorage == null)
+            {
+                PopulateWorldContainerLoot(tile, storage);
+            }
+
             ItemDurabilityService.UpdateContainer(GameWorld, storage, GameWorld.CurrentTick);
         }
 
@@ -143,6 +151,43 @@ public class CraftingStationSystem : GameSystem
         }
 
         toolWindow.Open(pageId, context);
+    }
+
+    /// <summary>
+    /// <para>
+    /// Fill a newly created world container with its configured loot table. Player-crafted
+    /// containers have no container loot and start empty.
+    /// </para>
+    /// <para>
+    /// 使用配置的战利品表填充新生成的世界容器。玩家制作的容器没有容器战利品，初始为空。
+    /// </para>
+    /// </summary>
+    private void PopulateWorldContainerLoot(TileVector tile, StationStorage storage)
+    {
+        foreach (var layer in StationLayerOrder)
+        {
+            var tileResource = World.GetTileStatus(tile, layer)?.TileResource;
+            if (tileResource == null || !tileResource.ContainerLoot.IsValid)
+            {
+                continue;
+            }
+
+            var drops = LootTableService.Roll(AppContext, tileResource.ContainerLoot);
+            foreach (var drop in drops)
+            {
+                if (storage.TryAddItem(drop))
+                {
+                    continue;
+                }
+
+                var position = new System.Numerics.Vector2(
+                    (tile.X + 0.5F) * EngineConstant.TilePixelSize,
+                    (tile.Y + 0.5F) * EngineConstant.TilePixelSize);
+                ItemDropFactory.Spawn(GameWorld, position, drop);
+            }
+
+            return;
+        }
     }
 
     private bool TryGetStation(TileVector tile, out StationResource station)

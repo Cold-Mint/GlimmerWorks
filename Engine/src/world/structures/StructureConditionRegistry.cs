@@ -12,7 +12,8 @@ public sealed class StructureConditionRegistry
             ["biome"] = new BiomeStructureCondition(),
             ["height"] = new HeightStructureCondition(),
             ["spacing"] = new SpacingStructureCondition(),
-            ["surface"] = new SurfaceStructureCondition()
+            ["surface"] = new SurfaceStructureCondition(),
+            ["random"] = new RandomStructureCondition()
         };
 
     /// <summary>
@@ -33,6 +34,7 @@ public sealed class StructureConditionRegistry
             "2" => _conditions.GetValueOrDefault("height"),
             "3" => _conditions.GetValueOrDefault("spacing"),
             "4" => _conditions.GetValueOrDefault("surface"),
+            "5" => _conditions.GetValueOrDefault("random"),
             "0" or "none" => null,
             _ => _conditions.GetValueOrDefault(normalized)
         };

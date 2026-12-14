@@ -95,6 +95,14 @@ public class DimensionResource : Resource
     public List<ResourceRef> Structures { get; set; } = [];
 
     /// <summary>
+    /// <para>Large winding cave systems carved into this dimension.</para>
+    /// <para>该维度中雕刻的大型蜿蜒矿洞。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("caves")]
+    public List<ResourceRef> Caves { get; set; } = [];
+
+    /// <summary>
     /// <para>Background music played in this dimension.</para>
     /// <para>该维度播放的背景音乐。</para>
     /// </summary>
@@ -216,6 +224,11 @@ public class DimensionResource : Resource
         foreach (var structure in Structures)
         {
             structure.RequesterPackId = selfPackId;
+        }
+
+        foreach (var cave in Caves)
+        {
+            cave.RequesterPackId = selfPackId;
         }
 
         if (!string.IsNullOrEmpty(Music.ResourceType) || !string.IsNullOrEmpty(Music.ResourceId))

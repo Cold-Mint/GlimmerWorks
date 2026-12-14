@@ -35,6 +35,7 @@ public class LightingSystem : GameSystem
     private readonly List<LightSource> _dynamicSources = [];
     private readonly List<Entity> _droppedItemEntities = [];
     private readonly List<Entity> _creatureEntities = [];
+    private readonly List<Entity> _projectileEntities = [];
     private readonly Dictionary<ItemResource, ResolvedLightEmission> _itemLightCache = [];
     private readonly Dictionary<EntityResource, ResolvedLightEmission> _entityLightCache = [];
 
@@ -268,6 +269,20 @@ public class LightingSystem : GameSystem
             }
 
             AddSource(transform, ResolveEntityLight(creature), entity.Id);
+        }
+
+        _projectileEntities.Clear();
+        Entities.Query<Transform2D, ProjectileComponent>(_projectileEntities);
+        foreach (var entity in _projectileEntities)
+        {
+            if (!Entities.TryGetComponent<Transform2D>(entity, out var transform) ||
+                !Entities.TryGetComponent<ProjectileComponent>(entity, out var projectile) ||
+                !projectile.Light.IsEmitting)
+            {
+                continue;
+            }
+
+            AddSource(transform, projectile.Light, entity.Id);
         }
     }
 

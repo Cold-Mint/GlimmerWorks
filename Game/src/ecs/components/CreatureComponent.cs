@@ -29,6 +29,17 @@ public struct CreatureComponent : IComponent
 
     public float MaxFallSpeed { get; set; }
 
+    /// <summary>
+    /// <para>
+    /// Multiplier applied to landing fall damage. Zero makes the creature immune to fall
+    /// damage, 1.0 takes normal damage, and 2.0 takes double damage.
+    /// </para>
+    /// <para>
+    /// 坠落伤害倍率。为零表示该生物不受坠落伤害，1.0 为正常伤害，2.0 为双倍伤害。
+    /// </para>
+    /// </summary>
+    public float FallDamageMultiplier { get; set; }
+
     public Size BodySize { get; set; }
 
     public Size SpriteSize { get; set; }
@@ -51,6 +62,16 @@ public struct CreatureComponent : IComponent
 
     /// <summary>
     /// <para>
+    /// Factions this creature belongs to. The same creature may belong to several factions.
+    /// </para>
+    /// <para>
+    /// 该生物所属的阵营。同一个生物可以属于多个阵营。
+    /// </para>
+    /// </summary>
+    public ResourceRef[] Factions { get; set; }
+
+    /// <summary>
+    /// <para>
     /// Item used when this creature has no held item, or when the held item does not handle
     /// the use action.
     /// </para>
@@ -61,6 +82,12 @@ public struct CreatureComponent : IComponent
     public ResourceRef EmptyUseItem { get; set; }
 
     public bool Grounded { get; set; }
+
+    /// <summary>
+    /// <para>Remaining seconds of the white hit flash effect.</para>
+    /// <para>白色受击闪烁剩余时间（秒）。</para>
+    /// </summary>
+    public float HitFlashSeconds { get; set; }
 
     public float MaxHealth { get; set; }
 
@@ -157,6 +184,7 @@ public struct CreatureComponent : IComponent
             JumpSpeed = resource.JumpSpeed,
             Gravity = resource.Gravity,
             MaxFallSpeed = resource.MaxFallSpeed,
+            FallDamageMultiplier = MathF.Max(0.0F, resource.FallDamageMultiplier),
             BodySize = new Size(
                 (int)MathF.Round(bodyWidth),
                 (int)MathF.Round(bodyHeight)),
@@ -169,6 +197,7 @@ public struct CreatureComponent : IComponent
             HurtSound = resource.HurtSound.Clone(),
             DeathSound = resource.DeathSound.Clone(),
             LootTable = resource.LootTable.Clone(),
+            Factions = resource.Factions.Select(static faction => faction.Clone()).ToArray(),
             EmptyUseItem = resource.EmptyUseItem.Clone(),
             Grounded = false,
             MaxHealth = MathF.Max(0.0F, resource.MaxHealth),
@@ -207,6 +236,11 @@ public struct CreatureComponent : IComponent
     {
         var applied = MathF.Min(Health, MathF.Max(0.0F, damage));
         Health -= applied;
+        if (applied > 0.0F)
+        {
+            HitFlashSeconds = 0.12F;
+        }
+
         return applied;
     }
 

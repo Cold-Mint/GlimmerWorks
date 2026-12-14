@@ -21,6 +21,19 @@ public class MeleeAbilityItemResource : AbilityItemResource
     public float Damage { get; set; } = 10.0F;
 
     /// <summary>
+    /// <para>
+    /// Whether this weapon can damage creatures on the same side as the user.
+    /// When false, allied creatures are ignored.
+    /// </para>
+    /// <para>
+    /// 该武器是否可以伤害使用者同阵营的生物。为 false 时会忽略友方生物。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("friendly_fire")]
+    public bool FriendlyFire { get; set; } = true;
+
+    /// <summary>
     /// <para>Hitbox width and height in pixels.</para>
     /// <para>命中矩形的宽高（像素）。</para>
     /// </summary>

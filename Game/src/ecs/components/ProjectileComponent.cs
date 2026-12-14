@@ -1,18 +1,67 @@
+using GlimmerWorks.Engine.Mods;
+using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Engine.World.Ecs;
 
 namespace GlimmerWorks.Game.Ecs.Components;
 
 /// <summary>
-/// <para>A simple ranged projectile that damages the first creature it hits.</para>
-/// <para>一个简单的远程弹丸，命中第一个生物时造成伤害。</para>
+/// <para>
+/// A ranged projectile that damages the first creature it hits and can optionally
+/// detonate when it hits a tile, creature, or reaches the end of its range.
+/// </para>
+/// <para>
+/// 一个远程弹丸，命中第一个生物时造成伤害，并可选择在命中瓦片、生物或到达射程终点时爆炸。
+/// </para>
 /// </summary>
 public struct ProjectileComponent : IComponent
 {
     public Entity Owner { get; set; }
+
+    /// <summary>
+    /// <para>Whether the projectile can damage creatures on the owner's side.</para>
+    /// <para>弹丸是否可以伤害射手同阵营的生物。</para>
+    /// </summary>
+    public bool FriendlyFire { get; set; }
+
+    /// <summary>
+    /// <para>Factions the owner belonged to when the projectile was fired.</para>
+    /// <para>弹丸发射时，射手所属的阵营。</para>
+    /// </summary>
+    public ResourceRef[] OwnerFactions { get; set; }
 
     public float Damage { get; set; }
 
     public float RemainingSeconds { get; set; }
 
     public float Radius { get; set; }
+
+    /// <summary>
+    /// <para>Explosion radius in pixels. Zero disables the explosion.</para>
+    /// <para>爆炸半径（像素）。为零表示不爆炸。</para>
+    /// </summary>
+    public float ExplosionRadius { get; set; }
+
+    /// <summary>
+    /// <para>Damage dealt to creatures inside the explosion radius.</para>
+    /// <para>对爆炸半径内生物造成的伤害。</para>
+    /// </summary>
+    public float ExplosionDamage { get; set; }
+
+    /// <summary>
+    /// <para>Mining damage dealt to every tile inside the explosion radius.</para>
+    /// <para>对爆炸半径内每个瓦片造成的挖掘伤害。</para>
+    /// </summary>
+    public float ExplosionTileDamage { get; set; }
+
+    /// <summary>
+    /// <para>Sound played when the projectile explodes.</para>
+    /// <para>弹丸爆炸时播放的音效。</para>
+    /// </summary>
+    public ResourceRef ExplosionSound { get; set; }
+
+    /// <summary>
+    /// <para>Light emitted by the projectile while it travels.</para>
+    /// <para>弹丸飞行时发出的光照。</para>
+    /// </summary>
+    public ResolvedLightEmission Light { get; set; }
 }

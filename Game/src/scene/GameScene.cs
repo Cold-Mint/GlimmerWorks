@@ -75,6 +75,7 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
             spawnPosition = new Vector2(_save.Player.X, _save.Player.Y);
         }
 
+        _worldContext.PlayerSpawnPosition = spawnPosition;
         var playerEntity = CreatePlayer(spawnPosition, playerDefinition);
         AppContext.Audio.PlayMusic(startingDimension.Music);
         if (_save == null)
@@ -104,6 +105,7 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
         var hotbar = activatedSystems.OfType<HotbarSystem>().FirstOrDefault();
         var toolWindow = activatedSystems.OfType<ToolWindowSystem>().FirstOrDefault();
         var vitalHud = activatedSystems.OfType<VitalHudSystem>().FirstOrDefault();
+        var damageFeedback = activatedSystems.OfType<CombatFeedbackSystem>().FirstOrDefault();
         var uiRoot = new PassthroughPanel
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -127,6 +129,11 @@ public class GameScene(GameAppContext appContext, DimensionResource startingDime
         if (vitalHud?.Overlay != null)
         {
             uiRoot.Widgets.Add(vitalHud.Overlay);
+        }
+
+        if (damageFeedback?.Overlay != null)
+        {
+            uiRoot.Widgets.Add(damageFeedback.Overlay);
         }
 
         uiRoot.Widgets.Add(_worldContext.DragController.Layer);

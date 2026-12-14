@@ -21,9 +21,61 @@ public class RangedAbilityItemResource : AbilityItemResource
     public float Damage { get; set; } = 10.0F;
 
     /// <summary>
+    /// <para>
+    /// Whether this weapon's projectiles can damage creatures on the same side as the
+    /// shooter. When false, allied creatures are ignored.
+    /// </para>
+    /// <para>
+    /// 该武器的弹丸是否可以伤害射手同阵营的生物。为 false 时会忽略友方生物。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("friendly_fire")]
+    public bool FriendlyFire { get; set; } = true;
+
+    /// <summary>
+    /// <para>Explosion radius in tiles. Zero disables the explosion.</para>
+    /// <para>爆炸半径（瓦片）。为零表示不爆炸。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("explosion_radius_tiles")]
+    public float ExplosionRadiusTiles { get; set; }
+
+    /// <summary>
+    /// <para>Damage dealt to creatures inside the explosion radius.</para>
+    /// <para>对爆炸半径内生物造成的伤害。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("explosion_damage")]
+    public float ExplosionDamage { get; set; }
+
+    /// <summary>
+    /// <para>Mining damage dealt to every tile inside the explosion radius.</para>
+    /// <para>对爆炸半径内每个瓦片造成的挖掘伤害。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("explosion_tile_damage")]
+    public float ExplosionTileDamage { get; set; }
+
+    /// <summary>
+    /// <para>Sound played when the projectile explodes.</para>
+    /// <para>弹丸爆炸时播放的音效。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("explosion_sound")]
+    public ResourceRef ExplosionSound { get; set; } = new();
+
+    /// <summary>
+    /// <para>Light emitted by the projectile while it travels.</para>
+    /// <para>弹丸飞行时发出的光照。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("projectile_light")]
+    public LightEmissionDefinition ProjectileLight { get; set; } = new();
+
+    /// <summary>
     /// <para>Projectile speed in pixels per second.</para>
     /// <para>弹丸速度，单位为像素/秒。</para>
-    /// </summary>
     [UsedImplicitly]
     [TomlPropertyName("projectile_speed")]
     public float ProjectileSpeed { get; set; } = 800.0F;
@@ -64,5 +116,6 @@ public class RangedAbilityItemResource : AbilityItemResource
     {
         base.BeforeRegister(selfPackId);
         SetRequesterPackId(ShootSound, selfPackId);
+        SetRequesterPackId(ExplosionSound, selfPackId);
     }
 }

@@ -226,29 +226,17 @@ public class ItemUseSystem : GameSystem
             return;
         }
 
-        if (!CanUseItem(item))
+        if (!ItemUseService.CanUse(World, GameWorld.PlayerEntity, item))
         {
             return;
         }
 
         var hotbarIndex = inventory.SelectedIndex;
         var countBefore = item.Count;
-        var context = new ItemUseContext
-        {
-            World = World,
-            User = GameWorld.PlayerEntity,
-            TargetTile = tile,
-            UserCollider = collider.ToBodyCollider(playerPosition),
-            ItemAction = action,
-            DeltaSeconds = deltaSeconds,
-            CurrentTick = Volatile.Read(ref _currentTick),
-            PlacementRotation = GameWorld.PlacementRotation,
-            Cooldowns = _cooldowns,
-            AdjustHunger = AdjustPlayerHunger,
-            AdjustMagic = AdjustPlayerMagic
-        };
-
-        if (item.OnUse(AppContext, context))
+        if (ItemUseService.TryUse(World, GameWorld.PlayerEntity, item, tile,
+                collider.ToBodyCollider(playerPosition), deltaSeconds,
+                Volatile.Read(ref _currentTick), action, _cooldowns,
+                placementRotation: GameWorld.PlacementRotation))
         {
             if (item.Count < countBefore)
             {
@@ -319,30 +307,13 @@ public class ItemUseSystem : GameSystem
             return;
         }
 
-        if (!CanUseItem(emptyItem))
-        {
-            return;
-        }
-
         // The fallback item owns its own cooldown so that a held item rejecting the action
         // cannot consume the cooldown and block bare-handed use.
         // 默认物品使用独立冷却，避免手持物品拒绝操作时占用冷却并挡住空手使用。
-        var context = new ItemUseContext
-        {
-            World = World,
-            User = GameWorld.PlayerEntity,
-            TargetTile = tile,
-            UserCollider = collider.ToBodyCollider(playerPosition),
-            ItemAction = ItemActions.Main,
-            DeltaSeconds = deltaSeconds,
-            CurrentTick = Volatile.Read(ref _currentTick),
-            PlacementRotation = GameWorld.PlacementRotation,
-            Cooldowns = _cooldowns,
-            AdjustHunger = AdjustPlayerHunger,
-            AdjustMagic = AdjustPlayerMagic
-        };
-
-        emptyItem.OnUse(AppContext, context);
+        ItemUseService.TryUse(World, GameWorld.PlayerEntity, emptyItem, tile,
+            collider.ToBodyCollider(playerPosition), deltaSeconds,
+            Volatile.Read(ref _currentTick), ItemActions.Main, _cooldowns,
+            placementRotation: GameWorld.PlacementRotation);
     }
 
     private BaseItem? GetEmptyItem()
@@ -364,115 +335,6 @@ public class ItemUseSystem : GameSystem
         }
 
         return _emptyUseItem;
-    }
-
-    /// <summary>
-    /// <para>
-    /// Whether the player meets the item's minimum hunger/magic requirements and can pay
-    /// the magic cost of a negative magic delta.
-    /// </para>
-    /// <para>
-    /// 玩家是否满足物品的最低饥饿/法术要求，并且能支付负法术变化造成的消耗。
-    /// </para>
-    /// </summary>
-    private bool CanUseItem(BaseItem item)
-    {
-        var minHunger = item.GetMinHunger();
-        var minMagic = item.GetMinMagic();
-        var magicCost = MathF.Max(0.0F, -item.GetUsingMagicDelta());
-        if (minHunger <= 0.0F && minMagic <= 0.0F && magicCost <= 0.0F)
-        {
-            return true;
-        }
-
-        if (GameWorld.PlayerEntity is not { } player ||
-            !Entities.IsAlive(player) ||
-            !Entities.TryGetComponent<CreatureComponent>(player, out var creature))
-        {
-            return false;
-        }
-
-        if (creature.Hunger < minHunger)
-        {
-            LogCat.Debug(
-                $"[ItemUse] not enough hunger item={item.Definition.ResourceId} " +
-                $"required={minHunger:F1} hunger={creature.Hunger:F1}");
-            return false;
-        }
-
-        if (creature.Magic < minMagic)
-        {
-            LogCat.Debug(
-                $"[ItemUse] not enough magic (minimum) item={item.Definition.ResourceId} " +
-                $"required={minMagic:F1} magic={creature.Magic:F1}");
-            return false;
-        }
-
-        if (creature.Magic < magicCost)
-        {
-            LogCat.Debug(
-                $"[ItemUse] not enough magic (cost) item={item.Definition.ResourceId} " +
-                $"cost={magicCost:F1} magic={creature.Magic:F1}");
-            return false;
-        }
-
-        return true;
-    }
-
-    /// <summary>
-    /// <para>
-    /// Adjust the player creature's hunger by a signed amount. Positive restores, negative drains.
-    /// </para>
-    /// <para>
-    /// 按带符号的数量调整玩家生物的饥饿度。正数恢复，负数消耗。
-    /// </para>
-    /// </summary>
-    private float AdjustPlayerHunger(float delta)
-    {
-        if (GameWorld.PlayerEntity is not { } player ||
-            !Entities.IsAlive(player) ||
-            !Entities.TryGetComponent<CreatureComponent>(player, out var creature))
-        {
-            return 0.0F;
-        }
-
-        var applied = delta >= 0.0F
-            ? creature.Feed(delta)
-            : -creature.DrainHunger(-delta);
-        if (applied != 0.0F)
-        {
-            Entities.SetComponent(player, creature);
-        }
-
-        return applied;
-    }
-
-    /// <summary>
-    /// <para>
-    /// Adjust the player creature's magic by a signed amount. Positive restores, negative drains.
-    /// </para>
-    /// <para>
-    /// 按带符号的数量调整玩家生物的法术值。正数恢复，负数消耗。
-    /// </para>
-    /// </summary>
-    private float AdjustPlayerMagic(float delta)
-    {
-        if (GameWorld.PlayerEntity is not { } player ||
-            !Entities.IsAlive(player) ||
-            !Entities.TryGetComponent<CreatureComponent>(player, out var creature))
-        {
-            return 0.0F;
-        }
-
-        var applied = delta >= 0.0F
-            ? creature.RestoreMagic(delta)
-            : -creature.DrainMagic(-delta);
-        if (applied != 0.0F)
-        {
-            Entities.SetComponent(player, creature);
-        }
-
-        return applied;
     }
 
     private void HandleRotationRequest()

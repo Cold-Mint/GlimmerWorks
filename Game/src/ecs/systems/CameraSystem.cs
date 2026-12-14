@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Numerics;
 using GlimmerWorks.Engine;
 using GlimmerWorks.Engine.World.Ecs;
@@ -65,6 +66,16 @@ public class CameraSystem : GameSystem
         var position = Vector2.Lerp(snapshot.CameraPrevious, snapshot.CameraCurrent,
             renderer.InterpolationAlpha);
         var zoom = snapshot.CameraZoom > 0.0001F ? snapshot.CameraZoom : 1.0F;
+        var shake = GameWorld.ScreenShake.Strength;
+        if (shake > 0.01F)
+        {
+            var time = (float)(Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency);
+            var offset = new Vector2(
+                MathF.Sin(time * 97.0F),
+                MathF.Cos(time * 73.0F)) * (shake / zoom);
+            position += offset;
+        }
+
         renderer.SetCamera(position, zoom);
         RuntimeUniformState.CameraPosition = position;
         RuntimeUniformState.CameraZoom = zoom;

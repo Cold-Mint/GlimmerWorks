@@ -1,3 +1,4 @@
+using System.Numerics;
 using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Engine.World;
 using GlimmerWorks.Engine.World.Ecs;
@@ -20,6 +21,12 @@ public sealed class GameWorldContext(
     : WorldContext(worldSettings, appContext, dimensionResource)
 {
     public RenderSnapshotState RenderSnapshot { get; } = new();
+
+    /// <summary>
+    /// <para>Current screen-shake amplitude in screen pixels.</para>
+    /// <para>当前屏幕震动幅度（屏幕像素）。</para>
+    /// </summary>
+    public ScreenShakeState ScreenShake { get; } = new();
 
     /// <summary>
     /// <para>Latest circuit state used by tile rendering and debug overlays.</para>
@@ -147,6 +154,12 @@ public sealed class GameWorldContext(
     /// <para>场景创建的玩家实体。</para>
     /// </summary>
     public Entity? PlayerEntity { get; set; }
+
+    /// <summary>
+    /// <para>World position where a dead player respawns.</para>
+    /// <para>玩家死亡后的重生位置。</para>
+    /// </summary>
+    public Vector2 PlayerSpawnPosition { get; set; }
 
     /// <summary>
     /// <para>The camera entity created by the scene.</para>

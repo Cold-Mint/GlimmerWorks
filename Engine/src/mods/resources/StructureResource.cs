@@ -10,8 +10,8 @@ namespace GlimmerWorks.Engine.Mods.Resources;
 /// <para>结构资源。结构由条件列表与结构生成器组成。</para>
 /// </summary>
 /// <remarks>
-/// <para>Supported generator types: static, tree.</para>
-/// <para>支持的结构生成器类型：static（静态结构）、tree（树结构）。</para>
+/// <para>Supported generator types: static, tree, open_pit_mine.</para>
+/// <para>支持的结构生成器类型：static（静态结构）、tree（树结构）、open_pit_mine（露天矿洞）。</para>
 /// </remarks>
 [UsedImplicitly]
 [DataPackResource("structure")]
@@ -80,6 +80,12 @@ public class StructureResource : Resource
             : LeavesDataIndex >= 0 && LeavesDataIndex < Data.Count ? Data[LeavesDataIndex] : LeavesTile;
 
     /// <summary>
+    /// <para>Resolve the fruit leaves reference.</para>
+    /// <para>获取果树叶瓦片引用。</para>
+    /// </summary>
+    public ResourceRef GetFruitLeavesTile() => FruitLeavesTile;
+
+    /// <summary>
     /// <para>Tree trunk tile.</para>
     /// <para>树干瓦片。</para>
     /// </summary>
@@ -92,6 +98,24 @@ public class StructureResource : Resource
     /// </summary>
     [UsedImplicitly] [TomlPropertyName("leaves_tile")]
     public ResourceRef LeavesTile { get; set; } = new();
+
+    /// <summary>
+    /// <para>Optional tile used for leaves that carry fruit. Empty disables fruit leaves.</para>
+    /// <para>可选：带有果实的树叶瓦片。为空时不生成果树叶。</para>
+    /// </summary>
+    [UsedImplicitly] [TomlPropertyName("fruit_leaves_tile")]
+    public ResourceRef FruitLeavesTile { get; set; } = new();
+
+    /// <summary>
+    /// <para>
+    /// Probability in the range [0, 1] that an individual generated leaf becomes a fruit leaf.
+    /// </para>
+    /// <para>
+    /// 单块生成的树叶转换为果树叶的概率，范围 [0, 1]。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly] [TomlPropertyName("fruit_leaves_chance")]
+    public float FruitLeavesChance { get; set; }
 
     /// <summary>
     /// <para>Minimum trunk height.</para>
@@ -156,6 +180,34 @@ public class StructureResource : Resource
     [UsedImplicitly] [TomlPropertyName("leaves_layer")]
     public TileLayerTypes LeavesLayer { get; set; }
 
+    /// <summary>
+    /// <para>Horizontal radius of an open-pit mine, in tiles.</para>
+    /// <para>露天矿洞的水平半径（瓦片）。</para>
+    /// </summary>
+    [UsedImplicitly] [TomlPropertyName("pit_radius")]
+    public int PitRadius { get; set; } = 5;
+
+    /// <summary>
+    /// <para>Vertical depth of an open-pit mine, in tiles.</para>
+    /// <para>露天矿洞的垂直深度（瓦片）。</para>
+    /// </summary>
+    [UsedImplicitly] [TomlPropertyName("pit_depth")]
+    public int PitDepth { get; set; } = 7;
+
+    /// <summary>
+    /// <para>Depth at which exposed ore walls begin.</para>
+    /// <para>开始出现裸露矿石壁的深度。</para>
+    /// </summary>
+    [UsedImplicitly] [TomlPropertyName("pit_ore_start_depth")]
+    public int PitOreStartDepth { get; set; } = 2;
+
+    /// <summary>
+    /// <para>Tile used for exposed ore on the pit floor and walls.</para>
+    /// <para>矿洞底部与矿壁使用的裸露矿石瓦片。</para>
+    /// </summary>
+    [UsedImplicitly] [TomlPropertyName("pit_ore_tile")]
+    public ResourceRef PitOreTile { get; set; } = new();
+
     public override void BeforeRegister(string selfPackId)
     {
         base.BeforeRegister(selfPackId);
@@ -176,6 +228,8 @@ public class StructureResource : Resource
 
         SetRequesterPackId(TrunkTile, selfPackId);
         SetRequesterPackId(LeavesTile, selfPackId);
+        SetRequesterPackId(FruitLeavesTile, selfPackId);
+        SetRequesterPackId(PitOreTile, selfPackId);
     }
 
     private static void SetRequesterPackId(ResourceRef resourceRef, string selfPackId)

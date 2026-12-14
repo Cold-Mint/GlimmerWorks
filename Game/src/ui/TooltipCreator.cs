@@ -37,6 +37,9 @@ public static class TooltipCreator
         var content = new VerticalStackPanel { Spacing = 2 };
         var panel = new Panel
         {
+            // Myra identifies the owning widget by Tooltip.Tag when hiding on MouseLeft.
+            // 离开控件时 Myra 会通过 Tooltip.Tag 判断 Tooltip 的归属并隐藏它。
+            Tag = source,
             Background = new SolidBrush(new FSColor(20, 20, 24, 240)),
             Padding = new Thickness(8, 4),
             Widgets = { content }

@@ -10,7 +10,8 @@ public sealed class StructureGeneratorRegistry
         new(StringComparer.OrdinalIgnoreCase)
         {
             ["static"] = new StaticStructureGenerator(),
-            ["tree"] = new TreeStructureGenerator()
+            ["tree"] = new TreeStructureGenerator(),
+            ["open_pit_mine"] = new OpenPitMineStructureGenerator()
         };
 
     /// <summary>

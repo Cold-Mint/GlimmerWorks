@@ -9,8 +9,9 @@ namespace GlimmerWorks.Engine.Mods.Resources;
 /// <para>结构放置条件资源。</para>
 /// </summary>
 /// <remarks>
-/// <para>Supported processors: biome, height, spacing, surface.</para>
-/// <para>支持的条件处理器：biome（群系）、height（高度）、spacing（间距）、surface（地表）。</para>
+/// <para>Supported processors: biome, height, spacing, surface, random.</para>
+/// <para>支持的条件处理器：biome（群系）、height（高度）、spacing（间距）、surface（地表）、
+/// random（随机概率）。</para>
 /// </remarks>
 [UsedImplicitly]
 [DataPackResource("structure_condition")]
@@ -50,6 +51,13 @@ public class StructureConditionResource : Resource
     /// </summary>
     [UsedImplicitly] [TomlPropertyName("min_spacing")]
     public int MinSpacing { get; set; } = 4;
+
+    /// <summary>
+    /// <para>Chance in [0, 1] used by the random processor.</para>
+    /// <para>随机条件处理器使用的概率，范围 [0, 1]。</para>
+    /// </summary>
+    [UsedImplicitly] [TomlPropertyName("chance")]
+    public float Chance { get; set; } = 0.01F;
 
     /// <summary>
     /// <para>Axis used by the spacing processor: x, y or both.</para>

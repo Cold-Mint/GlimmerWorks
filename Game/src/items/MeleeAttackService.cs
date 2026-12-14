@@ -1,10 +1,12 @@
 using System.Numerics;
 using GlimmerWorks.Engine;
+using GlimmerWorks.Engine.Factions;
 using GlimmerWorks.Engine.Items;
 using GlimmerWorks.Engine.Log;
 using GlimmerWorks.Engine.World;
 using GlimmerWorks.Engine.World.Ecs;
 using GlimmerWorks.Game.Ecs.Components;
+using GlimmerWorks.Game.Feedback;
 using GlimmerWorks.Game.World;
 
 namespace GlimmerWorks.Game.Items;
@@ -30,13 +32,20 @@ public static class MeleeAttackService
     /// </para>
     /// </summary>
     public static bool TryAttack(GameWorldContext world, ItemUseContext context,
-        float damage, Vector2 hitboxSize, Vector2 hitboxOffset, bool rotateToCursor = false)
+        float damage, Vector2 hitboxSize, Vector2 hitboxOffset, bool rotateToCursor = false,
+        bool friendlyFire = true)
     {
         if (damage <= 0.0F || hitboxSize.X <= 0.0F || hitboxSize.Y <= 0.0F)
         {
             return false;
         }
 
+        var hasUser = context.User is { };
+        var userFactions = hasUser &&
+                           world.EntityManager.TryGetComponent<CreatureComponent>(
+                               context.User!.Value, out var userCreature)
+            ? userCreature.Factions
+            : [];
         var userCenter = context.UserCollider.Center;
         var targetCenter = new Vector2(
             (context.TargetTile.X + 0.5F) * EngineConstant.TilePixelSize,
@@ -56,6 +65,13 @@ public static class MeleeAttackService
                 !world.EntityManager.TryGetComponent<Transform2D>(entity, out var transform) ||
                 !world.EntityManager.TryGetComponent<CreatureComponent>(entity, out var creature) ||
                 creature.IsDead)
+            {
+                continue;
+            }
+
+            if (!friendlyFire && hasUser &&
+                FactionService.IsFriendly(world.AppContext.DataRepository, userFactions,
+                    creature.Factions))
             {
                 continue;
             }
@@ -96,6 +112,9 @@ public static class MeleeAttackService
 
             world.EntityManager.SetComponent(entity, creature);
             world.Audio.PlaySound(creature.HurtSound, transform.Position);
+            var isPlayer = world.EntityManager.TryGetComponent<PlayerComponent>(entity, out _);
+            CombatFeedbackService.ReportDamage(transform.Position, applied,
+                isPlayer ? DamageFeedbackKind.PlayerHurt : DamageFeedbackKind.Normal);
             LogCat.Debug(
                 $"[Melee] hit creature={creature.Definition.ResourceId} damage={applied:F1} " +
                 $"health={creature.Health:F1}/{creature.MaxHealth:F1}");

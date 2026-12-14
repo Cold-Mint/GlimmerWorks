@@ -30,6 +30,7 @@ public class MeleeAbilityItem(MeleeAbilityItemResource resource, ItemStatus item
             Resource.Damage,
             new System.Numerics.Vector2(Resource.HitboxSize.X, Resource.HitboxSize.Y),
             new System.Numerics.Vector2(Resource.HitboxOffset.X, Resource.HitboxOffset.Y),
-            Resource.RotateToCursor);
+            Resource.RotateToCursor,
+            Resource.FriendlyFire);
     }
 }

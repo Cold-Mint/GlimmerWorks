@@ -111,6 +111,19 @@ public class EntityResource : Resource
     public float MaxFallSpeed { get; set; } = 900.0F;
 
     /// <summary>
+    /// <para>
+    /// Multiplier applied to landing fall damage. 0 makes this entity immune to fall
+    /// damage, 1.0 takes normal damage, and 2.0 takes double damage.
+    /// </para>
+    /// <para>
+    /// 坠落伤害倍率。0 表示该生物不受坠落伤害，1.0 表示正常伤害，2.0 表示双倍伤害。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("fall_damage_multiplier")]
+    public float FallDamageMultiplier { get; set; } = 1.0F;
+
+    /// <summary>
     /// <para>Collision body size in pixels.</para>
     /// <para>碰撞体尺寸，单位为像素。</para>
     /// </summary>
@@ -143,8 +156,8 @@ public class EntityResource : Resource
     public string SpriteColor { get; set; } = "#FFFFFF";
 
     /// <summary>
-    /// <para>Whether this entity may be chosen by the test creature spawner.</para>
-    /// <para>该实体是否可以被测试生物生成器选中。</para>
+    /// <para>Whether spawn rules may create this entity automatically.</para>
+    /// <para>生成规则是否允许自动生成该实体。</para>
     /// </summary>
     [UsedImplicitly]
     [TomlPropertyName("spawnable")]
@@ -221,6 +234,58 @@ public class EntityResource : Resource
     public ResourceRef EmptyUseItem { get; set; } = new();
 
     /// <summary>
+    /// <para>
+    /// Optional item held by an AI creature. The generic AI can use any item resource here:
+    /// guns, melee weapons, magic items, tools and so on.
+    /// </para>
+    /// <para>
+    /// AI 生物持有的可选物品。通用 AI 可以使用任意物品资源：枪械、近战武器、魔法物品、工具等。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("held_item")]
+    public ResourceRef HeldItem { get; set; } = new();
+
+    /// <summary>
+    /// <para>
+    /// Action used for the held item. <c>main</c> is the default; use <c>secondary</c>
+    /// for items such as food that only respond to the secondary action.
+    /// </para>
+    /// <para>
+    /// 持有物品使用的操作。<c>main</c> 为默认值；食物等只响应次要操作的物品可使用 <c>secondary</c>。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("held_item_action")]
+    public string HeldItemAction { get; set; } = "main";
+
+    /// <summary>
+    /// <para>
+    /// Factions this entity belongs to. An entity may belong to several factions, and
+    /// faction resources define how those factions treat each other.
+    /// </para>
+    /// <para>
+    /// 该实体所属的阵营。一个实体可以属于多个阵营，阵营资源定义这些阵营之间的关系。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("factions")]
+    public List<ResourceRef> Factions { get; set; } = [];
+
+    /// <summary>
+    /// <para>
+    /// Optional data-driven AI settings. Disabled by default, so existing entities keep
+    /// their current behaviour unless the data pack opts in.
+    /// </para>
+    /// <para>
+    /// 可选的数据驱动 AI 配置。默认关闭，因此现有生物会保持当前行为，除非数据包主动启用。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("ai")]
+    public CreatureAiResource Ai { get; set; } = new();
+
+    /// <summary>
     /// <para>Whether this entity is controlled by the player controller.</para>
     /// <para>该实体是否由玩家控制器控制。</para>
     /// </summary>
@@ -245,6 +310,17 @@ public class EntityResource : Resource
         SetRequesterPackId(DeathSound, selfPackId);
         SetRequesterPackId(LootTable, selfPackId);
         SetRequesterPackId(EmptyUseItem, selfPackId);
+        SetRequesterPackId(HeldItem, selfPackId);
+        foreach (var faction in Factions)
+        {
+            if (string.IsNullOrEmpty(faction.ResourceType) &&
+                !string.IsNullOrEmpty(faction.ResourceId))
+            {
+                faction.ResourceType = "faction";
+            }
+
+            SetRequesterPackId(faction, selfPackId);
+        }
         if (!string.IsNullOrEmpty(LightRef.ResourceType) || !string.IsNullOrEmpty(LightRef.ResourceId))
         {
             LightRef.RequesterPackId = selfPackId;
@@ -262,4 +338,218 @@ public class EntityResource : Resource
             resourceRef.RequesterPackId = selfPackId;
         }
     }
+}
+
+/// <summary>
+/// <para>
+/// Data-driven hostile creature behaviour. The runtime AI reads these values, so a data pack
+/// can create a new chasing creature without adding another C# system.
+/// </para>
+/// <para>
+/// 数据驱动的敌对生物行为。运行时 AI 会读取这些值，因此数据包可以在不新增 C# 系统的情况下
+/// 创建新的追击型生物。
+/// </para>
+/// </summary>
+[UsedImplicitly]
+public sealed class CreatureAiResource
+{
+    /// <summary>
+    /// <para>Whether the data-driven AI is enabled for this entity.</para>
+    /// <para>该实体是否启用了数据驱动 AI。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("enabled")]
+    public bool Enabled { get; set; }
+
+    /// <summary>
+    /// <para>Distance in tiles at which the creature notices the player.</para>
+    /// <para>生物发现玩家的距离（瓦片）。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("target_range_tiles")]
+    public float TargetRangeTiles { get; set; } = 10.0F;
+
+    /// <summary>
+    /// <para>
+    /// Whether the creature can select and chase a target without a clear line of sight.
+    /// When false, blocking tiles prevent the creature from noticing or attacking the player.
+    /// </para>
+    /// <para>
+    /// 生物是否能在没有清晰视线时锁定并追击目标。为 false 时，阻挡瓦片会阻止生物发现或攻击玩家。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("can_chase_through_walls")]
+    public bool CanChaseThroughWalls { get; set; }
+
+    /// <summary>
+    /// <para>Center-to-center distance in tiles at which the creature can attack.</para>
+    /// <para>生物可以攻击玩家的中心距离（瓦片）。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("attack_range_tiles")]
+    public float AttackRangeTiles { get; set; } = 1.0F;
+
+    /// <summary>
+    /// <para>
+    /// Maximum center-to-center distance in tiles for an unarmed contact attack.
+    /// Held items use their own hitboxes and ranges.
+    /// </para>
+    /// <para>
+    /// 无武器接触攻击的最大中心距离（瓦片）。持有物品使用自身的命中范围。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("contact_attack_range_tiles")]
+    public float ContactAttackRangeTiles { get; set; } = 1.0F;
+
+    /// <summary>
+    /// <para>Damage dealt by one successful unarmed attack.</para>
+    /// <para>每次成功徒手攻击造成的伤害。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("attack_damage")]
+    public float AttackDamage { get; set; } = 5.0F;
+
+    /// <summary>
+    /// <para>Minimum number of ticks between two attacks.</para>
+    /// <para>两次攻击之间至少间隔的 Tick 数。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("attack_cooldown_ticks")]
+    public int AttackCooldownTicks { get; set; } = 25;
+
+    /// <summary>
+    /// <para>
+    /// Movement style. <c>hop</c> jumps toward the target in intervals; <c>walk</c> moves
+    /// horizontally and can jump when blocked.
+    /// </para>
+    /// <para>
+    /// 移动方式。<c>hop</c> 按间隔朝目标跳跃；<c>walk</c> 水平移动，并在被阻挡时跳跃。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("movement")]
+    public string Movement { get; set; } = "walk";
+
+    /// <summary>
+    /// <para>Minimum number of ticks between two hops when movement is <c>hop</c>.</para>
+    /// <para>移动方式为 <c>hop</c> 时，两次跳跃之间至少间隔的 Tick 数。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("hop_interval_ticks")]
+    public int HopIntervalTicks { get; set; } = 25;
+
+    /// <summary>
+    /// <para>Whether a walking creature jumps when a wall blocks its path.</para>
+    /// <para>行走型生物被墙挡住时是否跳跃。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("jump_when_blocked")]
+    public bool JumpWhenBlocked { get; set; } = true;
+
+    /// <summary>
+    /// <para>
+    /// Optional ramming/charging attack. When enabled, the creature periodically charges at
+    /// its target, damages the player on contact and smashes blocking tiles in its path.
+    /// </para>
+    /// <para>
+    /// 可选的冲撞攻击。启用后，生物会周期性朝目标冲锋，接触玩家时造成伤害，并撞碎
+    /// 挡在路径上的瓦片。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("ram")]
+    public CreatureRamResource Ram { get; set; } = new();
+}
+
+/// <summary>
+/// <para>
+/// Data-driven ramming attack settings. Ramming works together with
+/// <c>can_chase_through_walls</c>: a creature that can track the player through walls can
+/// also charge at walls and break through them.
+/// </para>
+/// <para>
+/// 数据驱动的冲撞攻击设置。冲撞可与 <c>can_chase_through_walls</c> 配合使用：能隔墙
+/// 锁定玩家的生物也可以冲撞墙体并将其撞穿。
+/// </para>
+/// </summary>
+[UsedImplicitly]
+public sealed class CreatureRamResource
+{
+    /// <summary>
+    /// <para>Whether the ram attack is enabled.</para>
+    /// <para>是否启用冲撞攻击。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("enabled")]
+    public bool Enabled { get; set; }
+
+    /// <summary>
+    /// <para>Distance in tiles at which the creature starts a charge.</para>
+    /// <para>生物开始冲锋的距离（瓦片）。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("start_range_tiles")]
+    public float StartRangeTiles { get; set; } = 8.0F;
+
+    /// <summary>
+    /// <para>Horizontal speed in pixels per second while charging.</para>
+    /// <para>冲锋时的水平速度，单位为像素/秒。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("speed")]
+    public float Speed { get; set; } = 420.0F;
+
+    /// <summary>
+    /// <para>Maximum number of ticks one charge can last.</para>
+    /// <para>一次冲锋最多持续的 Tick 数。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("max_ticks")]
+    public int MaxTicks { get; set; } = 18;
+
+    /// <summary>
+    /// <para>Damage dealt to the player when the charge connects.</para>
+    /// <para>冲锋命中玩家时造成的伤害。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("damage")]
+    public float Damage { get; set; } = 16.0F;
+
+    /// <summary>
+    /// <para>Minimum number of ticks between two charges.</para>
+    /// <para>两次冲锋之间至少间隔的 Tick 数。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("cooldown_ticks")]
+    public int CooldownTicks { get; set; } = 90;
+
+    /// <summary>
+    /// <para>Damage applied to each blocking tile hit by a charge.</para>
+    /// <para>每次冲锋对阻挡瓦片造成的伤害。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("tile_damage")]
+    public float TileDamage { get; set; } = 100.0F;
+
+    /// <summary>
+    /// <para>
+    /// How many contiguous tile columns in front of the creature may be damaged by one
+    /// impact. Higher values let the creature smash thicker walls.
+    /// </para>
+    /// <para>
+    /// 一次撞击最多可伤害前方多少个连续瓦片列。数值越高，越能撞穿更厚的墙。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("break_depth_tiles")]
+    public int BreakDepthTiles { get; set; } = 1;
+
+    /// <summary>
+    /// <para>Minimum number of ticks between two tile impacts while a charge is blocked.</para>
+    /// <para>冲锋被阻挡时，两次瓦片撞击之间至少间隔的 Tick 数。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("tile_hit_interval_ticks")]
+    public int TileHitIntervalTicks { get; set; } = 6;
 }

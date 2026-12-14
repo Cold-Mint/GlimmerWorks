@@ -68,6 +68,20 @@ public class TileResource : Resource
     public ResourceRef LootTable { get; set; } = new();
 
     /// <summary>
+    /// <para>
+    /// Optional loot table rolled once when a newly generated container tile is first opened.
+    /// Empty means the station starts empty (for example a player-crafted chest).
+    /// </para>
+    /// <para>
+    /// 可选：新生成的容器瓦片第一次打开时抽取一次的宝箱战利品表。为空表示容器初始为空
+    /// （例如玩家自己制作的箱子）。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("container_loot")]
+    public ResourceRef ContainerLoot { get; set; } = new();
+
+    /// <summary>
     /// <para>Sound played when this tile is destroyed.</para>
     /// <para>该瓦片被破坏时播放的音效。</para>
     /// </summary>
@@ -317,6 +331,12 @@ public class TileResource : Resource
         if (!string.IsNullOrEmpty(LootTable.ResourceType) || !string.IsNullOrEmpty(LootTable.ResourceId))
         {
             LootTable.RequesterPackId = selfPackId;
+        }
+
+        if (!string.IsNullOrEmpty(ContainerLoot.ResourceType) ||
+            !string.IsNullOrEmpty(ContainerLoot.ResourceId))
+        {
+            ContainerLoot.RequesterPackId = selfPackId;
         }
 
         if (!string.IsNullOrEmpty(BreakSound.ResourceType) || !string.IsNullOrEmpty(BreakSound.ResourceId))

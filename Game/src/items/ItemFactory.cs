@@ -36,13 +36,13 @@ public static class ItemFactory
     /// </summary>
     public static BaseItem? CreateFromPreset(GameAppContext appContext, ItemPresetResource preset)
     {
-        var item = Create(appContext, preset.Item, System.Math.Max(1, preset.Count));
+        var item = Create(appContext, preset.Item, Math.Max(1, preset.Count));
         if (item == null)
         {
             return null;
         }
 
-        item.CustomName = preset.CustomName ?? string.Empty;
+        item.CustomName = preset.CustomName;
         if (item is not ComposableItem composable)
         {
             return item;
@@ -78,7 +78,6 @@ public static class ItemFactory
             FoodItemResource food => new FoodItem(food, itemStatus),
             ComposableItemResource composable => new ComposableItem(composable, itemStatus),
             MaterialItemResource material => new MaterialItem(material, itemStatus),
-            ToolItemResource tool => new ToolItem(tool, itemStatus),
             WireCutterItemResource cutter => new WireCutterItem(cutter, itemStatus),
             TileItemResource tile => CreateTileItem(appContext, tile, itemStatus),
             _ => new BasicItem(resource, itemStatus)

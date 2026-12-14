@@ -1,10 +1,12 @@
 using System.Numerics;
 using GlimmerWorks.Engine;
+using GlimmerWorks.Engine.Factions;
 using GlimmerWorks.Engine.Log;
 using GlimmerWorks.Engine.Math;
 using GlimmerWorks.Engine.World;
 using GlimmerWorks.Engine.World.Ecs;
 using GlimmerWorks.Game.Ecs.Components;
+using GlimmerWorks.Game.Feedback;
 using GlimmerWorks.Game.Items;
 using GlimmerWorks.Game.World;
 using JetBrains.Annotations;
@@ -13,11 +15,11 @@ namespace GlimmerWorks.Game.Ecs.systems;
 
 /// <summary>
 /// <para>
-/// Moves ranged projectiles, checks tile and creature collisions, and applies damage to
-/// the first creature hit.
+/// Moves ranged projectiles, checks tile and creature collisions, applies direct damage,
+/// and detonates explosive projectiles on impact or at the end of their range.
 /// </para>
 /// <para>
-/// 移动远程弹丸，检测瓦片和生物碰撞，并对第一个命中的生物造成伤害。
+/// 移动远程弹丸，检测瓦片和生物碰撞，造成直接伤害，并在命中或射程结束时引爆爆炸弹丸。
 /// </para>
 /// </summary>
 [UsedImplicitly]
@@ -61,6 +63,7 @@ public class ProjectileSystem : GameSystem
             projectile.RemainingSeconds -= deltaSeconds;
             if (projectile.RemainingSeconds <= 0.0F)
             {
+                Detonate(projectile, transform.Position);
                 Entities.DestroyEntity(projectileEntity);
                 continue;
             }
@@ -92,6 +95,13 @@ public class ProjectileSystem : GameSystem
                         continue;
                     }
 
+                    if (!projectile.FriendlyFire &&
+                        FactionService.IsFriendly(World.AppContext.DataRepository,
+                            projectile.OwnerFactions, creature.Factions))
+                    {
+                        continue;
+                    }
+
                     var relativeX = position.X - creatureTransform.Position.X;
                     var relativeY = position.Y - creatureTransform.Position.Y;
                     if (!creature.ContainsPoint(relativeX, relativeY))
@@ -99,12 +109,24 @@ public class ProjectileSystem : GameSystem
                         continue;
                     }
 
-                    var applied = creature.TakeDamage(projectile.Damage);
-                    Entities.SetComponent(creatureEntity, creature);
-                    GameWorld.Audio.PlaySound(creature.HurtSound, creatureTransform.Position);
-                    LogCat.Info(
-                        $"[Projectile] hit creature={creature.Definition.ResourceId} " +
-                        $"damage={applied:F1} health={creature.Health:F1}/{creature.MaxHealth:F1}");
+                    if (projectile.Damage > 0.0F)
+                    {
+                        var applied = creature.TakeDamage(projectile.Damage);
+                        if (applied > 0.0F)
+                        {
+                            Entities.SetComponent(creatureEntity, creature);
+                            GameWorld.Audio.PlaySound(creature.HurtSound, creatureTransform.Position);
+                            var isPlayer = Entities.TryGetComponent<PlayerComponent>(creatureEntity,
+                                out _);
+                            CombatFeedbackService.ReportDamage(creatureTransform.Position, applied,
+                                isPlayer ? DamageFeedbackKind.PlayerHurt : DamageFeedbackKind.Normal);
+                            LogCat.Info(
+                                $"[Projectile] hit creature={creature.Definition.ResourceId} " +
+                                $"damage={applied:F1} " +
+                                $"health={creature.Health:F1}/{creature.MaxHealth:F1}");
+                        }
+                    }
+
                     hit = true;
                     break;
                 }
@@ -112,6 +134,7 @@ public class ProjectileSystem : GameSystem
 
             if (hit)
             {
+                Detonate(projectile, position);
                 Entities.DestroyEntity(projectileEntity);
                 continue;
             }
@@ -119,6 +142,18 @@ public class ProjectileSystem : GameSystem
             transform.Position = position;
             Entities.SetComponent(projectileEntity, transform);
         }
+    }
+
+    private void Detonate(ProjectileComponent projectile, Vector2 position)
+    {
+        if (projectile.ExplosionRadius <= 0.0F)
+        {
+            return;
+        }
+
+        ExplosionService.Explode(GameWorld, position, projectile.ExplosionRadius,
+            projectile.ExplosionDamage, projectile.ExplosionTileDamage, projectile.Owner,
+            projectile.OwnerFactions, projectile.FriendlyFire, projectile.ExplosionSound);
     }
 
     private bool HitsTile(Vector2 position, float damage)
@@ -143,10 +178,14 @@ public class ProjectileSystem : GameSystem
             return false;
         }
 
-        var result = TileDamageService.ApplyDamage(GameWorld, tile, TileLayerTypes.Ground, damage,
-            "projectile");
-        LogCat.Info(
-            $"[Projectile] hit tile=({tile.X},{tile.Y}) damage={damage:F1} result={result}");
+        if (damage > 0.0F)
+        {
+            var result = TileDamageService.ApplyDamage(GameWorld, tile, TileLayerTypes.Ground,
+                damage, "projectile");
+            LogCat.Info(
+                $"[Projectile] hit tile=({tile.X},{tile.Y}) damage={damage:F1} result={result}");
+        }
+
         return true;
     }
 }

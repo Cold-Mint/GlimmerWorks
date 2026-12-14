@@ -56,6 +56,23 @@ public sealed class TreeStructureGenerator : IStructureGenerator
             return null;
         }
 
+        var fruitLeavesTile = definition.GetFruitLeavesTile();
+        var fruitLeavesChance = System.Math.Clamp(definition.FruitLeavesChance, 0.0F, 1.0F);
+        var useFruitLeaves = fruitLeavesChance > 0.0F;
+        if (useFruitLeaves && string.IsNullOrEmpty(fruitLeavesTile.ResourceId))
+        {
+            LogCat.Warn(
+                $"Tree structure {definition.PackId}:{definition.ResourceId} has a fruit leaves chance " +
+                "but no fruit leaves tile; using normal leaves.");
+            useFruitLeaves = false;
+        }
+
+        // Fruit leaves are selected from the world seed and the leaf's world position, so their
+        // placement is stable for a seed and independent of generation order or chunk noise.
+        // 果树叶由世界种子和叶片世界坐标决定，因此同一种子下位置稳定，并与生成顺序或区块噪声无关。
+        var fruitLeavesSeed = DeterministicRandom.HashString(
+            $"{definition.PackId}:{definition.ResourceId}:fruit_leaves");
+
         var radius = System.Math.Max(0, definition.LeafRadius);
         var verticalSpacing = System.Math.Max(1, definition.LeafVerticalSpacing);
         for (var cluster = 0; cluster < definition.LeafClusters; cluster++)
@@ -70,15 +87,48 @@ public sealed class TreeStructureGenerator : IStructureGenerator
                         continue;
                     }
 
-                    structure.SetTile(
-                        definition.LeavesLayer,
-                        x + trunkWidth / 2,
-                        centerY + y,
-                        leavesTile.Clone());
+                    var leafX = x + trunkWidth / 2;
+                    var leafY = centerY + y;
+                    var leafTile = useFruitLeaves &&
+                                   IsFruitLeaf(context, definition, origin, leafX, leafY,
+                                       fruitLeavesChance, fruitLeavesSeed)
+                        ? fruitLeavesTile
+                        : leavesTile;
+                    structure.SetTile(definition.LeavesLayer, leafX, leafY, leafTile.Clone());
                 }
             }
         }
 
         return structure;
+    }
+
+    /// <summary>
+    /// <para>
+    /// Deterministically decides whether one leaf at a world position is a fruit leaf.
+    /// </para>
+    /// <para>
+    /// 根据世界种子和叶片世界坐标确定性地判断一块树叶是否为果树叶。
+    /// </para>
+    /// </summary>
+    private static bool IsFruitLeaf(StructureGenerationContext context, StructureResource definition,
+        TileVector origin, int localX, int localY, float chance, ulong seed)
+    {
+        const int chanceResolution = 10000;
+        var threshold = (int)System.MathF.Round(chance * chanceResolution);
+        if (threshold <= 0)
+        {
+            return false;
+        }
+
+        var roll = DeterministicRandom.NextIndex(
+            chanceResolution,
+            context.WorldSeed,
+            origin.X,
+            origin.Y,
+            localX,
+            localY,
+            (int)definition.LeavesLayer,
+            seed);
+        return roll < threshold;
     }
 }

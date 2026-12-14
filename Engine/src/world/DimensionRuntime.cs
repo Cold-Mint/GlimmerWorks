@@ -4,6 +4,7 @@ using GlimmerWorks.Engine.Mods;
 using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Engine.World.Decorators;
 using GlimmerWorks.Engine.World.Generator;
+using GlimmerWorks.Engine.World.Structures;
 using GlimmerWorks.Engine.World.Terrain;
 
 namespace GlimmerWorks.Engine.World;
@@ -153,6 +154,8 @@ public class DimensionRuntime
         ApplyBiomeDecorators(chunk, chunkVertexVector, terrainSet, dimensionResource, dataRepository, worldSettings,
             biomeRegions);
         ApplyVoidFallback(chunk, chunkVertexVector, terrainSet, dimensionResource);
+        WindingCaveCarver.Carve(chunk, chunkVertexVector, terrainSet, dimensionResource,
+            dataRepository, worldSettings);
         ApplyStructureTiles(chunk, chunkVertexVector, terrainSet);
         ResolveTileResources(chunk, dataRepository);
         ApplyTileEdits(chunk, chunkVertexVector);

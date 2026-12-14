@@ -66,6 +66,7 @@ public class RenderSnapshotSystem : GameSystem
 
             transforms[entity] = new RenderTransform(creatureTransform.PreviousPosition, creatureTransform.Position);
             sprites.Remove(entity);
+            var hitFlash = assembledCreature.HitFlashSeconds > 0.0F;
 
             var animation = assembledCreature.SkeletalAnimation is { IsValid: true }
                 ? AppContext.DataRepository.Get<SkeletalAnimationResource>(assembledCreature.SkeletalAnimation)
@@ -108,6 +109,11 @@ public class RenderSnapshotSystem : GameSystem
                     var color = frameSlot != null && !string.IsNullOrWhiteSpace(frameSlot.SpriteColor)
                         ? ColorParser.Parse(frameSlot.SpriteColor, slot.SpriteColor)
                         : slot.SpriteColor;
+                    if (hitFlash)
+                    {
+                        color = new Color(255, 255, 255, 255);
+                    }
+
                     var zOrder = frameSlot?.SpriteZOrder ?? slot.SpriteZOrder;
                     var material = frameSlot?.Material is { IsValid: true } frameMaterial
                         ? frameMaterial
@@ -139,7 +145,7 @@ public class RenderSnapshotSystem : GameSystem
                 new SpriteComponent
                 {
                     Size = assembledCreature.SpriteSize,
-                    Tint = assembledCreature.SpriteColor,
+                    Tint = hitFlash ? new Color(255, 255, 255, 255) : assembledCreature.SpriteColor,
                     ZOrder = assembledCreature.SpriteZOrder,
                     Material = assembledCreature.Material is { IsValid: true } ? assembledCreature.Material : null
                 }));

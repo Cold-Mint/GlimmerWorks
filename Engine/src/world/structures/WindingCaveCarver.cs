@@ -53,6 +53,92 @@ public static class WindingCaveCarver
         }
     }
 
+    /// <summary>
+    /// <para>
+    /// Whether the ground at one world tile will be carved by any cave. Structure placement
+    /// uses this to avoid putting trees or other structures on cells that caves remove.
+    /// </para>
+    /// <para>
+    /// 某个世界瓦片处的地面是否会被任意矿洞挖掉。结构放置用它避免把树木等结构放在会被矿洞
+    /// 清除的格子上。
+    /// </para>
+    /// </summary>
+    public static bool IsGroundCarved(TerrainSet terrainSet, DimensionResource dimensionResource,
+        DataRepository dataRepository, WorldSettings worldSettings, TileVector worldTile)
+    {
+        if (dimensionResource.Caves.Count == 0 ||
+            terrainSet.GetTerrainTile(worldTile).TerrainType != TerrainType.Solid)
+        {
+            return false;
+        }
+
+        var elevation = CreateSurfaceSampler(dimensionResource, dataRepository, worldSettings);
+        var surfaceCache = new Dictionary<int, int>();
+        foreach (var caveReference in dimensionResource.Caves)
+        {
+            var cave = dataRepository.Get<CaveResource>(caveReference);
+            if (cave == null)
+            {
+                continue;
+            }
+
+            if (CaveCarvesCell(cave, dimensionResource, worldSettings, elevation, surfaceCache,
+                    worldTile))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool CaveCarvesCell(CaveResource cave, DimensionResource dimensionResource,
+        WorldSettings worldSettings, NoiseSampler? elevation, Dictionary<int, int> surfaceCache,
+        TileVector worldTile)
+    {
+        var spacing = System.Math.Max(32, cave.SpacingTiles);
+        var radius = System.Math.Clamp(cave.RadiusTiles, 1.0F, 16.0F);
+        var amplitude = System.Math.Max(0.0F, cave.HorizontalAmplitudeTiles);
+        var branchLength = System.Math.Max(0, cave.BranchLengthTiles);
+        var cavernCount = System.Math.Max(0, cave.CavernCount);
+        var cavernMaxRadius = System.Math.Max(
+            System.Math.Max(1.0F, cave.CavernMinRadiusTiles), cave.CavernMaxRadiusTiles);
+        var cavernReach = cavernCount > 0 ? cavernMaxRadius : 0.0F;
+        var reach = amplitude * (1.0F + System.Math.Max(0.0F, cave.SecondaryWaveAmplitudeScale)) +
+                    System.Math.Max(branchLength, cavernReach) + radius + 8.0F;
+        var caveSeed = DeterministicRandom.HashString(
+            $"{cave.PackId}:{cave.ResourceId}") ^ (uint)cave.SeedOffset;
+        var minSeedX = FloorDiv((int)MathF.Floor(worldTile.X - reach), spacing) * spacing;
+        var maxSeedX = CeilDiv(worldTile.X + (int)MathF.Ceiling(reach), spacing) * spacing;
+
+        for (var seedX = minSeedX; seedX <= maxSeedX; seedX += spacing)
+        {
+            var surface = GetSurfaceHeight(seedX, elevation, surfaceCache, worldSettings,
+                dimensionResource);
+            var depth = ChooseDepth(cave, seedX, surface, caveSeed, worldSettings.Seed);
+            if (depth <= 0)
+            {
+                continue;
+            }
+
+            var hit = false;
+            ForEachSeedShape(cave, seedX, surface, depth, caveSeed, worldSettings.Seed, shape =>
+            {
+                if (!hit && ContainsPoint(worldTile.X, worldTile.Y, shape))
+                {
+                    hit = true;
+                }
+            });
+
+            if (hit)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static void CarveCave(Chunk chunk, ChunkVertexVector chunkVertexVector,
         TerrainSet terrainSet, DimensionResource dimensionResource, WorldSettings worldSettings,
         CaveResource cave, NoiseSampler? elevation, Dictionary<int, int> surfaceCache,
@@ -61,22 +147,11 @@ public static class WindingCaveCarver
         var spacing = System.Math.Max(32, cave.SpacingTiles);
         var radius = System.Math.Clamp(cave.RadiusTiles, 1.0F, 16.0F);
         var amplitude = System.Math.Max(0.0F, cave.HorizontalAmplitudeTiles);
-        var waveLength = System.Math.Max(8.0F, cave.WaveLengthTiles);
         var secondaryAmplitudeScale = System.Math.Max(0.0F, cave.SecondaryWaveAmplitudeScale);
-        var secondaryWaveLengthScale = System.Math.Max(0.01F, cave.SecondaryWaveLengthScale);
-        var radiusVariation = System.Math.Clamp(cave.RadiusVariation, 0.0F, 1.0F);
-        var entranceRadiusMultiplier = System.Math.Max(0.0F, cave.EntranceRadiusMultiplier);
-        var branchCount = System.Math.Max(0, cave.BranchCount);
         var branchLength = System.Math.Max(0, cave.BranchLengthTiles);
-        var branchRadiusScale = System.Math.Max(0.0F, cave.BranchRadiusScale);
-        var branchDescent = System.Math.Max(0.0F, cave.BranchDescentPerTile);
         var cavernCount = System.Math.Max(0, cave.CavernCount);
         var cavernMinRadius = System.Math.Max(1.0F, cave.CavernMinRadiusTiles);
         var cavernMaxRadius = System.Math.Max(cavernMinRadius, cave.CavernMaxRadiusTiles);
-        var cavernHeightScale = System.Math.Clamp(cave.CavernHeightScale, 0.1F, 4.0F);
-        var cavernMinDepth = System.Math.Max(0, cave.CavernMinDepthTiles);
-        var cavernMaxDepth = System.Math.Max(cavernMinDepth, cave.CavernMaxDepthTiles);
-        var cavernWobble = System.Math.Clamp(cave.CavernWobble, 0.0F, 1.0F);
         var caveSeed = DeterministicRandom.HashString(
             $"{cave.PackId}:{cave.ResourceId}") ^ (uint)cave.SeedOffset;
         var carved = new bool[EngineConstant.ChunkTileCount];
@@ -98,82 +173,143 @@ public static class WindingCaveCarver
                 continue;
             }
 
-            var phase = UnitValue(caveSeed, seedX, 0, worldSettings.Seed, 11) * MathF.Tau;
-            var path = new (int X, int Y)[depth + 1];
-            for (var step = 0; step <= depth; step++)
+            ForEachSeedShape(cave, seedX, surface, depth, caveSeed, worldSettings.Seed, shape =>
             {
-                var centerX = seedX +
-                              amplitude * MathF.Sin(step / waveLength * MathF.Tau + phase) +
-                              amplitude * secondaryAmplitudeScale *
-                              MathF.Sin(step / (waveLength * secondaryWaveLengthScale) *
-                                        MathF.Tau + phase * 1.7F);
-                var centerY = surface - step;
-                var nodeRadius = radius * (1.0F - radiusVariation * 0.5F +
-                                           radiusVariation * UnitValue(caveSeed, seedX, step,
-                                               worldSettings.Seed, 23));
-                if (step < 3)
+                if (shape.IsCavern)
                 {
-                    nodeRadius *= entranceRadiusMultiplier;
+                    CarveCavern(chunk, chunkVertexVector, terrainSet, worldSettings, carved,
+                        cavernCarved, shape.CenterX, shape.CenterY, shape.RadiusX, shape.RadiusY,
+                        shape.Wobble, shape.Phase, groundAir);
                 }
-
-                var nodeX = (int)MathF.Round(centerX);
-                path[step] = (nodeX, centerY);
-                CarveCircle(chunk, chunkVertexVector, terrainSet, worldSettings, carved,
-                    nodeX, centerY, nodeRadius, groundAir);
-            }
-
-            for (var branchIndex = 0; branchIndex < branchCount && branchLength > 0; branchIndex++)
-            {
-                var startStep = System.Math.Clamp(
-                    (int)(depth * (0.3F + 0.18F * branchIndex)), 0, depth);
-                var start = path[startStep];
-                var direction = UnitValue(caveSeed, seedX, startStep, worldSettings.Seed,
-                    31 + branchIndex) < 0.5F ? -1 : 1;
-                var length = System.Math.Max(4,
-                    (int)MathF.Round(branchLength *
-                                     (0.7F + UnitValue(caveSeed, seedX, branchIndex,
-                                         worldSettings.Seed, 41) * 0.6F)));
-                var branchPhase = UnitValue(caveSeed, seedX, branchIndex, worldSettings.Seed, 53) *
-                                  MathF.Tau;
-
-                for (var step = 1; step <= length; step++)
+                else
                 {
-                    var branchX = start.X + direction * (int)MathF.Round(step * 0.85F) +
-                                  (int)MathF.Round(MathF.Sin(step * 0.28F + branchPhase) * 2.0F);
-                    var branchY = start.Y - (int)MathF.Round(step * branchDescent);
-                    var branchRadius = radius * branchRadiusScale;
                     CarveCircle(chunk, chunkVertexVector, terrainSet, worldSettings, carved,
-                        branchX, branchY, branchRadius, groundAir);
+                        shape.CenterX, shape.CenterY, shape.RadiusX, groundAir);
                 }
-            }
-
-            for (var cavernIndex = 0; cavernIndex < cavernCount; cavernIndex++)
-            {
-                var fraction = (cavernIndex + 1.0F) / (cavernCount + 1.0F);
-                var jitter = (UnitValue(caveSeed, seedX, cavernIndex, worldSettings.Seed, 71) -
-                              0.5F) * 0.12F;
-                var targetDepth = cavernMinDepth +
-                                  (cavernMaxDepth - cavernMinDepth) *
-                                  System.Math.Clamp(fraction + jitter, 0.0F, 1.0F);
-                var step = System.Math.Clamp((int)MathF.Round(targetDepth), 0, depth);
-                var center = path[step];
-                var cavernRadius = cavernMinRadius +
-                                   UnitValue(caveSeed, seedX, cavernIndex, worldSettings.Seed, 83) *
-                                   (cavernMaxRadius - cavernMinRadius);
-                var verticalRadius = cavernRadius * cavernHeightScale *
-                                     (0.85F + UnitValue(caveSeed, seedX, cavernIndex,
-                                         worldSettings.Seed, 97) * 0.3F);
-                var cavernPhase = UnitValue(caveSeed, seedX, cavernIndex, worldSettings.Seed,
-                    109) * MathF.Tau;
-                CarveCavern(chunk, chunkVertexVector, terrainSet, worldSettings, carved,
-                    cavernCarved, center.X, center.Y, cavernRadius, verticalRadius,
-                    cavernWobble, cavernPhase, groundAir);
-            }
+            });
 
             PlaceOre(chunk, chunkVertexVector, terrainSet, dimensionResource, worldSettings,
                 cave, carved, cavernCarved, elevation, surfaceCache, caveSeed);
         }
     }
+
+    /// <summary>
+    /// <para>
+    /// Enumerate every tunnel and cavern shape generated by one cave seed. Both actual
+    /// carving and structure-placement checks use this so they stay in sync.
+    /// </para>
+    /// <para>
+    /// 枚举一个矿洞种子生成的全部通道与洞室形状。实际雕刻与结构放置检查共用此方法，
+    /// 保证判定一致。
+    /// </para>
+    /// </summary>
+    private static void ForEachSeedShape(CaveResource cave, int seedX, int surface, int depth,
+        ulong caveSeed, int worldSeed, Action<CaveCarveShape> visitor)
+    {
+        var radius = System.Math.Clamp(cave.RadiusTiles, 1.0F, 16.0F);
+        var amplitude = System.Math.Max(0.0F, cave.HorizontalAmplitudeTiles);
+        var waveLength = System.Math.Max(8.0F, cave.WaveLengthTiles);
+        var secondaryAmplitudeScale = System.Math.Max(0.0F, cave.SecondaryWaveAmplitudeScale);
+        var secondaryWaveLengthScale = System.Math.Max(0.01F, cave.SecondaryWaveLengthScale);
+        var radiusVariation = System.Math.Clamp(cave.RadiusVariation, 0.0F, 1.0F);
+        var entranceRadiusMultiplier = System.Math.Max(0.0F, cave.EntranceRadiusMultiplier);
+        var branchCount = System.Math.Max(0, cave.BranchCount);
+        var branchLength = System.Math.Max(0, cave.BranchLengthTiles);
+        var branchRadiusScale = System.Math.Max(0.0F, cave.BranchRadiusScale);
+        var branchDescent = System.Math.Max(0.0F, cave.BranchDescentPerTile);
+        var cavernCount = System.Math.Max(0, cave.CavernCount);
+        var cavernMinRadius = System.Math.Max(1.0F, cave.CavernMinRadiusTiles);
+        var cavernMaxRadius = System.Math.Max(cavernMinRadius, cave.CavernMaxRadiusTiles);
+        var cavernHeightScale = System.Math.Clamp(cave.CavernHeightScale, 0.1F, 4.0F);
+        var cavernMinDepth = System.Math.Max(0, cave.CavernMinDepthTiles);
+        var cavernMaxDepth = System.Math.Max(cavernMinDepth, cave.CavernMaxDepthTiles);
+        var cavernWobble = System.Math.Clamp(cave.CavernWobble, 0.0F, 1.0F);
+
+        var phase = UnitValue(caveSeed, seedX, 0, worldSeed, 11) * MathF.Tau;
+        var path = new (int X, int Y)[depth + 1];
+        for (var step = 0; step <= depth; step++)
+        {
+            var centerX = seedX +
+                          amplitude * MathF.Sin(step / waveLength * MathF.Tau + phase) +
+                          amplitude * secondaryAmplitudeScale *
+                          MathF.Sin(step / (waveLength * secondaryWaveLengthScale) *
+                                    MathF.Tau + phase * 1.7F);
+            var centerY = surface - step;
+            var nodeRadius = radius * (1.0F - radiusVariation * 0.5F +
+                                       radiusVariation * UnitValue(caveSeed, seedX, step,
+                                           worldSeed, 23));
+            if (step < 3)
+            {
+                nodeRadius *= entranceRadiusMultiplier;
+            }
+
+            var nodeX = (int)MathF.Round(centerX);
+            path[step] = (nodeX, centerY);
+            visitor(new CaveCarveShape(nodeX, centerY, nodeRadius, nodeRadius, 0.0F, 0.0F,
+                false));
+        }
+
+        for (var branchIndex = 0; branchIndex < branchCount && branchLength > 0; branchIndex++)
+        {
+            var startStep = System.Math.Clamp(
+                (int)(depth * (0.3F + 0.18F * branchIndex)), 0, depth);
+            var start = path[startStep];
+            var direction = UnitValue(caveSeed, seedX, startStep, worldSeed,
+                31 + branchIndex) < 0.5F ? -1 : 1;
+            var length = System.Math.Max(4,
+                (int)MathF.Round(branchLength *
+                                 (0.7F + UnitValue(caveSeed, seedX, branchIndex,
+                                     worldSeed, 41) * 0.6F)));
+            var branchPhase = UnitValue(caveSeed, seedX, branchIndex, worldSeed, 53) * MathF.Tau;
+
+            for (var step = 1; step <= length; step++)
+            {
+                var branchX = start.X + direction * (int)MathF.Round(step * 0.85F) +
+                              (int)MathF.Round(MathF.Sin(step * 0.28F + branchPhase) * 2.0F);
+                var branchY = start.Y - (int)MathF.Round(step * branchDescent);
+                var branchRadius = radius * branchRadiusScale;
+                visitor(new CaveCarveShape(branchX, branchY, branchRadius, branchRadius, 0.0F,
+                    0.0F, false));
+            }
+        }
+
+        for (var cavernIndex = 0; cavernIndex < cavernCount; cavernIndex++)
+        {
+            var fraction = (cavernIndex + 1.0F) / (cavernCount + 1.0F);
+            var jitter = (UnitValue(caveSeed, seedX, cavernIndex, worldSeed, 71) - 0.5F) * 0.12F;
+            var targetDepth = cavernMinDepth +
+                              (cavernMaxDepth - cavernMinDepth) *
+                              System.Math.Clamp(fraction + jitter, 0.0F, 1.0F);
+            var step = System.Math.Clamp((int)MathF.Round(targetDepth), 0, depth);
+            var center = path[step];
+            var cavernRadius = cavernMinRadius +
+                               UnitValue(caveSeed, seedX, cavernIndex, worldSeed, 83) *
+                               (cavernMaxRadius - cavernMinRadius);
+            var verticalRadius = cavernRadius * cavernHeightScale *
+                                 (0.85F + UnitValue(caveSeed, seedX, cavernIndex,
+                                     worldSeed, 97) * 0.3F);
+            var cavernPhase = UnitValue(caveSeed, seedX, cavernIndex, worldSeed, 109) *
+                              MathF.Tau;
+            visitor(new CaveCarveShape(center.X, center.Y, cavernRadius, verticalRadius,
+                cavernWobble, cavernPhase, true));
+        }
+    }
+
+    private static bool ContainsPoint(int worldX, int worldY, CaveCarveShape shape)
+    {
+        var radiusX = System.Math.Max(1.0F, shape.RadiusX);
+        var radiusY = System.Math.Max(1.0F, shape.RadiusY);
+        var dx = (worldX - shape.CenterX) / radiusX;
+        var dy = (worldY - shape.CenterY) / radiusY;
+        var angle = MathF.Atan2(dy, dx);
+        var wobbleScale = 1.0F + shape.Wobble *
+            (0.55F * MathF.Sin(angle * 3.0F + shape.Phase) +
+             0.30F * MathF.Sin(angle * 5.0F - shape.Phase * 1.7F));
+        return dx * dx + dy * dy <= wobbleScale * wobbleScale;
+    }
+
+    private readonly record struct CaveCarveShape(int CenterX, int CenterY, float RadiusX,
+        float RadiusY, float Wobble, float Phase, bool IsCavern);
 
     private static int ChooseDepth(CaveResource cave, int seedX, int surface, ulong caveSeed,
         int worldSeed)
@@ -219,17 +355,12 @@ public static class WindingCaveCarver
         var maxWorldY = System.Math.Min(centerY + radiusYCeil,
             System.Math.Min(worldSettings.Height - 1,
                 chunkVertexVector.Y + EngineConstant.ChunkEdgeTiles - 1));
+        var shape = new CaveCarveShape(centerX, centerY, radiusX, radiusY, wobble, phase, tagged != null);
         for (var worldY = minWorldY; worldY <= maxWorldY; worldY++)
         {
-            var dy = (worldY - centerY) / radiusY;
             for (var worldX = minWorldX; worldX <= maxWorldX; worldX++)
             {
-                var dx = (worldX - centerX) / radiusX;
-                var angle = MathF.Atan2(dy, dx);
-                var wobbleScale = 1.0F + wobble *
-                    (0.55F * MathF.Sin(angle * 3.0F + phase) +
-                     0.30F * MathF.Sin(angle * 5.0F - phase * 1.7F));
-                if (dx * dx + dy * dy > wobbleScale * wobbleScale)
+                if (!ContainsPoint(worldX, worldY, shape))
                 {
                     continue;
                 }

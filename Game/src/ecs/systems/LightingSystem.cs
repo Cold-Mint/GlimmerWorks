@@ -62,7 +62,6 @@ public class LightingSystem : GameSystem
 
         EnsureInitialized();
 
-        AdvanceClock(deltaMs);
         if (globalTick % _rebuildIntervalTicks != 0)
         {
             return;
@@ -201,29 +200,6 @@ public class LightingSystem : GameSystem
                     $"light={info.Light.Level} opacity={info.Opacity}");
             }
         }
-    }
-
-    private void AdvanceClock(long deltaMs)
-    {
-        var lighting = World.Dimension.Lighting;
-        var time = GameWorld.TimeOfDay;
-        if (time < 0.0F)
-        {
-            time = lighting.StartTime;
-        }
-
-        if (lighting.DayLengthSeconds > 0.0001F && deltaMs > 0)
-        {
-            time += deltaMs / 1000.0F / lighting.DayLengthSeconds;
-        }
-
-        time %= 1.0F;
-        if (time < 0.0F)
-        {
-            time += 1.0F;
-        }
-
-        GameWorld.TimeOfDay = time;
     }
 
     private void GatherDynamicSources()

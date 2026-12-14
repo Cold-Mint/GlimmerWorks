@@ -92,9 +92,20 @@ public class MonsterSpawnSystem : GameSystem
 
         UpdateAliveCounts();
 
+        var timeOfDay = GameWorld.TimeOfDay;
+        if (timeOfDay < 0.0F)
+        {
+            timeOfDay = World.Dimension.Lighting.StartTime;
+        }
+
         foreach (var runtime in _rules)
         {
             runtime.ElapsedMs += deltaMs;
+            if (!MatchesTime(runtime.Rule, timeOfDay))
+            {
+                continue;
+            }
+
             var intervalMs = Math.Max(1, runtime.Rule.SpawnIntervalTicks) *
                              1000.0 / EngineConstant.TicksPerSecond;
             if (runtime.ElapsedMs < intervalMs)
@@ -240,6 +251,11 @@ public class MonsterSpawnSystem : GameSystem
         return true;
     }
 
+    private static bool MatchesTime(SpawnRuleResource rule, float timeOfDay)
+    {
+        return TimeOfDayWindow.Contains(timeOfDay, rule.MinTime, rule.MaxTime);
+    }
+
     private bool MatchesBiome(SpawnRuleResource rule, TileVector groundTile)
     {
         if (rule.Biomes.Count == 0)
@@ -289,13 +305,14 @@ public class MonsterSpawnSystem : GameSystem
         // 纹理行从世界顶行向下排列到底行。
         var pixelRow = frame.HeightTiles - 1 - yFromBottom;
         var offset = (pixelRow * frame.WidthTiles + x) * 4;
-        if (offset < 0 || offset + 3 >= frame.Pixels.Length)
+        var pixels = frame.GameplayPixels;
+        if (offset < 0 || offset + 3 >= pixels.Length)
         {
             return false;
         }
 
-        var maxChannel = Math.Max(frame.Pixels[offset],
-            Math.Max(frame.Pixels[offset + 1], frame.Pixels[offset + 2]));
+        var maxChannel = Math.Max(pixels[offset],
+            Math.Max(pixels[offset + 1], pixels[offset + 2]));
         var level = (int)MathF.Round(maxChannel / 255.0F * LightEmissionDefinition.MaxLevel);
         var minLight = Math.Clamp(Math.Min(rule.MinLight, rule.MaxLight), 0,
             LightEmissionDefinition.MaxLevel);

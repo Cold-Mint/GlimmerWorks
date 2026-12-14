@@ -213,6 +213,7 @@ public class RenderSnapshotSystem : GameSystem
             CameraPrevious = cameraTransform.PreviousPosition,
             CameraCurrent = cameraTransform.Position,
             CameraZoom = camera.Zoom > 0.0001F ? camera.Zoom : 1.0F,
+            TimeOfDay = GameWorld.TimeOfDay,
             Tick = tick
         });
     }

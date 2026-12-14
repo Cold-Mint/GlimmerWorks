@@ -80,5 +80,11 @@ public sealed class RenderFrameSnapshot
 
     public float CameraZoom { get; init; } = 1.0F;
 
+    /// <summary>
+    /// <para>Normalized time of day captured for the render thread, in [0, 1).</para>
+    /// <para>供渲染线程使用的归一化一天中的时间，范围 [0, 1)。</para>
+    /// </summary>
+    public float TimeOfDay { get; init; }
+
     public long Tick { get; init; }
 }

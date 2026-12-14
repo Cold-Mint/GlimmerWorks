@@ -56,6 +56,7 @@ public sealed class LightGridBuilder(TileLightResolver tileResolver)
     private int _height;
 
     private byte[] _opacity = [];
+    private bool[] _openSky = [];
     private byte[] _cost = [];
     private byte[] _skyRed = [];
     private byte[] _skyGreen = [];
@@ -106,9 +107,15 @@ public sealed class LightGridBuilder(TileLightResolver tileResolver)
             write.Pixels = new byte[_width * _height * 4];
         }
 
+        if (write.GameplayPixels.Length < _width * _height * 4)
+        {
+            write.GameplayPixels = new byte[_width * _height * 4];
+        }
+
         var phaseStart = Stopwatch.GetTimestamp();
         Clear();
         FillCells(world, surface, timeSeconds);
+        MarkOpenSky();
         SeedDynamic(world, dynamicSources, timeSeconds);
         LastFillMilliseconds = Stopwatch.GetElapsedTime(phaseStart).TotalMilliseconds;
 
@@ -129,7 +136,7 @@ public sealed class LightGridBuilder(TileLightResolver tileResolver)
         LastPropagateMilliseconds = Stopwatch.GetElapsedTime(phaseStart).TotalMilliseconds;
 
         phaseStart = Stopwatch.GetTimestamp();
-        WritePixels(write.Pixels, ambient);
+        WritePixels(write.Pixels, write.GameplayPixels, ambient);
         LastWriteMilliseconds = Stopwatch.GetElapsedTime(phaseStart).TotalMilliseconds;
 
         write.OriginTileX = _originX;
@@ -146,7 +153,9 @@ public sealed class LightGridBuilder(TileLightResolver tileResolver)
         height = System.Math.Max(0, height);
         var cellCount = width * height;
         var changed = width != _width || height != _height ||
-                      _bufferA.Pixels.Length != cellCount * 4 || _bufferB.Pixels.Length != cellCount * 4;
+                      _bufferA.Pixels.Length != cellCount * 4 || _bufferB.Pixels.Length != cellCount * 4 ||
+                      _bufferA.GameplayPixels.Length != cellCount * 4 ||
+                      _bufferB.GameplayPixels.Length != cellCount * 4;
 
         _originX = originX;
         _originY = originY;
@@ -159,6 +168,7 @@ public sealed class LightGridBuilder(TileLightResolver tileResolver)
         }
 
         _opacity = new byte[cellCount];
+        _openSky = new bool[cellCount];
         _cost = new byte[cellCount];
         _skyRed = new byte[cellCount];
         _skyGreen = new byte[cellCount];
@@ -166,13 +176,22 @@ public sealed class LightGridBuilder(TileLightResolver tileResolver)
         _blockRed = new byte[cellCount];
         _blockGreen = new byte[cellCount];
         _blockBlue = new byte[cellCount];
-        _bufferA = new LightFrameSnapshot { Pixels = new byte[cellCount * 4] };
-        _bufferB = new LightFrameSnapshot { Pixels = new byte[cellCount * 4] };
+        _bufferA = new LightFrameSnapshot
+        {
+            Pixels = new byte[cellCount * 4],
+            GameplayPixels = new byte[cellCount * 4]
+        };
+        _bufferB = new LightFrameSnapshot
+        {
+            Pixels = new byte[cellCount * 4],
+            GameplayPixels = new byte[cellCount * 4]
+        };
     }
 
     private void Clear()
     {
         System.Array.Clear(_opacity, 0, _opacity.Length);
+        System.Array.Clear(_openSky, 0, _openSky.Length);
         System.Array.Clear(_cost, 0, _cost.Length);
         System.Array.Clear(_skyRed, 0, _skyRed.Length);
         System.Array.Clear(_skyGreen, 0, _skyGreen.Length);
@@ -268,6 +287,34 @@ public sealed class LightGridBuilder(TileLightResolver tileResolver)
                             groundOpaque, timeSeconds);
                     }
                 }
+            }
+        }
+    }
+
+    /// <summary>
+    /// <para>
+    /// Mark cells above the highest blocking tile in each column as open sky. The light
+    /// composite leaves these cells untouched so the visible sky gradient, sun, moon and
+    /// stars are not darkened a second time by the world light map.
+    /// </para>
+    /// <para>
+    /// 把每列最高遮挡瓦片之上的格子标记为开阔天空。光照合成不处理这些格子，避免可见天空
+    /// 渐变、太阳、月亮和星星被世界光照图再次压暗。
+    /// </para>
+    /// </summary>
+    private void MarkOpenSky()
+    {
+        for (var gx = 0; gx < _width; gx++)
+        {
+            for (var gy = _height - 1; gy >= 0; gy--)
+            {
+                var index = gy * _width + gx;
+                if (_opacity[index] > 0)
+                {
+                    break;
+                }
+
+                _openSky[index] = true;
             }
         }
     }
@@ -636,7 +683,7 @@ public sealed class LightGridBuilder(TileLightResolver tileResolver)
         }
     }
 
-    private void WritePixels(byte[] pixels, float ambient)
+    private void WritePixels(byte[] pixels, byte[] gameplayPixels, float ambient)
     {
         // Grid row 0 is the bottom world row, but texture row 0 is the top row.
         for (var gy = 0; gy < _height; gy++)
@@ -645,14 +692,31 @@ public sealed class LightGridBuilder(TileLightResolver tileResolver)
             for (var gx = 0; gx < _width; gx++)
             {
                 var index = gy * _width + gx;
+                var offset = (pixelRow * _width + gx) * 4;
                 var red = System.Math.Max(_skyRed[index], _blockRed[index]) / (float)MaxLevel;
                 var green = System.Math.Max(_skyGreen[index], _blockGreen[index]) / (float)MaxLevel;
                 var blue = System.Math.Max(_skyBlue[index], _blockBlue[index]) / (float)MaxLevel;
+                var redByte = ToByte(System.MathF.Max(red, ambient));
+                var greenByte = ToByte(System.MathF.Max(green, ambient));
+                var blueByte = ToByte(System.MathF.Max(blue, ambient));
 
-                var offset = (pixelRow * _width + gx) * 4;
-                pixels[offset] = ToByte(System.MathF.Max(red, ambient));
-                pixels[offset + 1] = ToByte(System.MathF.Max(green, ambient));
-                pixels[offset + 2] = ToByte(System.MathF.Max(blue, ambient));
+                gameplayPixels[offset] = redByte;
+                gameplayPixels[offset + 1] = greenByte;
+                gameplayPixels[offset + 2] = blueByte;
+                gameplayPixels[offset + 3] = 255;
+
+                if (_openSky[index])
+                {
+                    pixels[offset] = 255;
+                    pixels[offset + 1] = 255;
+                    pixels[offset + 2] = 255;
+                    pixels[offset + 3] = 255;
+                    continue;
+                }
+
+                pixels[offset] = redByte;
+                pixels[offset + 1] = greenByte;
+                pixels[offset + 2] = blueByte;
                 pixels[offset + 3] = 255;
             }
         }

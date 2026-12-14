@@ -286,6 +286,21 @@ public class EntityResource : Resource
     public CreatureAiResource Ai { get; set; } = new();
 
     /// <summary>
+    /// <para>
+    /// Optional time-of-day damage. While the world time is inside the configured window,
+    /// the creature continuously loses health. This is useful for creatures that should
+    /// not survive sunrise or sunset.
+    /// </para>
+    /// <para>
+    /// 可选的时间段伤害。世界时间位于配置窗口内时，生物会持续损失生命值。适用于不该在
+    /// 日出或日落之后继续存活的生物。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("time_damage")]
+    public CreatureTimeDamageResource TimeDamage { get; set; } = new();
+
+    /// <summary>
     /// <para>Whether this entity is controlled by the player controller.</para>
     /// <para>该实体是否由玩家控制器控制。</para>
     /// </summary>
@@ -552,4 +567,56 @@ public sealed class CreatureRamResource
     [UsedImplicitly]
     [TomlPropertyName("tile_hit_interval_ticks")]
     public int TileHitIntervalTicks { get; set; } = 6;
+}
+
+/// <summary>
+/// <para>
+/// Data-driven time-of-day damage. The creature loses health while the normalized world
+/// time is inside [start_time, end_time]. The window may wrap past midnight.
+/// </para>
+/// <para>
+/// 数据驱动的时间段伤害。归一化世界时间位于 [start_time, end_time] 内时，生物持续损失
+/// 生命值。时间段可以跨过午夜。
+/// </para>
+/// </summary>
+[UsedImplicitly]
+public sealed class CreatureTimeDamageResource
+{
+    /// <summary>
+    /// <para>
+    /// Health lost per second while inside the damage window. Zero disables time damage.
+    /// </para>
+    /// <para>
+    /// 位于伤害时间段内时每秒损失的生命值。为零表示禁用时间段伤害。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("damage_per_second")]
+    public float DamagePerSecond { get; set; }
+
+    /// <summary>
+    /// <para>
+    /// Start of the damage window as normalized time of day. 0 is midnight and 0.5 is noon.
+    /// </para>
+    /// <para>
+    /// 伤害时间段起点，使用归一化一天中的时间。0 为午夜，0.5 为中午。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("start_time")]
+    public float StartTime { get; set; }
+
+    /// <summary>
+    /// <para>
+    /// End of the damage window. When start_time is greater than end_time the window wraps
+    /// past midnight. A full 0 to 1 window damages all day.
+    /// </para>
+    /// <para>
+    /// 伤害时间段终点。start_time 大于 end_time 时窗口跨过午夜。0 到 1 的完整窗口表示全天
+    /// 持续受伤。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("end_time")]
+    public float EndTime { get; set; } = 1.0F;
 }

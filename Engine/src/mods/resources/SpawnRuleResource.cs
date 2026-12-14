@@ -8,11 +8,11 @@ namespace GlimmerWorks.Engine.Mods.Resources;
 /// <summary>
 /// <para>
 /// Data-driven monster spawn rule. A rule selects one entity type, how many may be alive,
-/// where it can spawn around the player, and its light/biome requirements.
+/// where it can spawn around the player, and its light/biome/time-of-day requirements.
 /// </para>
 /// <para>
 /// 数据驱动的怪物生成规则。每条规则选择一个实体类型、最大存活数量、玩家周围的可生成范围，
-/// 以及亮度与生物群系要求。
+/// 以及亮度、生物群系与时间段要求。
 /// </para>
 /// </summary>
 [UsedImplicitly]
@@ -74,6 +74,34 @@ public class SpawnRuleResource : Resource
     [UsedImplicitly]
     [TomlPropertyName("max_light")]
     public int MaxLight { get; set; } = LightEmissionDefinition.MaxLevel;
+
+    /// <summary>
+    /// <para>
+    /// Start of the allowed normalized time-of-day window, in [0, 1). 0 is midnight and
+    /// 0.5 is noon. When MinTime is greater than MaxTime the window wraps past midnight
+    /// (for example 0.75 to 0.25 means night).
+    /// </para>
+    /// <para>
+    /// 允许生成的归一化时间段起点，范围 [0, 1)。0 为午夜，0.5 为中午。当 MinTime 大于
+    /// MaxTime 时窗口跨过午夜（例如 0.75 到 0.25 表示夜晚）。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("min_time")]
+    public float MinTime { get; set; }
+
+    /// <summary>
+    /// <para>
+    /// End of the allowed normalized time-of-day window. The default 0 to 1 window allows
+    /// spawning at any time of day.
+    /// </para>
+    /// <para>
+    /// 允许生成的归一化时间段终点。默认的 0 到 1 窗口允许全天生成。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("max_time")]
+    public float MaxTime { get; set; } = 1.0F;
 
     /// <summary>
     /// <para>Allowed biomes. Empty means any biome.</para>

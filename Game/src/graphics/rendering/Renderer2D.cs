@@ -461,6 +461,45 @@ public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu
             uv, uv, ToVector4(color));
     }
 
+    /// <summary>
+    /// <para>Fill a screen-space circle using a triangle fan.</para>
+    /// <para>使用三角扇填充屏幕空间圆形。</para>
+    /// </summary>
+    public void FillCircle(Vector2 center, float radius, Color color, int segments = 32)
+    {
+        if (!_begun || _whiteTexture == null || radius <= 0.0F || segments < 3)
+        {
+            return;
+        }
+
+        if (_uiLayout == null && !EnsureUiPipeline())
+        {
+            return;
+        }
+
+        if (_uiLayout == null || _uiVertexCount + segments * 3 > MaxVertices)
+        {
+            return;
+        }
+
+        EnsurePrimitiveCommand(_whiteTexture);
+        var uv = new Vector2(0.5f, 0.5f);
+        var vertexColor = ToVector4(color);
+        for (var segment = 0; segment < segments; segment++)
+        {
+            var angle0 = MathF.Tau * segment / segments;
+            var angle1 = MathF.Tau * (segment + 1) / segments;
+            var point0 = center + new Vector2(MathF.Cos(angle0), MathF.Sin(angle0)) * radius;
+            var point1 = center + new Vector2(MathF.Cos(angle1), MathF.Sin(angle1)) * radius;
+
+            AddUiVertex(center, uv, vertexColor);
+            AddUiVertex(point0, uv, vertexColor);
+            AddUiVertex(point1, uv, vertexColor);
+        }
+
+        _currentPrimitiveCommand!.VertexCount += segments * 3;
+    }
+
     private void EnsureInitialized()
     {
         if (_initialized)

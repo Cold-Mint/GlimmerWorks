@@ -129,6 +129,16 @@ public sealed class StructurePlacer
                 var localX = index % EngineConstant.TerrainSetEdgeTiles;
                 var localY = index / EngineConstant.TerrainSetEdgeTiles;
                 var origin = new TileVector(terrainVertexVector.X + localX, terrainVertexVector.Y + localY);
+
+                // Structures are placed before chunks are carved. Skip origins whose ground
+                // will later be removed by caves so trees do not end up floating.
+                // 结构在区块雕刻前放置。跳过地面之后会被矿洞挖掉的起点，避免树木等结构悬空。
+                if (WindingCaveCarver.IsGroundCarved(terrainSet, dimension,
+                        appContext.DataRepository, worldSettings, origin))
+                {
+                    continue;
+                }
+
                 TryPlace(context, definition, generator, origin, terrainSet, worldSettings, occupied);
             }
         }

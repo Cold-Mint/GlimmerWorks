@@ -40,6 +40,24 @@ public struct CreatureComponent : IComponent
     /// </summary>
     public float FallDamageMultiplier { get; set; }
 
+    /// <summary>
+    /// <para>Health lost per second while inside the configured time-damage window.</para>
+    /// <para>位于配置的时间段伤害窗口内时每秒损失的生命值。</para>
+    /// </summary>
+    public float TimeDamagePerSecond { get; set; }
+
+    /// <summary>
+    /// <para>Start of the time-damage window, normalized to [0, 1].</para>
+    /// <para>时间段伤害窗口起点，归一化到 [0, 1]。</para>
+    /// </summary>
+    public float TimeDamageStartTime { get; set; }
+
+    /// <summary>
+    /// <para>End of the time-damage window, normalized to [0, 1].</para>
+    /// <para>时间段伤害窗口终点，归一化到 [0, 1]。</para>
+    /// </summary>
+    public float TimeDamageEndTime { get; set; }
+
     public Size BodySize { get; set; }
 
     public Size SpriteSize { get; set; }
@@ -170,6 +188,7 @@ public struct CreatureComponent : IComponent
         var animationResource = resource.SkeletalAnimation.IsValid
             ? dataRepository.Get<SkeletalAnimationResource>(resource.SkeletalAnimation)
             : null;
+        var timeDamage = resource.TimeDamage ?? new CreatureTimeDamageResource();
 
         return new CreatureComponent
         {
@@ -185,6 +204,9 @@ public struct CreatureComponent : IComponent
             Gravity = resource.Gravity,
             MaxFallSpeed = resource.MaxFallSpeed,
             FallDamageMultiplier = MathF.Max(0.0F, resource.FallDamageMultiplier),
+            TimeDamagePerSecond = MathF.Max(0.0F, timeDamage.DamagePerSecond),
+            TimeDamageStartTime = Math.Clamp(timeDamage.StartTime, 0.0F, 1.0F),
+            TimeDamageEndTime = Math.Clamp(timeDamage.EndTime, 0.0F, 1.0F),
             BodySize = new Size(
                 (int)MathF.Round(bodyWidth),
                 (int)MathF.Round(bodyHeight)),

@@ -1,5 +1,6 @@
 using GlimmerWorks.Engine.Math;
 using GlimmerWorks.Engine.Mods;
+using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Engine.World.Ecs;
 
 namespace GlimmerWorks.Game.Ecs.Components;
@@ -15,6 +16,24 @@ public struct SpriteComponent : IComponent
     /// <para>精灵使用的材质，可选。</para>
     /// </summary>
     public ResourceRef? Material { get; set; }
+
+    /// <summary>
+    /// <para>
+    /// Optional material layer list. When non-empty, every layer is drawn using its own
+    /// texture size and offset instead of the single material and size fields.
+    /// </para>
+    /// <para>
+    /// 可选的材质图层列表。非空时按各图层自己的纹理尺寸与偏移绘制，而不是使用单个材质
+    /// 和尺寸字段。
+    /// </para>
+    /// </summary>
+    public IReadOnlyList<MaterialLayer>? MaterialLayers { get; set; }
+
+    /// <summary>
+    /// <para>Scale applied to material-layer texture sizes and offsets.</para>
+    /// <para>应用于材质图层纹理尺寸与偏移的缩放倍率。</para>
+    /// </summary>
+    public float MaterialScale { get; set; }
 
     /// <summary>
     /// <para>The sprite size in pixels.</para>

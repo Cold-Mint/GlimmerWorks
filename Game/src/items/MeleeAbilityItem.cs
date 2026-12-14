@@ -28,6 +28,7 @@ public class MeleeAbilityItem(MeleeAbilityItemResource resource, ItemStatus item
             (GameWorldContext)context.World,
             context,
             Resource.Damage,
+            Resource.DamageType,
             new System.Numerics.Vector2(Resource.HitboxSize.X, Resource.HitboxSize.Y),
             new System.Numerics.Vector2(Resource.HitboxOffset.X, Resource.HitboxOffset.Y),
             Resource.RotateToCursor,

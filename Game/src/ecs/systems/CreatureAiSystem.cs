@@ -190,7 +190,7 @@ public class CreatureAiSystem : GameSystem
             else if (!hasUsableHeldItem &&
                      distanceTiles <= ai.ContactAttackRangeTiles)
             {
-                AttackPlayer(playerEntity, ai.AttackDamage);
+                AttackPlayer(playerEntity, ai.AttackDamage, ai.AttackDamageType);
                 ai.NextAttackTick = globalTick + ai.AttackCooldownTicks;
             }
         }
@@ -286,7 +286,7 @@ public class CreatureAiSystem : GameSystem
         {
             ai.RamHitTarget = true;
             ai.RamRemainingTicks = 0;
-            AttackPlayer(playerEntity, ai.RamDamage);
+            AttackPlayer(playerEntity, ai.RamDamage, ai.RamDamageType);
             CombatFeedbackService.ReportShake(2.0F);
             EndRam(ref ai, ref velocity, grounded);
             return;
@@ -383,7 +383,7 @@ public class CreatureAiSystem : GameSystem
                MathF.Abs(left.Y - right.Y) <= (leftSize.Y + rightSize.Y) * 0.5F;
     }
 
-    private void AttackPlayer(Entity playerEntity, float damage)
+    private void AttackPlayer(Entity playerEntity, float damage, DamageType damageType)
     {
         if (damage <= 0.0F ||
             !Entities.TryGetComponent<CreatureComponent>(playerEntity, out var playerCreature) ||
@@ -392,7 +392,7 @@ public class CreatureAiSystem : GameSystem
             return;
         }
 
-        var applied = playerCreature.TakeDamage(damage);
+        var applied = playerCreature.TakeDamage(damage, damageType);
         if (applied <= 0.0F)
         {
             return;
@@ -403,11 +403,11 @@ public class CreatureAiSystem : GameSystem
         {
             GameWorld.Audio.PlaySound(playerCreature.HurtSound, playerTransform.Position);
             CombatFeedbackService.ReportDamage(playerTransform.Position, applied,
-                DamageFeedbackKind.PlayerHurt);
+                DamageFeedbackKind.PlayerHurt, damageType);
         }
 
         LogCat.Debug(
-            $"[CreatureAI] attack player damage={applied:F1} " +
+            $"[CreatureAI] attack player damage={applied:F1} type={damageType} " +
             $"health={playerCreature.Health:F1}/{playerCreature.MaxHealth:F1}");
     }
 

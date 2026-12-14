@@ -98,11 +98,12 @@ public class ProjectileSystem : GameSystem
             var step = travel / steps;
             var hit = false;
             var position = transform.Position;
+            var totalDamage = projectile.Damages?.Sum(static entry => entry.Amount) ?? 0.0F;
 
             for (var index = 0; index < steps && !hit; index++)
             {
                 position += step;
-                if (HitsTile(position, projectile.Damage))
+                if (HitsTile(position, totalDamage))
                 {
                     hit = true;
                     break;
@@ -133,21 +134,38 @@ public class ProjectileSystem : GameSystem
                         continue;
                     }
 
-                    if (projectile.Damage > 0.0F)
+                    if (projectile.Damages is { Length: > 0 })
                     {
-                        var applied = creature.TakeDamage(projectile.Damage);
-                        if (applied > 0.0F)
+                        var appliedAny = false;
+                        var isPlayer = Entities.TryGetComponent<PlayerComponent>(creatureEntity,
+                            out _);
+                        foreach (var damage in projectile.Damages)
+                        {
+                            if (damage.Amount <= 0.0F)
+                            {
+                                continue;
+                            }
+
+                            var applied = creature.TakeDamage(damage.Amount, damage.Type);
+                            if (applied <= 0.0F)
+                            {
+                                continue;
+                            }
+
+                            appliedAny = true;
+                            CombatFeedbackService.ReportDamage(creatureTransform.Position, applied,
+                                isPlayer ? DamageFeedbackKind.PlayerHurt : DamageFeedbackKind.Normal,
+                                damage.Type);
+                            LogCat.Info(
+                                $"[Projectile] hit creature={creature.Definition.ResourceId} " +
+                                $"damage={applied:F1} type={damage.Type} " +
+                                $"health={creature.Health:F1}/{creature.MaxHealth:F1}");
+                        }
+
+                        if (appliedAny)
                         {
                             Entities.SetComponent(creatureEntity, creature);
                             GameWorld.Audio.PlaySound(creature.HurtSound, creatureTransform.Position);
-                            var isPlayer = Entities.TryGetComponent<PlayerComponent>(creatureEntity,
-                                out _);
-                            CombatFeedbackService.ReportDamage(creatureTransform.Position, applied,
-                                isPlayer ? DamageFeedbackKind.PlayerHurt : DamageFeedbackKind.Normal);
-                            LogCat.Info(
-                                $"[Projectile] hit creature={creature.Definition.ResourceId} " +
-                                $"damage={applied:F1} " +
-                                $"health={creature.Health:F1}/{creature.MaxHealth:F1}");
                         }
                     }
 
@@ -195,7 +213,8 @@ public class ProjectileSystem : GameSystem
         }
 
         ExplosionService.Explode(GameWorld, position, projectile.ExplosionRadius,
-            projectile.ExplosionDamage, projectile.ExplosionTileDamage, projectile.Owner,
+            projectile.ExplosionDamage, projectile.ExplosionDamageType,
+            projectile.ExplosionTileDamage, projectile.Owner,
             projectile.OwnerFactions, projectile.FriendlyFire, projectile.ExplosionSound);
     }
 

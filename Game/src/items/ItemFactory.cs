@@ -73,7 +73,9 @@ public static class ItemFactory
         return resource switch
         {
             MiningAbilityItemResource mining => new MiningAbilityItem(mining, itemStatus),
-            RangedAbilityItemResource ranged => new RangedAbilityItem(ranged, itemStatus),
+            ProjectileAbilityItemResource projectileAbility =>
+                new ProjectileAbilityItem(projectileAbility, itemStatus),
+            UseSoundModuleItemResource useSound => new UseSoundModuleItem(useSound, itemStatus),
             ProjectileModuleItemResource projectile => new ProjectileModuleItem(projectile, itemStatus),
             DamageModuleItemResource damage => new DamageModuleItem(damage, itemStatus),
             ExplosionModuleItemResource explosion => new ExplosionModuleItem(explosion, itemStatus),

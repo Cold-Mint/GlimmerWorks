@@ -6,12 +6,13 @@ namespace GlimmerWorks.Engine.Mods.Resources;
 
 /// <summary>
 /// <para>
-/// Passive ranged module that defines the projectile body: speed, range, size, color
-/// and light. Active ranged trigger modules read this data when composing a shot.
+/// Passive ranged module that modifies the base projectile fired by a projectile ability,
+/// for example by increasing its speed, range or size. Multiple projectile modules in
+/// one composable item multiply their modifiers together.
 /// </para>
 /// <para>
-/// 被动远程模块，定义弹体本身：速度、射程、大小、颜色与光照。主动远程发射模块在组合
-/// 射击时会读取这些数据。
+/// 被动远程模块，用于修改远程能力发射的基础抛射体，例如提高速度、射程或尺寸。同一
+/// 可组合物品中的多个抛射体模块会连乘其修改倍率。
 /// </para>
 /// </summary>
 [UsedImplicitly]
@@ -19,44 +20,31 @@ namespace GlimmerWorks.Engine.Mods.Resources;
 public class ProjectileModuleItemResource : AbilityItemResource
 {
     /// <summary>
-    /// <para>Projectile speed in pixels per second.</para>
-    /// <para>弹丸速度，单位为像素/秒。</para>
+    /// <para>Multiplier applied to the base projectile speed.</para>
+    /// <para>作用于基础抛射体速度的倍率。</para>
     /// </summary>
     [UsedImplicitly]
-    [TomlPropertyName("projectile_speed")]
-    public float ProjectileSpeed { get; set; } = 800.0F;
+    [TomlPropertyName("projectile_speed_multiplier")]
+    public float ProjectileSpeedMultiplier { get; set; } = 1.0F;
 
     /// <summary>
-    /// <para>Maximum projectile travel distance in tiles.</para>
-    /// <para>弹丸最大飞行距离，单位为瓦片。</para>
+    /// <para>Multiplier applied to the base projectile range.</para>
+    /// <para>作用于基础抛射体射程的倍率。</para>
     /// </summary>
     [UsedImplicitly]
-    [TomlPropertyName("range")]
-    public float Range { get; set; } = 12.0F;
+    [TomlPropertyName("range_multiplier")]
+    public float RangeMultiplier { get; set; } = 1.0F;
 
     /// <summary>
-    /// <para>Projectile sprite size in pixels.</para>
-    /// <para>弹丸精灵尺寸，单位为像素。</para>
+    /// <para>
+    /// Multiplier applied to the base projectile visual size derived from its material
+    /// layers.
+    /// </para>
+    /// <para>作用于由材质图层决定的基础抛射体视觉尺寸的倍率。</para>
     /// </summary>
     [UsedImplicitly]
-    [TomlPropertyName("projectile_size")]
-    public float ProjectileSize { get; set; } = 4.0F;
-
-    /// <summary>
-    /// <para>Projectile color in hexadecimal form.</para>
-    /// <para>弹丸颜色，十六进制格式。</para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("projectile_color")]
-    public string ProjectileColor { get; set; } = "#FFE066";
-
-    /// <summary>
-    /// <para>Light emitted by the projectile while it travels.</para>
-    /// <para>弹丸飞行时发出的光照。</para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("projectile_light")]
-    public LightEmissionDefinition ProjectileLight { get; set; } = new();
+    [TomlPropertyName("projectile_size_multiplier")]
+    public float ProjectileSizeMultiplier { get; set; } = 1.0F;
 }
 
 /// <summary>
@@ -79,6 +67,14 @@ public class DamageModuleItemResource : AbilityItemResource
     [UsedImplicitly]
     [TomlPropertyName("damage")]
     public float Damage { get; set; }
+
+    /// <summary>
+    /// <para>Damage category dealt by this module.</para>
+    /// <para>该模块造成的伤害类型。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("damage_type")]
+    public DamageType DamageType { get; set; } = DamageType.Physical;
 }
 
 /// <summary>
@@ -109,6 +105,14 @@ public class ExplosionModuleItemResource : AbilityItemResource
     [UsedImplicitly]
     [TomlPropertyName("explosion_damage")]
     public float ExplosionDamage { get; set; }
+
+    /// <summary>
+    /// <para>Damage category dealt by the explosion to creatures.</para>
+    /// <para>爆炸对生物造成的伤害类型。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("damage_type")]
+    public DamageType DamageType { get; set; } = DamageType.Physical;
 
     /// <summary>
     /// <para>Mining damage dealt to every tile inside the explosion radius.</para>

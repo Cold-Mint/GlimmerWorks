@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Numerics;
+using GlimmerWorks.Engine;
 
 namespace GlimmerWorks.Game.Feedback;
 
@@ -19,7 +20,7 @@ public enum DamageFeedbackKind
 /// <para>Tick 线程排入、供渲染侧反馈系统消费的一次伤害事件。</para>
 /// </summary>
 public readonly record struct DamageFeedbackEvent(Vector2 WorldPosition, float Amount,
-    DamageFeedbackKind Kind);
+    DamageFeedbackKind Kind, DamageType DamageType);
 
 /// <summary>
 /// <para>
@@ -35,14 +36,15 @@ public static class CombatFeedbackService
     private static readonly ConcurrentQueue<DamageFeedbackEvent> DamageEvents = new();
     private static readonly ConcurrentQueue<float> ShakeEvents = new();
 
-    public static void ReportDamage(Vector2 worldPosition, float amount, DamageFeedbackKind kind)
+    public static void ReportDamage(Vector2 worldPosition, float amount, DamageFeedbackKind kind,
+        DamageType damageType)
     {
         if (amount <= 0.0F)
         {
             return;
         }
 
-        DamageEvents.Enqueue(new DamageFeedbackEvent(worldPosition, amount, kind));
+        DamageEvents.Enqueue(new DamageFeedbackEvent(worldPosition, amount, kind, damageType));
         if (kind == DamageFeedbackKind.PlayerHurt)
         {
             ReportShake(3.0F);

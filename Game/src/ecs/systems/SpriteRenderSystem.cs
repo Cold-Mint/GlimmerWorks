@@ -1,5 +1,6 @@
 using System.Numerics;
 using GlimmerWorks.Engine.Mods;
+using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Engine.World.Ecs;
 using GlimmerWorks.Game.Ecs.Components;
 using GlimmerWorks.Game.Graphics.Rendering;
@@ -54,6 +55,33 @@ public class SpriteRenderSystem : GameSystem
             }
 
             var position = renderTransform.Interpolate(alpha) + offset;
+            if (sprite.MaterialLayers is { Count: > 0 } materialLayers)
+            {
+                var scale = sprite.MaterialScale > 0.0001F ? sprite.MaterialScale : 1.0F;
+                var layerTint = sprite.Tint == new Color(255, 255, 255, 255)
+                    ? (Color?)null
+                    : sprite.Tint;
+                foreach (var layer in materialLayers)
+                {
+                    var material = renderer.LoadMaterial(layer.Material);
+                    if (material?.Texture is not { Width: > 0, Height: > 0 } texture)
+                    {
+                        continue;
+                    }
+
+                    var layerWidth = texture.Width * scale;
+                    var layerHeight = texture.Height * scale;
+                    var layerRect = new WorldRect(
+                        position.X + layer.OffsetPixels.X * scale - layerWidth * 0.5F,
+                        position.Y + layer.OffsetPixels.Y * scale - layerHeight * 0.5F,
+                        layerWidth,
+                        layerHeight);
+                    renderer.DrawMaterialWorld(material, layerRect, layerTint);
+                }
+
+                continue;
+            }
+
             var worldRect = new WorldRect(
                 position.X - size.X * 0.5F,
                 position.Y - size.Y * 0.5F,

@@ -21,6 +21,14 @@ public class MeleeAbilityItemResource : AbilityItemResource
     public float Damage { get; set; } = 10.0F;
 
     /// <summary>
+    /// <para>Damage category applied by this melee ability.</para>
+    /// <para>该近战能力造成的伤害类型。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("damage_type")]
+    public DamageType DamageType { get; set; } = DamageType.Physical;
+
+    /// <summary>
     /// <para>
     /// Whether this weapon can damage creatures on the same side as the user.
     /// When false, allied creatures are ignored.

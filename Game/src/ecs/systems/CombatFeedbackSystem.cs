@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Numerics;
 using FontStashSharp;
+using GlimmerWorks.Engine;
 using GlimmerWorks.Game.Feedback;
 using GlimmerWorks.Game.Graphics.Rendering;
 using GlimmerWorks.Game.Ui.Theme;
@@ -33,7 +34,7 @@ public class CombatFeedbackSystem : GameSystem
         public required Label Label { get; init; }
         public required Vector2 WorldPosition { get; init; }
         public required long CreatedTimestamp { get; init; }
-        public required DamageFeedbackKind Kind { get; init; }
+        public required DamageType DamageType { get; init; }
     }
 
     private readonly List<DamageNumber> _numbers = [];
@@ -105,7 +106,7 @@ public class CombatFeedbackSystem : GameSystem
             var screen = renderer.WorldToScreen(new WorldRect(
                 number.WorldPosition.X, number.WorldPosition.Y, 0.0F, 0.0F));
             var progress = (float)(age / DamageNumberLifetimeSeconds);
-            var (red, green, blue) = GetColor(number.Kind);
+            var (red, green, blue) = GetColor(number.DamageType);
             var alpha = (byte)Math.Clamp((int)MathF.Round(255.0F * (1.0F - progress)), 0, 255);
             number.Label.Left = (int)MathF.Round(screen.Left - 18.0F);
             number.Label.Top = (int)MathF.Round(screen.Top - 14.0F - progress *
@@ -129,7 +130,7 @@ public class CombatFeedbackSystem : GameSystem
             VerticalAlignment = VerticalAlignment.Top
         };
 
-        var (red, green, blue) = GetColor(feedback.Kind);
+        var (red, green, blue) = GetColor(feedback.DamageType);
         label.TextColor = new FSColor(red, green, blue, 255);
         _overlay!.Widgets.Add(label);
         _numbers.Add(new DamageNumber
@@ -137,17 +138,16 @@ public class CombatFeedbackSystem : GameSystem
             Label = label,
             WorldPosition = feedback.WorldPosition,
             CreatedTimestamp = timestamp,
-            Kind = feedback.Kind
+            DamageType = feedback.DamageType
         });
     }
 
-    private static (int Red, int Green, int Blue) GetColor(DamageFeedbackKind kind)
+    private static (int Red, int Green, int Blue) GetColor(DamageType damageType)
     {
-        return kind switch
+        return damageType switch
         {
-            DamageFeedbackKind.PlayerHurt => (255, 88, 88),
-            DamageFeedbackKind.Explosion => (255, 160, 64),
-            _ => (255, 242, 190)
+            DamageType.Magical => (96, 160, 255),
+            _ => (255, 88, 88)
         };
     }
 }

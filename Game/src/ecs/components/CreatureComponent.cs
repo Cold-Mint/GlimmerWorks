@@ -41,6 +41,12 @@ public struct CreatureComponent : IComponent
     public float FallDamageMultiplier { get; set; }
 
     /// <summary>
+    /// <para>Damage category applied by time-of-day damage.</para>
+    /// <para>时间段伤害造成的伤害类型。</para>
+    /// </summary>
+    public DamageType TimeDamageType { get; set; }
+
+    /// <summary>
     /// <para>Health lost per second while inside the configured time-damage window.</para>
     /// <para>位于配置的时间段伤害窗口内时每秒损失的生命值。</para>
     /// </summary>
@@ -204,6 +210,7 @@ public struct CreatureComponent : IComponent
             Gravity = resource.Gravity,
             MaxFallSpeed = resource.MaxFallSpeed,
             FallDamageMultiplier = MathF.Max(0.0F, resource.FallDamageMultiplier),
+            TimeDamageType = timeDamage.DamageType,
             TimeDamagePerSecond = MathF.Max(0.0F, timeDamage.DamagePerSecond),
             TimeDamageStartTime = Math.Clamp(timeDamage.StartTime, 0.0F, 1.0F),
             TimeDamageEndTime = Math.Clamp(timeDamage.EndTime, 0.0F, 1.0F),
@@ -254,7 +261,7 @@ public struct CreatureComponent : IComponent
     /// <para>Apply damage to the whole creature and return the amount actually applied.</para>
     /// <para>对整个生物造成伤害，并返回实际扣除的生命值。</para>
     /// </summary>
-    public float TakeDamage(float damage)
+    public float TakeDamage(float damage, DamageType damageType)
     {
         var applied = MathF.Min(Health, MathF.Max(0.0F, damage));
         Health -= applied;

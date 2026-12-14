@@ -32,8 +32,8 @@ public static class MeleeAttackService
     /// </para>
     /// </summary>
     public static bool TryAttack(GameWorldContext world, ItemUseContext context,
-        float damage, Vector2 hitboxSize, Vector2 hitboxOffset, bool rotateToCursor = false,
-        bool friendlyFire = true)
+        float damage, DamageType damageType, Vector2 hitboxSize, Vector2 hitboxOffset,
+        bool rotateToCursor = false, bool friendlyFire = true)
     {
         if (damage <= 0.0F || hitboxSize.X <= 0.0F || hitboxSize.Y <= 0.0F)
         {
@@ -104,7 +104,7 @@ public static class MeleeAttackService
                 continue;
             }
 
-            var applied = creature.TakeDamage(damage);
+            var applied = creature.TakeDamage(damage, damageType);
             if (applied <= 0.0F)
             {
                 continue;
@@ -114,10 +114,11 @@ public static class MeleeAttackService
             world.Audio.PlaySound(creature.HurtSound, transform.Position);
             var isPlayer = world.EntityManager.TryGetComponent<PlayerComponent>(entity, out _);
             CombatFeedbackService.ReportDamage(transform.Position, applied,
-                isPlayer ? DamageFeedbackKind.PlayerHurt : DamageFeedbackKind.Normal);
+                isPlayer ? DamageFeedbackKind.PlayerHurt : DamageFeedbackKind.Normal,
+                damageType);
             LogCat.Debug(
                 $"[Melee] hit creature={creature.Definition.ResourceId} damage={applied:F1} " +
-                $"health={creature.Health:F1}/{creature.MaxHealth:F1}");
+                $"type={damageType} health={creature.Health:F1}/{creature.MaxHealth:F1}");
         }
 
         return true;

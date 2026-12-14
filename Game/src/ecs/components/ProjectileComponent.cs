@@ -1,3 +1,4 @@
+using GlimmerWorks.Engine;
 using GlimmerWorks.Engine.Mods;
 using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Engine.World.Ecs;
@@ -29,7 +30,11 @@ public struct ProjectileComponent : IComponent
     /// </summary>
     public ResourceRef[] OwnerFactions { get; set; }
 
-    public float Damage { get; set; }
+    /// <summary>
+    /// <para>Direct damage entries dealt when the projectile hits a creature.</para>
+    /// <para>抛射体命中生物时造成的直接伤害条目。</para>
+    /// </summary>
+    public DamageAmount[] Damages { get; set; }
 
     public float RemainingSeconds { get; set; }
 
@@ -46,6 +51,12 @@ public struct ProjectileComponent : IComponent
     /// <para>对爆炸半径内生物造成的伤害。</para>
     /// </summary>
     public float ExplosionDamage { get; set; }
+
+    /// <summary>
+    /// <para>Damage category dealt by the explosion to creatures.</para>
+    /// <para>爆炸对生物造成的伤害类型。</para>
+    /// </summary>
+    public DamageType ExplosionDamageType { get; set; }
 
     /// <summary>
     /// <para>Mining damage dealt to every tile inside the explosion radius.</para>

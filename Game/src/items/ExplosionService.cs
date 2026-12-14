@@ -24,8 +24,8 @@ namespace GlimmerWorks.Game.Items;
 public static class ExplosionService
 {
     public static void Explode(GameWorldContext world, Vector2 center, float radius,
-        float creatureDamage, float tileDamage, Entity owner, IReadOnlyList<ResourceRef>? ownerFactions,
-        bool friendlyFire, ResourceRef? sound)
+        float creatureDamage, DamageType creatureDamageType, float tileDamage, Entity owner,
+        IReadOnlyList<ResourceRef>? ownerFactions, bool friendlyFire, ResourceRef? sound)
     {
         if (radius <= 0.0F)
         {
@@ -41,7 +41,8 @@ public static class ExplosionService
 
         if (creatureDamage > 0.0F)
         {
-            DamageCreatures(world, center, radius, creatureDamage, owner, ownerFactions, friendlyFire);
+            DamageCreatures(world, center, radius, creatureDamage, creatureDamageType, owner,
+                ownerFactions, friendlyFire);
         }
 
         if (tileDamage > 0.0F)
@@ -55,7 +56,8 @@ public static class ExplosionService
     }
 
     private static void DamageCreatures(GameWorldContext world, Vector2 center, float radius,
-        float damage, Entity owner, IReadOnlyList<ResourceRef>? ownerFactions, bool friendlyFire)
+        float damage, DamageType damageType, Entity owner,
+        IReadOnlyList<ResourceRef>? ownerFactions, bool friendlyFire)
     {
         var creatures = new List<Entity>();
         world.EntityManager.Query<Transform2D, CreatureComponent>(creatures);
@@ -83,7 +85,7 @@ public static class ExplosionService
                 continue;
             }
 
-            var applied = creature.TakeDamage(damage);
+            var applied = creature.TakeDamage(damage, damageType);
             if (applied <= 0.0F)
             {
                 continue;
@@ -93,10 +95,11 @@ public static class ExplosionService
             world.Audio.PlaySound(creature.HurtSound, transform.Position);
             var isPlayer = world.EntityManager.TryGetComponent<PlayerComponent>(entity, out _);
             CombatFeedbackService.ReportDamage(transform.Position, applied,
-                isPlayer ? DamageFeedbackKind.PlayerHurt : DamageFeedbackKind.Explosion);
+                isPlayer ? DamageFeedbackKind.PlayerHurt : DamageFeedbackKind.Explosion,
+                damageType);
             LogCat.Debug(
                 $"[Explosion] hit creature={creature.Definition.ResourceId} damage={applied:F1} " +
-                $"health={creature.Health:F1}/{creature.MaxHealth:F1}");
+                $"type={damageType} health={creature.Health:F1}/{creature.MaxHealth:F1}");
         }
     }
 

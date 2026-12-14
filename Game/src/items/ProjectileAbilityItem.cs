@@ -12,11 +12,11 @@ using AppContext = GlimmerWorks.Engine.AppContext;
 namespace GlimmerWorks.Game.Items;
 
 /// <summary>
-/// <para>A runtime ranged ability item, such as a pistol.</para>
+/// <para>A runtime projectile ability item, such as a pistol.</para>
 /// <para>运行时远程能力物品，例如手枪。</para>
 /// </summary>
-public class RangedAbilityItem(RangedAbilityItemResource resource, ItemStatus itemStatus)
-    : AbilityItem<RangedAbilityItemResource>(resource, itemStatus)
+public class ProjectileAbilityItem(ProjectileAbilityItemResource resource, ItemStatus itemStatus)
+    : AbilityItem<ProjectileAbilityItemResource>(resource, itemStatus)
 {
     protected override ItemActions GetFocusedItemActions()
     {
@@ -25,9 +25,6 @@ public class RangedAbilityItem(RangedAbilityItemResource resource, ItemStatus it
 
     protected override bool DoAbilityUse(AppContext appContext, ItemUseContext context)
     {
-        var projectileModule = context.ComposedAbilities
-            .OfType<ProjectileModuleItem>()
-            .FirstOrDefault();
         var damageModules = context.ComposedAbilities
             .OfType<DamageModuleItem>()
             .ToArray();
@@ -47,29 +44,57 @@ public class RangedAbilityItem(RangedAbilityItemResource resource, ItemStatus it
             .OfType<TimedExplosionModuleItem>()
             .FirstOrDefault();
 
-        // Passive modules override the trigger's legacy inline stats. Standalone ranged
-        // abilities with no passive modules still fall back to their own fields.
-        // 被动模块会覆盖触发器中的旧版内联参数。没有被动模块的独立远程能力仍回退到自身字段。
-        var projectileSpeed = projectileModule?.Resource.ProjectileSpeed ??
-                              Resource.ProjectileSpeed;
-        var range = projectileModule?.Resource.Range ?? Resource.Range;
-        var projectileSize = projectileModule?.Resource.ProjectileSize ??
-                             Resource.ProjectileSize;
-        var projectileColor = projectileModule?.Resource.ProjectileColor ??
-                              Resource.ProjectileColor;
-        var projectileLight = projectileModule?.Resource.ProjectileLight ??
-                              Resource.ProjectileLight;
-        var damage = damageModules.Length > 0
-            ? damageModules.Sum(static module => MathF.Max(0.0F, module.Resource.Damage))
-            : Resource.Damage;
-        var explosionRadiusTiles = explosionModule?.Resource.ExplosionRadiusTiles ??
-                                   Resource.ExplosionRadiusTiles;
-        var explosionDamage = explosionModule?.Resource.ExplosionDamage ??
-                              Resource.ExplosionDamage;
-        var explosionTileDamage = explosionModule?.Resource.ExplosionTileDamage ??
-                                  Resource.ExplosionTileDamage;
-        var explosionSound = explosionModule?.Resource.ExplosionSound ??
-                             Resource.ExplosionSound;
+        var baseProjectile = appContext.DataRepository.Get<ProjectileResource>(
+            Resource.Projectile);
+        if (baseProjectile == null)
+        {
+            LogCat.Warn(
+                $"[ItemUse] missing projectile resource item={Resource.ResourceId} " +
+                $"projectile={Resource.Projectile.ResourceId}");
+            return false;
+        }
+
+        // Start from the base projectile resource and apply every installed projectile
+        // module's multipliers. Projectile abilities without modules have no modifiers.
+        // 从基础抛射体资源开始，并应用所有已安装抛射体模块的倍率。没有模块的抛射体能力没有修改。
+        var projectileSpeed = baseProjectile.ProjectileSpeed;
+        var range = baseProjectile.Range;
+        var sizeScale = 1.0F;
+        foreach (var projectileModule in context.ComposedAbilities.OfType<ProjectileModuleItem>())
+        {
+            projectileSpeed *= MathF.Max(0.0F,
+                projectileModule.Resource.ProjectileSpeedMultiplier);
+            range *= MathF.Max(0.0F, projectileModule.Resource.RangeMultiplier);
+            sizeScale *= MathF.Max(0.0F,
+                projectileModule.Resource.ProjectileSizeMultiplier);
+        }
+
+        var appearance = ProjectileAppearance.Resolve((GameAppContext)appContext, baseProjectile);
+        if (appearance.Size <= 0.0F)
+        {
+            LogCat.Warn(
+                $"[ItemUse] projectile has no valid material layers item={Resource.ResourceId} " +
+                $"projectile={Resource.Projectile.ResourceId}");
+            return false;
+        }
+
+        var projectileSize = MathF.Max(1.0F, appearance.Size * sizeScale);
+        var materialScale = projectileSize / appearance.Size;
+
+        var damages = damageModules
+            .Where(static module => module.Resource.Damage > 0.0F)
+            .GroupBy(static module => module.Resource.DamageType)
+            .Select(static group => new DamageAmount(
+                group.Key,
+                group.Sum(static module => MathF.Max(0.0F, module.Resource.Damage))))
+            .ToArray();
+        var damage = damages.Sum(static entry => entry.Amount);
+        var explosionRadiusTiles = explosionModule?.Resource.ExplosionRadiusTiles ?? 0.0F;
+        var explosionDamage = explosionModule?.Resource.ExplosionDamage ?? 0.0F;
+        var explosionDamageType = explosionModule?.Resource.DamageType ??
+                                  DamageType.Physical;
+        var explosionTileDamage = explosionModule?.Resource.ExplosionTileDamage ?? 0.0F;
+        var explosionSound = explosionModule?.Resource.ExplosionSound ?? new ResourceRef();
         var projectileCount = Math.Clamp(projectileCountModule?.Resource.ProjectileCount ?? 1, 1, 32);
         var spreadAngleDegrees = Math.Clamp(
             spreadAngleModule?.Resource.SpreadAngleDegrees ?? 0.0F, 0.0F, 360.0F);
@@ -101,16 +126,13 @@ public class RangedAbilityItem(RangedAbilityItemResource resource, ItemStatus it
         }
 
         direction = Vector2.Normalize(direction);
-        projectileSize = MathF.Max(2.0F, projectileSize);
         var entities = context.World.EntityManager;
         var ownerFactions = entities.TryGetComponent<CreatureComponent>(userEntity, out var ownerCreature)
             ? ownerCreature.Factions
             : [];
-        var projectileLightEmission = projectileLight.Resolve();
-        var projectileTint = ParseColor(projectileColor, new Color(255, 224, 102));
         var projectileSpriteSize = new Size(
-            (int)MathF.Round(projectileSize),
-            (int)MathF.Round(projectileSize));
+            Math.Max(1, (int)MathF.Round(projectileSize)),
+            Math.Max(1, (int)MathF.Round(projectileSize)));
 
         for (var index = 0; index < projectileCount; index++)
         {
@@ -131,18 +153,19 @@ public class RangedAbilityItem(RangedAbilityItemResource resource, ItemStatus it
             entities.AddComponent(projectileEntity, new ProjectileComponent
             {
                 Owner = userEntity,
-                FriendlyFire = Resource.FriendlyFire,
+                FriendlyFire = baseProjectile.FriendlyFire,
                 OwnerFactions = ownerFactions,
-                Damage = damage,
+                Damages = damages,
                 RemainingSeconds = MathF.Max(0.05F,
                     range * EngineConstant.TilePixelSize / projectileSpeed),
                 Radius = projectileSize * 0.5F,
                 ExplosionRadius = MathF.Max(0.0F, explosionRadiusTiles) *
                                   EngineConstant.TilePixelSize,
                 ExplosionDamage = MathF.Max(0.0F, explosionDamage),
+                ExplosionDamageType = explosionDamageType,
                 ExplosionTileDamage = MathF.Max(0.0F, explosionTileDamage),
                 ExplosionSound = explosionSound.Clone(),
-                Light = projectileLightEmission,
+                Light = appearance.Light,
                 Sticky = sticky,
                 FuseDelaySeconds = fuseDelaySeconds,
                 FuseRemainingSeconds = fuseDelaySeconds,
@@ -151,8 +174,10 @@ public class RangedAbilityItem(RangedAbilityItemResource resource, ItemStatus it
             });
             entities.AddComponent(projectileEntity, new SpriteComponent
             {
+                MaterialLayers = appearance.MaterialLayers,
+                MaterialScale = materialScale,
                 Size = projectileSpriteSize,
-                Tint = projectileTint,
+                Tint = new Color(255, 255, 255),
                 ZOrder = 11
             });
         }
@@ -161,7 +186,7 @@ public class RangedAbilityItem(RangedAbilityItemResource resource, ItemStatus it
             $"[ItemUse] shoot item={Resource.ResourceId} damage={damage:F1} " +
             $"speed={projectileSpeed:F1} range={range:F1} count={projectileCount} " +
             $"spread={spreadAngleDegrees:F1}");
-        world.Audio.PlaySound2D(Resource.ShootSound);
+        ItemUseSoundService.Play(world, context);
         return true;
     }
 
@@ -178,29 +203,5 @@ public class RangedAbilityItem(RangedAbilityItemResource resource, ItemStatus it
         return new Vector2(
             direction.X * cosine - direction.Y * sine,
             direction.X * sine + direction.Y * cosine);
-    }
-
-    private static Color ParseColor(string? value, Color fallback)
-    {
-        var text = value?.Trim().TrimStart('#');
-        if (string.IsNullOrEmpty(text) || text.Length is not (6 or 8) ||
-            !uint.TryParse(text, System.Globalization.NumberStyles.HexNumber, null, out var packed))
-        {
-            return fallback;
-        }
-
-        if (text.Length == 6)
-        {
-            return new Color(
-                (int)((packed >> 16) & 0xFF),
-                (int)((packed >> 8) & 0xFF),
-                (int)(packed & 0xFF));
-        }
-
-        return new Color(
-            (int)((packed >> 24) & 0xFF),
-            (int)((packed >> 16) & 0xFF),
-            (int)((packed >> 8) & 0xFF),
-            (int)(packed & 0xFF));
     }
 }

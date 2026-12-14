@@ -1,4 +1,5 @@
 using System.Numerics;
+using GlimmerWorks.Engine;
 using GlimmerWorks.Engine.Log;
 using GlimmerWorks.Engine.World.Ecs;
 using GlimmerWorks.Game.Ecs.Components;
@@ -53,7 +54,7 @@ public static class FallDamageService
 
         var damage = (impactSpeed - SafeLandingSpeed) * DamagePerSpeed *
                      creature.FallDamageMultiplier;
-        var applied = creature.TakeDamage(damage);
+        var applied = creature.TakeDamage(damage, DamageType.Physical);
         if (applied <= 0.0F)
         {
             return;
@@ -63,7 +64,8 @@ public static class FallDamageService
         world.Audio.PlaySound(creature.HurtSound, position);
         var isPlayer = world.EntityManager.TryGetComponent<PlayerComponent>(entity, out _);
         CombatFeedbackService.ReportDamage(position, applied,
-            isPlayer ? DamageFeedbackKind.PlayerHurt : DamageFeedbackKind.Normal);
+            isPlayer ? DamageFeedbackKind.PlayerHurt : DamageFeedbackKind.Normal,
+            DamageType.Physical);
         LogCat.Debug(
             $"[FallDamage] entity={creature.Definition.ResourceId} speed={impactSpeed:F1} " +
             $"multiplier={creature.FallDamageMultiplier:F2} damage={applied:F1} " +

@@ -1,4 +1,5 @@
 using System.Numerics;
+using GlimmerWorks.Engine;
 using GlimmerWorks.Engine.World.Ecs;
 using GlimmerWorks.Game.Ecs.Components;
 using JetBrains.Annotations;
@@ -74,7 +75,7 @@ public class CreatureHungerSystem : GameSystem
                 var starvationDamage = MathF.Max(0.0F, creature.StarvationDamagePerSecond) * deltaSeconds;
                 if (starvationDamage > 0.0F)
                 {
-                    creature.TakeDamage(starvationDamage);
+                    creature.TakeDamage(starvationDamage, DamageType.Physical);
                     changed = true;
                 }
             }

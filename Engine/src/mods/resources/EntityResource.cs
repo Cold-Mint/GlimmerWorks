@@ -427,6 +427,14 @@ public sealed class CreatureAiResource
     public float AttackDamage { get; set; } = 5.0F;
 
     /// <summary>
+    /// <para>Damage category dealt by an unarmed attack.</para>
+    /// <para>徒手攻击造成的伤害类型。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("attack_damage_type")]
+    public DamageType AttackDamageType { get; set; } = DamageType.Physical;
+
+    /// <summary>
     /// <para>Minimum number of ticks between two attacks.</para>
     /// <para>两次攻击之间至少间隔的 Tick 数。</para>
     /// </summary>
@@ -533,6 +541,14 @@ public sealed class CreatureRamResource
     public float Damage { get; set; } = 16.0F;
 
     /// <summary>
+    /// <para>Damage category dealt by a connecting charge.</para>
+    /// <para>冲锋命中时造成的伤害类型。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("damage_type")]
+    public DamageType DamageType { get; set; } = DamageType.Physical;
+
+    /// <summary>
     /// <para>Minimum number of ticks between two charges.</para>
     /// <para>两次冲锋之间至少间隔的 Tick 数。</para>
     /// </summary>
@@ -593,6 +609,14 @@ public sealed class CreatureTimeDamageResource
     [UsedImplicitly]
     [TomlPropertyName("damage_per_second")]
     public float DamagePerSecond { get; set; }
+
+    /// <summary>
+    /// <para>Damage category applied by time-of-day damage.</para>
+    /// <para>时间段伤害造成的伤害类型。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("damage_type")]
+    public DamageType DamageType { get; set; } = DamageType.Physical;
 
     /// <summary>
     /// <para>

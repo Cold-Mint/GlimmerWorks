@@ -54,7 +54,8 @@ public class CreatureTimeDamageSystem : GameSystem
                 continue;
             }
 
-            var applied = creature.TakeDamage(creature.TimeDamagePerSecond);
+            var applied = creature.TakeDamage(creature.TimeDamagePerSecond,
+                creature.TimeDamageType);
             if (applied <= 0.0F)
             {
                 continue;
@@ -69,10 +70,12 @@ public class CreatureTimeDamageSystem : GameSystem
             GameWorld.Audio.PlaySound(creature.HurtSound, transform.Position);
             var isPlayer = Entities.TryGetComponent<PlayerComponent>(entity, out _);
             CombatFeedbackService.ReportDamage(transform.Position, applied,
-                isPlayer ? DamageFeedbackKind.PlayerHurt : DamageFeedbackKind.Normal);
+                isPlayer ? DamageFeedbackKind.PlayerHurt : DamageFeedbackKind.Normal,
+                creature.TimeDamageType);
             LogCat.Debug(
                 $"[TimeDamage] entity={creature.Definition.ResourceId} time={timeOfDay:F3} " +
-                $"damage={applied:F1} health={creature.Health:F1}/{creature.MaxHealth:F1}");
+                $"damage={applied:F1} type={creature.TimeDamageType} " +
+                $"health={creature.Health:F1}/{creature.MaxHealth:F1}");
         }
     }
 }

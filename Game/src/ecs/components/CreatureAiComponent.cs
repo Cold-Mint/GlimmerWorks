@@ -1,3 +1,4 @@
+using GlimmerWorks.Engine;
 using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Engine.World.Ecs;
 
@@ -47,6 +48,8 @@ public struct CreatureAiComponent : IComponent
 
     public float AttackDamage { get; set; }
 
+    public DamageType AttackDamageType { get; set; }
+
     public int AttackCooldownTicks { get; set; }
 
     public int HopIntervalTicks { get; set; }
@@ -82,6 +85,12 @@ public struct CreatureAiComponent : IComponent
     /// <para>冲锋命中玩家时造成的伤害。</para>
     /// </summary>
     public float RamDamage { get; set; }
+
+    /// <summary>
+    /// <para>Damage category dealt when a charge connects.</para>
+    /// <para>冲锋命中时造成的伤害类型。</para>
+    /// </summary>
+    public DamageType RamDamageType { get; set; }
 
     /// <summary>
     /// <para>Minimum number of ticks between two charges.</para>
@@ -172,6 +181,7 @@ public struct CreatureAiComponent : IComponent
             AttackRangeTiles = MathF.Max(0.0F, ai.AttackRangeTiles),
             ContactAttackRangeTiles = MathF.Max(0.0F, ai.ContactAttackRangeTiles),
             AttackDamage = MathF.Max(0.0F, ai.AttackDamage),
+            AttackDamageType = ai.AttackDamageType,
             AttackCooldownTicks = Math.Max(1, ai.AttackCooldownTicks),
             HopIntervalTicks = Math.Max(1, ai.HopIntervalTicks),
             JumpWhenBlocked = ai.JumpWhenBlocked,
@@ -180,6 +190,7 @@ public struct CreatureAiComponent : IComponent
             RamSpeed = MathF.Max(0.0F, ram.Speed),
             RamMaxTicks = Math.Max(1, ram.MaxTicks),
             RamDamage = MathF.Max(0.0F, ram.Damage),
+            RamDamageType = ram.DamageType,
             RamCooldownTicks = Math.Max(1, ram.CooldownTicks),
             RamTileDamage = MathF.Max(0.0F, ram.TileDamage),
             RamBreakDepthTiles = Math.Max(1, ram.BreakDepthTiles),

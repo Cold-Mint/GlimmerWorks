@@ -1,3 +1,4 @@
+using GlimmerWorks.Engine.Items.Abilities;
 using GlimmerWorks.Engine.Math;
 using GlimmerWorks.Engine.World;
 using GlimmerWorks.Engine.World.Ecs;
@@ -103,6 +104,18 @@ public sealed class ItemUseContext
     /// </para>
     /// </summary>
     public IReadOnlyList<AbilityItem> ComposedAbilities { get; init; } = [];
+
+    /// <summary>
+    /// <para>DecorationAbilityItem</para>
+    /// <para>装饰性能力物品</para>
+    /// </summary>
+    public IReadOnlyList<DecorationAbilityItem> DecorationAbilityItem { get; set; } = [];
+
+    /// <summary>
+    /// <para>AbilityItemIndex</para>
+    /// <para>能力物品的索引</para>
+    /// </summary>
+    public int AbilityItemIndex { get; set; } = 0;
 
     /// <summary>
     /// <para>Create a copy of this context with the given composed ability modules.</para>

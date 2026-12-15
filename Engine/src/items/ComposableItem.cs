@@ -1,3 +1,4 @@
+using GlimmerWorks.Engine.Items.Abilities;
 using GlimmerWorks.Engine.Mods.Resources;
 
 namespace GlimmerWorks.Engine.Items;
@@ -14,6 +15,8 @@ public class ComposableItem(ComposableItemResource resource, ItemStatus itemStat
     /// <para>已放入该可组合物品的能力物品。</para>
     /// </summary>
     public List<AbilityItem> Abilities { get; } = [];
+
+    private readonly List<DecorationAbilityItem> _decorationAbilityItems = [];
 
     public override bool HasChildItems => Abilities.Count > 0;
 
@@ -33,15 +36,24 @@ public class ComposableItem(ComposableItemResource resource, ItemStatus itemStat
         {
             materialLayer.AddRange(abilityItem.Resource.AdditionalMaterialLayers);
         }
+
         return materialLayer;
     }
 
     protected override bool DoUse(AppContext appContext, ItemUseContext context)
     {
         var composedContext = context.WithComposedAbilities(Abilities);
+        _decorationAbilityItems.Clear();
         var handled = false;
-        foreach (var abilityItem in Abilities)
+        for (var i = 0; i < composedContext.ComposedAbilities.Count; i++)
         {
+            var abilityItem = composedContext.ComposedAbilities[i];
+            if (abilityItem is DecorationAbilityItem decorationAbilityItem)
+            {
+                _decorationAbilityItems.Add(decorationAbilityItem);
+            }
+            composedContext.DecorationAbilityItem = _decorationAbilityItems;
+            composedContext.AbilityItemIndex = i;
             handled |= abilityItem.OnComposedUse(appContext, composedContext);
         }
 

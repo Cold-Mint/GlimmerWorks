@@ -25,6 +25,12 @@ public struct ProjectileComponent : IComponent
     public bool FriendlyFire { get; set; }
 
     /// <summary>
+    /// <para>Whether the projectile can damage its shooter.</para>
+    /// <para>弹丸是否可以伤害发射者自身。</para>
+    /// </summary>
+    public bool CanDamageSelf { get; set; }
+
+    /// <summary>
     /// <para>Factions the owner belonged to when the projectile was fired.</para>
     /// <para>弹丸发射时，射手所属的阵营。</para>
     /// </summary>
@@ -36,9 +42,11 @@ public struct ProjectileComponent : IComponent
     /// </summary>
     public DamageAmount[] Damages { get; set; }
 
-    public float RemainingSeconds { get; set; }
-
-    public float Radius { get; set; }
+    /// <summary>
+    /// <para>Remaining lifetime in simulation ticks.</para>
+    /// <para>剩余存在时间，单位为模拟 Tick 数。</para>
+    /// </summary>
+    public int RemainingTicks { get; set; }
 
     /// <summary>
     /// <para>Explosion radius in pixels. Zero disables the explosion.</para>
@@ -77,22 +85,22 @@ public struct ProjectileComponent : IComponent
     public ResolvedLightEmission Light { get; set; }
 
     /// <summary>
-    /// <para>Whether the projectile sticks in place on impact instead of being destroyed.</para>
-    /// <para>弹丸命中后是否黏在原地而不是立刻消失。</para>
+    /// <para>Bitmask of surfaces the projectile sticks to on impact instead of being destroyed.</para>
+    /// <para>弹丸命中后可以黏附而不是立刻消失的表面位掩码。</para>
     /// </summary>
-    public bool Sticky { get; set; }
+    public StickyTarget Sticky { get; set; }
 
     /// <summary>
-    /// <para>Timed-explosion delay in seconds before an explosive projectile detonates.</para>
-    /// <para>爆炸弹丸定时引爆前的延迟秒数。</para>
+    /// <para>Timed-explosion delay in simulation ticks before an explosive projectile detonates.</para>
+    /// <para>爆炸弹丸定时引爆前的延迟 Tick 数。</para>
     /// </summary>
-    public float FuseDelaySeconds { get; set; }
+    public int FuseDelayTicks { get; set; }
 
     /// <summary>
-    /// <para>Remaining timed-explosion time in seconds.</para>
-    /// <para>定时爆炸剩余秒数。</para>
+    /// <para>Remaining timed-explosion time in simulation ticks.</para>
+    /// <para>定时爆炸剩余 Tick 数。</para>
     /// </summary>
-    public float FuseRemainingSeconds { get; set; }
+    public int FuseRemainingTicks { get; set; }
 
     /// <summary>
     /// <para>Whether the timed explosion is currently counting down.</para>

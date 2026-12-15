@@ -35,6 +35,7 @@ public class CombatFeedbackSystem : GameSystem
         public required Vector2 WorldPosition { get; init; }
         public required long CreatedTimestamp { get; init; }
         public required DamageType DamageType { get; init; }
+        public required bool IsHeal { get; init; }
     }
 
     private readonly List<DamageNumber> _numbers = [];
@@ -106,7 +107,7 @@ public class CombatFeedbackSystem : GameSystem
             var screen = renderer.WorldToScreen(new WorldRect(
                 number.WorldPosition.X, number.WorldPosition.Y, 0.0F, 0.0F));
             var progress = (float)(age / DamageNumberLifetimeSeconds);
-            var (red, green, blue) = GetColor(number.DamageType);
+            var (red, green, blue) = GetColor(number.DamageType, number.IsHeal);
             var alpha = (byte)Math.Clamp((int)MathF.Round(255.0F * (1.0F - progress)), 0, 255);
             number.Label.Left = (int)MathF.Round(screen.Left - 18.0F);
             number.Label.Top = (int)MathF.Round(screen.Top - 14.0F - progress *
@@ -119,18 +120,21 @@ public class CombatFeedbackSystem : GameSystem
 
     private void CreateNumber(DamageFeedbackEvent feedback, long timestamp)
     {
+        var isHeal = feedback.Amount < 0.0F || feedback.Kind == DamageFeedbackKind.Heal;
         var label = new Label
         {
-            Text = feedback.Kind == DamageFeedbackKind.Normal
-                ? $"{feedback.Amount:0}"
-                : $"-{feedback.Amount:0}",
+            Text = isHeal
+                ? $"{MathF.Abs(feedback.Amount):0}"
+                : feedback.Kind == DamageFeedbackKind.Normal
+                    ? $"{feedback.Amount:0}"
+                    : $"-{feedback.Amount:0}",
             Font = AppContext.Theme.GetFont(ThemeFontKind.Small),
             MinHeight = 0,
             HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Top
         };
 
-        var (red, green, blue) = GetColor(feedback.DamageType);
+        var (red, green, blue) = GetColor(feedback.DamageType, isHeal);
         label.TextColor = new FSColor(red, green, blue, 255);
         _overlay!.Widgets.Add(label);
         _numbers.Add(new DamageNumber
@@ -138,12 +142,18 @@ public class CombatFeedbackSystem : GameSystem
             Label = label,
             WorldPosition = feedback.WorldPosition,
             CreatedTimestamp = timestamp,
-            DamageType = feedback.DamageType
+            DamageType = feedback.DamageType,
+            IsHeal = isHeal
         });
     }
 
-    private static (int Red, int Green, int Blue) GetColor(DamageType damageType)
+    private static (int Red, int Green, int Blue) GetColor(DamageType damageType, bool isHeal)
     {
+        if (isHeal)
+        {
+            return (96, 255, 128);
+        }
+
         return damageType switch
         {
             DamageType.Magical => (96, 160, 255),

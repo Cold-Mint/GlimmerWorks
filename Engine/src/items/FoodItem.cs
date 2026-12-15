@@ -1,3 +1,4 @@
+using GlimmerWorks.Engine.Items.Abilities;
 using GlimmerWorks.Engine.Mods.Resources;
 
 namespace GlimmerWorks.Engine.Items;
@@ -16,8 +17,9 @@ public class FoodItem(FoodItemResource resource, ItemStatus itemStatus)
         return ItemActions.Secondary;
     }
 
+
     protected override bool DoAbilityUse(AppContext appContext, ItemUseContext context)
     {
-        return true;
+        return false;
     }
 }

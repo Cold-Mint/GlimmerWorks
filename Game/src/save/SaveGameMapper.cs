@@ -1,5 +1,6 @@
 using System.Numerics;
 using GlimmerWorks.Engine.Items;
+using GlimmerWorks.Engine.Items.Abilities;
 using GlimmerWorks.Engine.Log;
 using GlimmerWorks.Engine.Math;
 using GlimmerWorks.Engine.Mods;
@@ -194,8 +195,8 @@ public static class SaveGameMapper
                         new TileVector(saved.X, saved.Y),
                         (TileLayerTypes)saved.Layer,
                         saved.DeviceSlot),
-                    (saved.Device ?? new SavedResourceRef()).ToResourceRef(),
-                    saved.State is null ? [] : saved.State.ToArray()));
+                    saved.Device.ToResourceRef(),
+                    saved.State.ToArray()));
             }
 
             world.CircuitRuntime.RestoreStateSnapshot(states);
@@ -329,13 +330,13 @@ public static class SaveGameMapper
         }
 
         var item = ItemFactory.Create(appContext, saved.Item.ToResourceRef(),
-            System.Math.Max(1, saved.Count));
+            Math.Max(1, saved.Count));
         if (item == null)
         {
             return null;
         }
 
-        item.CustomName = saved.CustomName ?? string.Empty;
+        item.CustomName = saved.CustomName;
         item.Durability = saved.Durability;
         item.DurabilityUpdatedTick = -1;
 

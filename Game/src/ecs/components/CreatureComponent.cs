@@ -258,19 +258,32 @@ public struct CreatureComponent : IComponent
     }
 
     /// <summary>
-    /// <para>Apply damage to the whole creature and return the amount actually applied.</para>
-    /// <para>对整个生物造成伤害，并返回实际扣除的生命值。</para>
+    /// <para>
+    /// Apply a signed health change to the whole creature. Positive values deal damage,
+    /// negative values restore health, and the non-negative amount actually applied is returned.
+    /// </para>
+    /// <para>
+    /// 对整个生物应用带符号的生命值变化。正数造成伤害，负数恢复生命值，返回实际生效的非负数量。
+    /// </para>
     /// </summary>
     public float TakeDamage(float damage, DamageType damageType)
     {
-        var applied = MathF.Min(Health, MathF.Max(0.0F, damage));
-        Health -= applied;
-        if (applied > 0.0F)
+        if (damage >= 0.0F)
         {
-            HitFlashSeconds = 0.12F;
+            var appliedDamage = MathF.Min(Health, damage);
+            Health -= appliedDamage;
+            if (appliedDamage > 0.0F)
+            {
+                HitFlashSeconds = 0.12F;
+            }
+
+            return appliedDamage;
         }
 
-        return applied;
+        var maxHealth = MathF.Max(0.0F, MaxHealth);
+        var appliedHealing = MathF.Min(MathF.Max(0.0F, maxHealth - Health), -damage);
+        Health += appliedHealing;
+        return appliedHealing;
     }
 
     /// <summary>

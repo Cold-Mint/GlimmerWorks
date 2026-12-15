@@ -1,7 +1,5 @@
-using System.Numerics;
-using GlimmerWorks.Engine;
-using GlimmerWorks.Engine.Mods;
 using GlimmerWorks.Engine.Mods.Resources;
+using GlimmerWorks.Engine.Mods.Resources.Projectile;
 using GlimmerWorks.Game.Graphics;
 
 namespace GlimmerWorks.Game.Items;

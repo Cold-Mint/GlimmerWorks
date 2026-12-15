@@ -1,6 +1,8 @@
 using GlimmerWorks.Engine.Items;
+using GlimmerWorks.Engine.Items.Abilities;
 using GlimmerWorks.Engine.Mods;
 using GlimmerWorks.Engine.Mods.Resources;
+using GlimmerWorks.Engine.Mods.Resources.Projectile;
 
 namespace GlimmerWorks.Game.Items;
 
@@ -73,18 +75,12 @@ public static class ItemFactory
         return resource switch
         {
             MiningAbilityItemResource mining => new MiningAbilityItem(mining, itemStatus),
-            ProjectileAbilityItemResource projectileAbility =>
-                new ProjectileAbilityItem(projectileAbility, itemStatus),
-            UseSoundModuleItemResource useSound => new UseSoundModuleItem(useSound, itemStatus),
-            ProjectileModuleItemResource projectile => new ProjectileModuleItem(projectile, itemStatus),
-            DamageModuleItemResource damage => new DamageModuleItem(damage, itemStatus),
-            ExplosionModuleItemResource explosion => new ExplosionModuleItem(explosion, itemStatus),
-            SpreadAngleModuleItemResource spread => new SpreadAngleModuleItem(spread, itemStatus),
-            ProjectileCountModuleItemResource projectileCount =>
-                new ProjectileCountModuleItem(projectileCount, itemStatus),
-            StickyModuleItemResource sticky => new StickyModuleItem(sticky, itemStatus),
-            TimedExplosionModuleItemResource timedExplosion =>
-                new TimedExplosionModuleItem(timedExplosion, itemStatus),
+            LauncherAbilityItemResource projectileAbility =>
+                new LauncherAbilityItem(projectileAbility, itemStatus),
+            ProjectileDecorationAbilityResource projectileDecorationAbility => new ProjectileDecorationAbilityItem(
+                projectileDecorationAbility, itemStatus),
+            AbilityDecorationResource abilityDecorationResource => new AbilityDecorationItem(
+                abilityDecorationResource, itemStatus),
             MeleeAbilityItemResource melee => new MeleeAbilityItem(melee, itemStatus),
             FoodItemResource food => new FoodItem(food, itemStatus),
             ComposableItemResource composable => new ComposableItem(composable, itemStatus),

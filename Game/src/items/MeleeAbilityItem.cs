@@ -1,4 +1,5 @@
 using GlimmerWorks.Engine.Items;
+using GlimmerWorks.Engine.Items.Abilities;
 using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Game.World;
 using AppContext = GlimmerWorks.Engine.AppContext;
@@ -7,7 +8,7 @@ namespace GlimmerWorks.Game.Items;
 
 /// <summary>
 /// <para>
-/// A runtime melee ability. It damages every creature whose body overlaps an offset
+/// A runtime meleeAbility. It damages every creature whose body overlaps an offset
 /// rectangle in front of the user.
 /// </para>
 /// <para>
@@ -21,6 +22,7 @@ public class MeleeAbilityItem(MeleeAbilityItemResource resource, ItemStatus item
     {
         return ItemActions.Main;
     }
+
 
     protected override bool DoAbilityUse(AppContext appContext, ItemUseContext context)
     {

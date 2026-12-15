@@ -344,14 +344,17 @@ public class GameScene(
         AddStartingItem(inventory, "melee_ability_item", "wooden_club", 1);
         AddStartingItem(inventory, "item_preset", "starting_stone_pickaxe", 1);
         AddStartingItem(inventory, "tile_item", "refactor_table_item", 1);
-        // Monster weapons for testing.
-        // 用于测试的怪物武器。
+        // Monster weapons and projectile decorations for testing.
+        // 用于测试的怪物武器和抛射体装饰模块。
         AddStartingItem(inventory, "item_preset", "pistol", 1);
         AddStartingItem(inventory, "item_preset", "skeleton_bomb_launcher", 1);
-        AddStartingItem(inventory, "spread_angle_module", "spread_angle", 1);
-        AddStartingItem(inventory, "projectile_count_module", "projectile_count", 1);
-        AddStartingItem(inventory, "sticky_module", "sticky", 1);
-        AddStartingItem(inventory, "timed_explosion_module", "timed_explosion", 1);
+        AddStartingItem(inventory, "projectile_decoration_item", "sticky", 1);
+        AddStartingItem(inventory, "projectile_decoration_item", "accelerator", 1);
+        AddStartingItem(inventory, "projectile_decoration_item", "projectile_count", 1);
+        AddStartingItem(inventory, "projectile_decoration_item", "spread_angle", 1);
+        AddStartingItem(inventory, "ability_decoration_item", "cooldown_reduction", 1);
+        AddStartingItem(inventory, "ability_decoration_item", "durability_saver", 1);
+        AddStartingItem(inventory, "ability_decoration_item", "decay_resistance", 1);
     }
 
     private void AddStartingItem(PlayerInventory inventory, string resourceType, string resourceId,

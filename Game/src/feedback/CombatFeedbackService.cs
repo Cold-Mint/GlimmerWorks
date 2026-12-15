@@ -12,7 +12,8 @@ public enum DamageFeedbackKind
 {
     Normal,
     PlayerHurt,
-    Explosion
+    Explosion,
+    Heal
 }
 
 /// <summary>
@@ -39,13 +40,13 @@ public static class CombatFeedbackService
     public static void ReportDamage(Vector2 worldPosition, float amount, DamageFeedbackKind kind,
         DamageType damageType)
     {
-        if (amount <= 0.0F)
+        if (amount == 0.0F)
         {
             return;
         }
 
         DamageEvents.Enqueue(new DamageFeedbackEvent(worldPosition, amount, kind, damageType));
-        if (kind == DamageFeedbackKind.PlayerHurt)
+        if (amount > 0.0F && kind == DamageFeedbackKind.PlayerHurt)
         {
             ReportShake(3.0F);
         }

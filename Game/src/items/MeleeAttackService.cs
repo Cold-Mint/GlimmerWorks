@@ -35,7 +35,7 @@ public static class MeleeAttackService
         float damage, DamageType damageType, Vector2 hitboxSize, Vector2 hitboxOffset,
         bool rotateToCursor = false, bool friendlyFire = true)
     {
-        if (damage <= 0.0F || hitboxSize.X <= 0.0F || hitboxSize.Y <= 0.0F)
+        if (damage == 0.0F || hitboxSize.X <= 0.0F || hitboxSize.Y <= 0.0F)
         {
             return false;
         }
@@ -111,14 +111,25 @@ public static class MeleeAttackService
             }
 
             world.EntityManager.SetComponent(entity, creature);
-            world.Audio.PlaySound(creature.HurtSound, transform.Position);
             var isPlayer = world.EntityManager.TryGetComponent<PlayerComponent>(entity, out _);
-            CombatFeedbackService.ReportDamage(transform.Position, applied,
-                isPlayer ? DamageFeedbackKind.PlayerHurt : DamageFeedbackKind.Normal,
-                damageType);
-            LogCat.Debug(
-                $"[Melee] hit creature={creature.Definition.ResourceId} damage={applied:F1} " +
-                $"type={damageType} health={creature.Health:F1}/{creature.MaxHealth:F1}");
+            if (damage > 0.0F)
+            {
+                world.Audio.PlaySound(creature.HurtSound, transform.Position);
+                CombatFeedbackService.ReportDamage(transform.Position, applied,
+                    isPlayer ? DamageFeedbackKind.PlayerHurt : DamageFeedbackKind.Normal,
+                    damageType);
+                LogCat.Debug(
+                    $"[Melee] hit creature={creature.Definition.ResourceId} damage={applied:F1} " +
+                    $"type={damageType} health={creature.Health:F1}/{creature.MaxHealth:F1}");
+            }
+            else
+            {
+                CombatFeedbackService.ReportDamage(transform.Position, -applied,
+                    DamageFeedbackKind.Heal, damageType);
+                LogCat.Debug(
+                    $"[Melee] heal creature={creature.Definition.ResourceId} heal={applied:F1} " +
+                    $"type={damageType} health={creature.Health:F1}/{creature.MaxHealth:F1}");
+            }
         }
 
         return true;

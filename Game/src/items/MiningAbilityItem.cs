@@ -1,6 +1,7 @@
 using System.Numerics;
 using GlimmerWorks.Engine;
 using GlimmerWorks.Engine.Items;
+using GlimmerWorks.Engine.Items.Abilities;
 using GlimmerWorks.Engine.Log;
 using GlimmerWorks.Engine.Math;
 using GlimmerWorks.Engine.Mods.Resources;
@@ -82,6 +83,7 @@ public class MiningAbilityItem(MiningAbilityItemResource resource, ItemStatus it
     }
 
     protected override bool DoAbilityUse(AppContext appContext, ItemUseContext context)
+
     {
         if (
             Resource.MineableLayers == 0 ||

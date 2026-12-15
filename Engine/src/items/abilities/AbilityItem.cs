@@ -1,6 +1,6 @@
 using GlimmerWorks.Engine.Mods.Resources;
 
-namespace GlimmerWorks.Engine.Items;
+namespace GlimmerWorks.Engine.Items.Abilities;
 
 /// <summary>
 /// <para>Non-generic base for runtime items that provide an ability.</para>
@@ -29,6 +29,12 @@ public abstract class AbilityItem(AbilityItemResource resource, ItemStatus itemS
     /// <para>Use this ability while it is inserted into a composable item.</para>
     /// <para>在该能力物品被放入可组合物品后使用它。</para>
     /// </summary>
+    /// <summary>
+    /// <para>Run the concrete ability effect after the common checks passed.</para>
+    /// <para>通用检查通过后执行具体能力效果。</para>
+    /// </summary>
+    protected abstract bool DoAbilityUse(AppContext appContext, ItemUseContext context);
+
     public override bool OnComposedUse(AppContext appContext, ItemUseContext context)
     {
         if (ItemStatus.Count <= 0 ||
@@ -60,12 +66,6 @@ public abstract class AbilityItem(AbilityItemResource resource, ItemStatus itemS
 
         return true;
     }
-
-    /// <summary>
-    /// <para>Run the concrete ability effect after the common checks passed.</para>
-    /// <para>通用检查通过后执行具体能力效果。</para>
-    /// </summary>
-    protected abstract bool DoAbilityUse(AppContext appContext, ItemUseContext context);
 }
 
 /// <summary>

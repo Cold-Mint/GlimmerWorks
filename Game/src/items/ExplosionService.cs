@@ -25,7 +25,8 @@ public static class ExplosionService
 {
     public static void Explode(GameWorldContext world, Vector2 center, float radius,
         float creatureDamage, DamageType creatureDamageType, float tileDamage, Entity owner,
-        IReadOnlyList<ResourceRef>? ownerFactions, bool friendlyFire, ResourceRef? sound)
+        IReadOnlyList<ResourceRef>? ownerFactions, bool friendlyFire, bool canDamageSelf,
+        ResourceRef? sound)
     {
         if (radius <= 0.0F)
         {
@@ -39,10 +40,10 @@ public static class ExplosionService
 
         CombatFeedbackService.ReportShake(6.0F);
 
-        if (creatureDamage > 0.0F)
+        if (creatureDamage != 0.0F)
         {
             DamageCreatures(world, center, radius, creatureDamage, creatureDamageType, owner,
-                ownerFactions, friendlyFire);
+                ownerFactions, friendlyFire, canDamageSelf);
         }
 
         if (tileDamage > 0.0F)
@@ -57,17 +58,22 @@ public static class ExplosionService
 
     private static void DamageCreatures(GameWorldContext world, Vector2 center, float radius,
         float damage, DamageType damageType, Entity owner,
-        IReadOnlyList<ResourceRef>? ownerFactions, bool friendlyFire)
+        IReadOnlyList<ResourceRef>? ownerFactions, bool friendlyFire, bool canDamageSelf)
     {
         var creatures = new List<Entity>();
         world.EntityManager.Query<Transform2D, CreatureComponent>(creatures);
         foreach (var entity in creatures)
         {
-            if (entity == owner ||
-                !world.EntityManager.IsAlive(entity) ||
+            if (!world.EntityManager.IsAlive(entity) ||
                 !world.EntityManager.TryGetComponent<Transform2D>(entity, out var transform) ||
                 !world.EntityManager.TryGetComponent<CreatureComponent>(entity, out var creature) ||
                 creature.IsDead)
+            {
+                continue;
+            }
+
+            var isOwner = entity == owner;
+            if (isOwner && !canDamageSelf)
             {
                 continue;
             }
@@ -78,7 +84,7 @@ public static class ExplosionService
                 continue;
             }
 
-            if (!friendlyFire &&
+            if (!isOwner && !friendlyFire &&
                 FactionService.IsFriendly(world.AppContext.DataRepository, ownerFactions,
                     creature.Factions))
             {
@@ -92,14 +98,25 @@ public static class ExplosionService
             }
 
             world.EntityManager.SetComponent(entity, creature);
-            world.Audio.PlaySound(creature.HurtSound, transform.Position);
             var isPlayer = world.EntityManager.TryGetComponent<PlayerComponent>(entity, out _);
-            CombatFeedbackService.ReportDamage(transform.Position, applied,
-                isPlayer ? DamageFeedbackKind.PlayerHurt : DamageFeedbackKind.Explosion,
-                damageType);
-            LogCat.Debug(
-                $"[Explosion] hit creature={creature.Definition.ResourceId} damage={applied:F1} " +
-                $"type={damageType} health={creature.Health:F1}/{creature.MaxHealth:F1}");
+            if (damage > 0.0F)
+            {
+                world.Audio.PlaySound(creature.HurtSound, transform.Position);
+                CombatFeedbackService.ReportDamage(transform.Position, applied,
+                    isPlayer ? DamageFeedbackKind.PlayerHurt : DamageFeedbackKind.Explosion,
+                    damageType);
+                LogCat.Debug(
+                    $"[Explosion] hit creature={creature.Definition.ResourceId} damage={applied:F1} " +
+                    $"type={damageType} health={creature.Health:F1}/{creature.MaxHealth:F1}");
+            }
+            else
+            {
+                CombatFeedbackService.ReportDamage(transform.Position, -applied,
+                    DamageFeedbackKind.Heal, damageType);
+                LogCat.Debug(
+                    $"[Explosion] heal creature={creature.Definition.ResourceId} heal={applied:F1} " +
+                    $"type={damageType} health={creature.Health:F1}/{creature.MaxHealth:F1}");
+            }
         }
     }
 

@@ -5,6 +5,7 @@ using GlimmerWorks.Engine.World.Ecs;
 using GlimmerWorks.Game.Audio;
 using GlimmerWorks.Game.Ecs.systems;
 using GlimmerWorks.Game.Items;
+using GlimmerWorks.Game.Particles;
 using GlimmerWorks.Game.Ui;
 using GlimmerWorks.Game.World.Lighting;
 
@@ -23,6 +24,12 @@ public sealed class GameWorldContext(
     public RenderSnapshotState RenderSnapshot { get; } = new();
 
     /// <summary>
+    /// <para>World-space visual particle simulation.</para>
+    /// <para>世界空间视觉粒子模拟。</para>
+    /// </summary>
+    public ParticleSimulation Particles { get; } = new(appContext);
+
+    /// <summary>
     /// <para>Current screen-shake amplitude in screen pixels.</para>
     /// <para>当前屏幕震动幅度（屏幕像素）。</para>
     /// </summary>
@@ -34,17 +41,17 @@ public sealed class GameWorldContext(
     /// </summary>
     public CircuitVisualState CircuitVisual { get; } = new();
 
-    private long _currentTick;
+    private long _GlobalTick;
 
     /// <summary>
     /// <para>The latest simulation tick, used by time-based item durability.</para>
     /// <para>最近的模拟 Tick，用于物品的时间耐久损耗。</para>
     /// </summary>
-    public long CurrentTick => Volatile.Read(ref _currentTick);
+    public long GlobalTick => Volatile.Read(ref _GlobalTick);
 
-    internal void SetCurrentTick(long tick)
+    internal void SetGlobalTick(long tick)
     {
-        Volatile.Write(ref _currentTick, tick);
+        Volatile.Write(ref _GlobalTick, tick);
     }
 
     /// <summary>

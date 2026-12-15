@@ -134,7 +134,7 @@ public class CraftingStationSystem : GameSystem
                 PopulateWorldContainerLoot(tile, storage);
             }
 
-            ItemDurabilityService.UpdateContainer(GameWorld, storage, GameWorld.CurrentTick);
+            ItemDurabilityService.UpdateContainer(GameWorld, storage, GameWorld.GlobalTick);
         }
 
         var context = new ToolWindowContext

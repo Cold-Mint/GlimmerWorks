@@ -66,6 +66,19 @@ public class ProjectileDecorationAbilityResource : AbilityItemResource
     public bool? CanDamageSelf { get; set; }
 
     /// <summary>
+    /// <para>
+    /// Overrides whether the projectile material rotates so the texture's top edge points
+    /// along the projectile's movement direction.
+    /// </para>
+    /// <para>
+    /// 覆盖抛射体材质是否旋转，使纹理上方朝向抛射体的移动方向。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("rotate_material_to_velocity")]
+    public bool? RotateMaterialToVelocity { get; set; }
+
+    /// <summary>
     /// <para>Multiplier applied to direct projectile damage before damage delta is added.</para>
     /// <para>在加上伤害变化量之前，作用于抛射体直接伤害的倍率。</para>
     /// </summary>

@@ -55,6 +55,11 @@ public class SpriteRenderSystem : GameSystem
             }
 
             var position = renderTransform.Interpolate(alpha) + offset;
+            if (sprite.TrailLength > 0.0F)
+            {
+                DrawTrail(renderer, position, sprite);
+            }
+
             if (sprite.MaterialLayers is { Count: > 0 } materialLayers)
             {
                 var scale = sprite.MaterialScale > 0.0001F ? sprite.MaterialScale : 1.0F;
@@ -71,12 +76,19 @@ public class SpriteRenderSystem : GameSystem
 
                     var layerWidth = texture.Width * scale;
                     var layerHeight = texture.Height * scale;
+                    var layerOffset = new Vector2(layer.OffsetPixels.X, layer.OffsetPixels.Y) * scale;
+                    if (MathF.Abs(sprite.RotationDegrees) > 0.0001F)
+                    {
+                        layerOffset = RotateVector(layerOffset, sprite.RotationDegrees);
+                    }
+
                     var layerRect = new WorldRect(
-                        position.X + layer.OffsetPixels.X * scale - layerWidth * 0.5F,
-                        position.Y + layer.OffsetPixels.Y * scale - layerHeight * 0.5F,
+                        position.X + layerOffset.X - layerWidth * 0.5F,
+                        position.Y + layerOffset.Y - layerHeight * 0.5F,
                         layerWidth,
                         layerHeight);
-                    renderer.DrawMaterialWorld(material, layerRect, layerTint);
+                    renderer.DrawMaterialWorld(material, layerRect, layerTint,
+                        rotationDegrees: sprite.RotationDegrees);
                 }
 
                 continue;
@@ -94,11 +106,60 @@ public class SpriteRenderSystem : GameSystem
                 // White is the neutral tint: let the material apply its own color.
                 // 白色视为中性染色：让材质使用自己的默认颜色。
                 var tint = sprite.Tint == new Color(255, 255, 255, 255) ? (Color?)null : sprite.Tint;
-                renderer.DrawMaterialWorld(material, worldRect, tint);
+                renderer.DrawMaterialWorld(material, worldRect, tint,
+                    rotationDegrees: sprite.RotationDegrees);
                 continue;
             }
 
             renderer.FillWorldRectangle(worldRect, sprite.Tint);
         }
+    }
+
+    private static void DrawTrail(Renderer2D renderer, Vector2 position, SpriteComponent sprite)
+    {
+        var radians = sprite.RotationDegrees * (MathF.PI / 180.0F);
+        // Texture top is the facing direction (+Y rotated counter-clockwise).
+        // 纹理上方为朝向方向（+Y 逆时针旋转后的方向）。
+        var forward = new Vector2(-MathF.Sin(radians), MathF.Cos(radians));
+        var scale = sprite.MaterialScale > 0.0001F ? sprite.MaterialScale : 1.0F;
+        var trailLength = MathF.Max(0.0F, sprite.TrailLength) * scale;
+        if (trailLength <= 0.0001F)
+        {
+            return;
+        }
+
+        var head = position;
+        var tail = position - forward * trailLength;
+        var screenHead = renderer.WorldToScreen(new WorldRect(head.X, head.Y, 0.0F, 0.0F));
+        var screenTail = renderer.WorldToScreen(new WorldRect(tail.X, tail.Y, 0.0F, 0.0F));
+        var headPoint = new Vector2(screenHead.Left, screenHead.Top);
+        var tailPoint = new Vector2(screenTail.Left, screenTail.Top);
+        var trailColor = sprite.TrailColor;
+        var baseThickness = MathF.Max(1.0F,
+            MathF.Max(1.0F, sprite.Size.X) * 0.28F * renderer.CameraZoom);
+        const int segments = 3;
+        for (var segment = 0; segment < segments; segment++)
+        {
+            var t0 = segment / (float)segments;
+            var t1 = (segment + 1) / (float)segments;
+            var start = Vector2.Lerp(tailPoint, headPoint, t0);
+            var end = Vector2.Lerp(tailPoint, headPoint, t1);
+            var alphaRatio = (segment + 1) / (float)segments;
+            var alpha = (byte)Math.Clamp(
+                (int)MathF.Round(trailColor.A * alphaRatio), 0, 255);
+            var color = new Color(trailColor.R, trailColor.G, trailColor.B, alpha);
+            renderer.DrawLine(start, end, color,
+                MathF.Max(1.0F, baseThickness * alphaRatio));
+        }
+    }
+
+    private static Vector2 RotateVector(Vector2 vector, float degrees)
+    {
+        var radians = degrees * (MathF.PI / 180.0F);
+        var cosine = MathF.Cos(radians);
+        var sine = MathF.Sin(radians);
+        return new Vector2(
+            vector.X * cosine - vector.Y * sine,
+            vector.X * sine + vector.Y * cosine);
     }
 }

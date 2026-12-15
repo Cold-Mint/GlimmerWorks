@@ -52,12 +52,51 @@ public class ProjectileResource : Resource
     public bool CanDamageSelf { get; set; }
 
     /// <summary>
+    /// <para>
+    /// Whether the projectile material rotates so the texture's top edge points along the
+    /// projectile's movement direction.
+    /// </para>
+    /// <para>
+    /// 抛射体材质是否旋转，使纹理上方朝向抛射体的移动方向。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("rotate_material_to_velocity")]
+    public bool RotateMaterialToVelocity { get; set; }
+
+    /// <summary>
     /// <para>Base direct damage dealt when the projectile hits a creature.</para>
     /// <para>抛射体命中生物时造成的基础直接伤害。</para>
     /// </summary>
     [UsedImplicitly]
     [TomlPropertyName("damage")]
     public float Damage { get; set; }
+
+    /// <summary>
+    /// <para>
+    /// Mining damage dealt when the projectile hits a tile. When unset, the projectile uses
+    /// its positive direct damage instead.
+    /// </para>
+    /// <para>
+    /// 抛射体命中瓦片时造成的挖掘伤害。未设置时改用其正的直接伤害。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("tile_damage")]
+    public float? TileDamage { get; set; }
+
+    /// <summary>
+    /// <para>
+    /// Whether the projectile automatically detonates when it hits a solid target or expires.
+    /// Set false to require an explicit detonation ability.
+    /// </para>
+    /// <para>
+    /// 抛射体命中实体目标或寿命结束时是否自动引爆。设为 false 时需要由引爆能力触发。
+    /// </para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("auto_detonate")]
+    public bool AutoDetonate { get; set; } = true;
 
     /// <summary>
     /// <para>Damage category of the base direct damage.</para>
@@ -129,6 +168,22 @@ public class ProjectileResource : Resource
     public ResourceRef ExplosionSound { get; set; } = new();
 
     /// <summary>
+    /// <para>Length of the fading trail drawn behind this projectile, in pixels. Zero disables the trail.</para>
+    /// <para>绘制在抛射体后方的渐隐拖尾长度（像素）。为零表示不绘制拖尾。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("trail_length_pixels")]
+    public float TrailLengthPixels { get; set; }
+
+    /// <summary>
+    /// <para>Particle effect played when this projectile hits a tile or creature.</para>
+    /// <para>该抛射体命中瓦片或生物时播放的粒子效果。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("impact_effect")]
+    public ResourceRef ImpactEffect { get; set; } = new();
+
+    /// <summary>
     /// <para>
     /// Material layers used to draw this projectile, in draw order. Layer textures define
     /// the projectile size, color and light emission.
@@ -148,6 +203,12 @@ public class ProjectileResource : Resource
             !string.IsNullOrEmpty(ExplosionSound.ResourceId))
         {
             ExplosionSound.RequesterPackId = selfPackId;
+        }
+
+        if (!string.IsNullOrEmpty(ImpactEffect.ResourceType) ||
+            !string.IsNullOrEmpty(ImpactEffect.ResourceId))
+        {
+            ImpactEffect.RequesterPackId = selfPackId;
         }
 
         foreach (var layer in MaterialLayerList)

@@ -43,6 +43,18 @@ public struct ProjectileComponent : IComponent
     public DamageAmount[] Damages { get; set; }
 
     /// <summary>
+    /// <para>Mining damage dealt when the projectile hits a tile.</para>
+    /// <para>抛射体命中瓦片时造成的挖掘伤害。</para>
+    /// </summary>
+    public float TileDamage { get; set; }
+
+    /// <summary>
+    /// <para>Whether the projectile automatically detonates on impact or expiry.</para>
+    /// <para>抛射体命中或寿命结束时是否自动引爆。</para>
+    /// </summary>
+    public bool AutoDetonate { get; set; }
+
+    /// <summary>
     /// <para>Remaining lifetime in simulation ticks.</para>
     /// <para>剩余存在时间，单位为模拟 Tick 数。</para>
     /// </summary>
@@ -79,6 +91,12 @@ public struct ProjectileComponent : IComponent
     public ResourceRef ExplosionSound { get; set; }
 
     /// <summary>
+    /// <para>Particle effect played when the projectile hits a tile or creature.</para>
+    /// <para>弹丸命中瓦片或生物时播放的粒子效果。</para>
+    /// </summary>
+    public ResourceRef ImpactEffect { get; set; }
+
+    /// <summary>
     /// <para>Light emitted by the projectile while it travels.</para>
     /// <para>弹丸飞行时发出的光照。</para>
     /// </summary>
@@ -89,6 +107,17 @@ public struct ProjectileComponent : IComponent
     /// <para>弹丸命中后可以黏附而不是立刻消失的表面位掩码。</para>
     /// </summary>
     public StickyTarget Sticky { get; set; }
+
+    /// <summary>
+    /// <para>
+    /// Whether the projectile material rotates so the texture's top edge points along the
+    /// projectile's velocity.
+    /// </para>
+    /// <para>
+    /// 弹丸材质是否旋转，使纹理上方朝向弹丸的移动速度方向。
+    /// </para>
+    /// </summary>
+    public bool RotateMaterialToVelocity { get; set; }
 
     /// <summary>
     /// <para>Timed-explosion delay in simulation ticks before an explosive projectile detonates.</para>

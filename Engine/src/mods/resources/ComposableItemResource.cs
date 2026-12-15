@@ -28,4 +28,18 @@ public class ComposableItemResource : ItemResource
     [UsedImplicitly]
     [TomlPropertyName("max_ability_slots")]
     public int MaxAbilitySlots { get; set; } = 1;
+
+    /// <summary>
+    /// <para>The prompt sound played when it returns false upon execution</para>
+    /// <para>当执行时返回false时播放的提示音</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("error_sound")]
+    public ResourceRef ErrorSound { get; set; } = new();
+
+    public override void BeforeRegister(string selfPackId)
+    {
+        base.BeforeRegister(selfPackId);
+        SetRequesterPackId(ErrorSound, selfPackId);
+    }
 }

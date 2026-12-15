@@ -36,12 +36,4 @@ public class WireCutterItemResource : ItemResource
     [UsedImplicitly]
     [TomlPropertyName("cut_range")]
     public float CutRange { get; set; } = 6.0F;
-
-    /// <summary>
-    /// <para>Cooldown between cuts, in ticks.</para>
-    /// <para>两次剪切之间的冷却 Tick 数。</para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("cut_cooldown_ticks")]
-    public int CutCooldownTicks { get; set; } = 2;
 }

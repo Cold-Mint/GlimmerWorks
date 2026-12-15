@@ -1,5 +1,6 @@
 using GlimmerWorks.Engine.Items.Abilities;
 using GlimmerWorks.Engine.Math;
+using GlimmerWorks.Engine.Mods;
 using GlimmerWorks.Engine.World;
 using GlimmerWorks.Engine.World.Ecs;
 
@@ -57,19 +58,13 @@ public sealed class ItemUseContext
     /// <para>The global simulation tick for this use.</para>
     /// <para>本次使用对应的全局模拟 Tick。</para>
     /// </summary>
-    public long CurrentTick { get; init; }
+    public long GlobalTick { get; init; }
 
     /// <summary>
     /// <para>The orientation requested for a placeable tile.</para>
     /// <para>可放置瓦片请求的方向。</para>
     /// </summary>
     public TileRotation PlacementRotation { get; init; } = TileRotation.Deg0;
-
-    /// <summary>
-    /// <para>Shared ability cooldown state used by every item ability.</para>
-    /// <para>所有物品能力共用的冷却状态。</para>
-    /// </summary>
-    public AbilityCooldownService? Cooldowns { get; init; }
 
     /// <summary>
     /// <para>
@@ -94,15 +89,11 @@ public sealed class ItemUseContext
     public Func<float, float>? AdjustMagic { get; init; }
 
     /// <summary>
-    /// <para>
-    /// Ability modules currently installed in the composable item that is being used.
-    /// Active modules can inspect passive modules here to build their composed behavior.
-    /// </para>
-    /// <para>
-    /// 当前使用的可组合物品中已安装的能力模块。主动模块可以在这里查找被动模块，
-    /// 以组合出自己的行为参数。
-    /// </para>
+    /// <para>Play a non-spatial sound effect for this item use, when supported by the world.</para>
+    /// <para>在支持的世界中为本次物品使用播放非空间音效。</para>
     /// </summary>
+    public Action<ResourceRef>? PlaySound2D { get; init; }
+    
     public IReadOnlyList<AbilityItem> ComposedAbilities { get; init; } = [];
 
     /// <summary>
@@ -115,7 +106,7 @@ public sealed class ItemUseContext
     /// <para>AbilityItemIndex</para>
     /// <para>能力物品的索引</para>
     /// </summary>
-    public int AbilityItemIndex { get; set; } = 0;
+    public int AbilityItemIndex { get; set; }
 
     /// <summary>
     /// <para>Create a copy of this context with the given composed ability modules.</para>
@@ -132,11 +123,11 @@ public sealed class ItemUseContext
             ItemAction = ItemAction,
             UseRangeTiles = UseRangeTiles,
             DeltaSeconds = DeltaSeconds,
-            CurrentTick = CurrentTick,
+            GlobalTick = GlobalTick,
             PlacementRotation = PlacementRotation,
-            Cooldowns = Cooldowns,
             AdjustHunger = AdjustHunger,
             AdjustMagic = AdjustMagic,
+            PlaySound2D = PlaySound2D,
             ComposedAbilities = abilities
         };
     }

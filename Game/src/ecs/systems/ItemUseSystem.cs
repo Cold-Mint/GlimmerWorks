@@ -22,8 +22,6 @@ public class ItemUseSystem : GameSystem
 {
     private int _useHeld;
     private int _rotateRequested;
-    private long _currentTick;
-    private readonly AbilityCooldownService _cooldowns = new();
 
     private ResourceRef? _emptyUseItemDefinition;
     private BaseItem? _emptyUseItem;
@@ -113,7 +111,6 @@ public class ItemUseSystem : GameSystem
 
     public override void OnTick(long deltaMs, long globalTick)
     {
-        Volatile.Write(ref _currentTick, globalTick);
         HandleRotationRequest();
 
         var button = Volatile.Read(ref _useHeld);
@@ -235,7 +232,7 @@ public class ItemUseSystem : GameSystem
         var countBefore = item.Count;
         if (ItemUseService.TryUse(World, GameWorld.PlayerEntity, item, tile,
                 collider.ToBodyCollider(playerPosition), deltaSeconds,
-                Volatile.Read(ref _currentTick), action, _cooldowns,
+                GameWorld.GlobalTick, action,
                 placementRotation: GameWorld.PlacementRotation))
         {
             if (item.Count < countBefore)
@@ -312,7 +309,7 @@ public class ItemUseSystem : GameSystem
         // 默认物品使用独立冷却，避免手持物品拒绝操作时占用冷却并挡住空手使用。
         ItemUseService.TryUse(World, GameWorld.PlayerEntity, emptyItem, tile,
             collider.ToBodyCollider(playerPosition), deltaSeconds,
-            Volatile.Read(ref _currentTick), ItemActions.Main, _cooldowns,
+            GameWorld.GlobalTick, ItemActions.Main,
             placementRotation: GameWorld.PlacementRotation);
     }
 

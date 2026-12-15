@@ -48,7 +48,19 @@ public class RenderSnapshotSystem : GameSystem
         {
             var transform = Entities.GetComponent<Transform2D>(entity);
             transforms[entity] = new RenderTransform(transform.PreviousPosition, transform.Position);
-            sprites[entity] = Entities.GetComponent<SpriteComponent>(entity);
+            var sprite = Entities.GetComponent<SpriteComponent>(entity);
+            if (Entities.TryGetComponent<ProjectileComponent>(entity, out var projectile) &&
+                projectile.RotateMaterialToVelocity &&
+                Entities.TryGetComponent<VelocityComponent>(entity, out var velocity) &&
+                velocity.Value.LengthSquared() > 0.0001F)
+            {
+                // Texture top is +Y; rotate it toward the projectile velocity direction.
+                // 纹理上方为 +Y；将其旋转到抛射体的速度方向。
+                sprite.RotationDegrees = MathF.Atan2(velocity.Value.Y, velocity.Value.X) *
+                                         (180.0F / MathF.PI) - 90.0F;
+            }
+
+            sprites[entity] = sprite;
         }
 
         // Assembled creatures are drawn part by part. Their whole-creature SpriteComponent,
@@ -197,6 +209,7 @@ public class RenderSnapshotSystem : GameSystem
             Transforms = transforms,
             Sprites = sprites,
             PartSprites = partSprites,
+            Particles = GameWorld.Particles.CreateRenderSnapshot(),
             HasPlayer = hasPlayer,
             PlayerEntity = playerEntity,
             PlayerPrevious = playerTransform.PreviousPosition,

@@ -151,9 +151,14 @@ public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu
     /// <para>把材质绘制到世界空间矩形中。</para>
     /// </summary>
     public void DrawMaterialWorld(Material? material, WorldRect destination, Color? tint = null,
-        RectF? source = null, TileRotation rotation = TileRotation.Deg0)
+        RectF? source = null, TileRotation rotation = TileRotation.Deg0,
+        float rotationDegrees = 0.0F)
     {
-        DrawMaterial(material, WorldToScreen(destination), tint, source, rotation);
+        // World +Y points up while screen +Y points down, so a CCW world rotation uses a
+        // negated screen-space rotation angle.
+        // 世界坐标 +Y 向上而屏幕坐标 +Y 向下，因此世界空间逆时针旋转对应相反的屏幕旋转角。
+        DrawMaterial(material, WorldToScreen(destination), tint, source, rotation,
+            -rotationDegrees * (MathF.PI / 180.0F));
     }
 
     /// <summary>
@@ -263,7 +268,8 @@ public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu
     ///<para>可选的纹理源矩形（像素坐标）。</para>
     /// </param>
     public void DrawMaterial(Material? material, RectF destination, Color? tint = null,
-        RectF? source = null, TileRotation rotation = TileRotation.Deg0)
+        RectF? source = null, TileRotation rotation = TileRotation.Deg0,
+        float rotationRadians = 0.0F)
     {
         if (!_begun || material?.Texture == null || material.Pipeline == null ||
             destination.Width <= 0 || destination.Height <= 0)
@@ -314,12 +320,23 @@ public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu
         var (uvTopLeft, uvTopRight, uvBottomRight, uvBottomLeft) =
             RotateUvs(uvMin, uvMax, rotation);
         var firstVertexByteOffset = _materialVertexByteCount;
+        var topLeft = new Vector2(destination.Left, destination.Top);
+        var topRight = new Vector2(destination.Right, destination.Top);
+        var bottomRight = new Vector2(destination.Right, destination.Bottom);
+        var bottomLeft = new Vector2(destination.Left, destination.Bottom);
+        if (MathF.Abs(rotationRadians) > 0.0001F)
+        {
+            var center = new Vector2(
+                (destination.Left + destination.Right) * 0.5F,
+                (destination.Top + destination.Bottom) * 0.5F);
+            topLeft = RotatePoint(topLeft, center, rotationRadians);
+            topRight = RotatePoint(topRight, center, rotationRadians);
+            bottomRight = RotatePoint(bottomRight, center, rotationRadians);
+            bottomLeft = RotatePoint(bottomLeft, center, rotationRadians);
+        }
 
         AddMaterialQuad(
-            new Vector2(destination.Left, destination.Top),
-            new Vector2(destination.Right, destination.Top),
-            new Vector2(destination.Right, destination.Bottom),
-            new Vector2(destination.Left, destination.Bottom),
+            topLeft, topRight, bottomRight, bottomLeft,
             uvTopLeft, uvTopRight, uvBottomRight, uvBottomLeft, layout);
 
         // A primitive drawn after this material must start a new batch.
@@ -1084,6 +1101,16 @@ public sealed class Renderer2D(GameAppContext appContext, GpuResourcesHolder gpu
             TileRotation.Deg270 => (topRight, bottomRight, bottomLeft, topLeft),
             _ => (topLeft, topRight, bottomRight, bottomLeft)
         };
+    }
+
+    private static Vector2 RotatePoint(Vector2 point, Vector2 center, float radians)
+    {
+        var delta = point - center;
+        var cosine = MathF.Cos(radians);
+        var sine = MathF.Sin(radians);
+        return center + new Vector2(
+            delta.X * cosine - delta.Y * sine,
+            delta.X * sine + delta.Y * cosine);
     }
 
     private void AddMaterialQuad(Vector2 topLeft, Vector2 topRight, Vector2 bottomRight,

@@ -27,23 +27,23 @@ public sealed class CraftingJob
 
     public int DurationTicks { get; }
 
-    public bool IsComplete(long currentTick)
+    public bool IsComplete(long GlobalTick)
     {
-        return currentTick >= FinishTick;
+        return GlobalTick >= FinishTick;
     }
 
-    public long GetRemainingTicks(long currentTick)
+    public long GetRemainingTicks(long GlobalTick)
     {
-        return Math.Max(0, FinishTick - currentTick);
+        return Math.Max(0, FinishTick - GlobalTick);
     }
 
-    public float GetProgress(long currentTick)
+    public float GetProgress(long GlobalTick)
     {
         if (DurationTicks <= 0)
         {
             return 1.0F;
         }
 
-        return Math.Clamp((currentTick - StartTick) / (float)DurationTicks, 0.0F, 1.0F);
+        return Math.Clamp((GlobalTick - StartTick) / (float)DurationTicks, 0.0F, 1.0F);
     }
 }

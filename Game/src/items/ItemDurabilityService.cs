@@ -23,14 +23,14 @@ public static class ItemDurabilityService
     /// <para>Apply time decay to every hotbar item.</para>
     /// <para>对快捷栏中的所有物品应用时间耐久损耗。</para>
     /// </summary>
-    public static void UpdateHotbar(GameWorldContext world, long currentTick)
+    public static void UpdateHotbar(GameWorldContext world, long GlobalTick)
     {
         var inventory = world.Inventory;
         for (var index = 0; index < PlayerInventory.HotbarSize; index++)
         {
             var slot = new InventorySlotRef(InventoryArea.Hotbar, index);
             var item = inventory.GetSlot(slot);
-            if (item == null || !UpdateItemTree(item, currentTick))
+            if (item == null || !UpdateItemTree(item, GlobalTick))
             {
                 continue;
             }
@@ -45,14 +45,14 @@ public static class ItemDurabilityService
     /// <para>Apply time decay to every backpack item.</para>
     /// <para>对背包中的所有物品应用一次时间耐久损耗。</para>
     /// </summary>
-    public static void UpdateBackpack(GameWorldContext world, long currentTick)
+    public static void UpdateBackpack(GameWorldContext world, long GlobalTick)
     {
         var inventory = world.Inventory;
         for (var index = 0; index < PlayerInventory.BackpackSize; index++)
         {
             var slot = new InventorySlotRef(InventoryArea.Backpack, index);
             var item = inventory.GetSlot(slot);
-            if (item == null || !UpdateItemTree(item, currentTick))
+            if (item == null || !UpdateItemTree(item, GlobalTick))
             {
                 continue;
             }
@@ -68,13 +68,13 @@ public static class ItemDurabilityService
     /// <para>对容器中的所有物品应用一次时间耐久损耗。</para>
     /// </summary>
     public static void UpdateContainer(GameWorldContext world, ItemContainer container,
-        long currentTick)
+        long GlobalTick)
     {
         var snapshot = container.GetSlotSnapshot();
         for (var index = 0; index < snapshot.Length; index++)
         {
             var item = snapshot[index];
-            if (item == null || !UpdateItemTree(item, currentTick))
+            if (item == null || !UpdateItemTree(item, GlobalTick))
             {
                 continue;
             }
@@ -127,15 +127,15 @@ public static class ItemDurabilityService
     /// 最外层物品耗尽时返回 true。
     /// </para>
     /// </summary>
-    private static bool UpdateItemTree(BaseItem item, long currentTick)
+    private static bool UpdateItemTree(BaseItem item, long GlobalTick)
     {
-        var exhausted = item.ApplyDurabilityDecay(currentTick);
+        var exhausted = item.ApplyDurabilityDecay(GlobalTick);
         if (item is ComposableItem composable)
         {
             for (var index = composable.Abilities.Count - 1; index >= 0; index--)
             {
                 var ability = composable.Abilities[index];
-                ability.ApplyDurabilityDecay(currentTick);
+                ability.ApplyDurabilityDecay(GlobalTick);
                 if (ability.IsDurabilityExhausted)
                 {
                     composable.Abilities.RemoveAt(index);

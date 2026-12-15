@@ -27,25 +27,14 @@ public abstract class DecorationAbilityItem(AbilityItemResource resource, ItemSt
     /// </returns>
     public abstract bool Decoration(Resource resource);
 
-    protected sealed override bool DoUse(AppContext appContext, ItemUseContext context)
-    {
-        return false;
-    }
-
     protected sealed override bool DoAbilityUse(AppContext appContext, ItemUseContext context)
     {
-        return false;
-    }
-
-    public sealed override bool OnComposedUse(AppContext appContext, ItemUseContext context)
-    {
-        return false;
+        return true;
     }
 }
 
 public abstract class DecorationAbilityItem<T>(T resource, ItemStatus itemStatus)
     : DecorationAbilityItem(resource, itemStatus) where T : AbilityItemResource
 {
-    protected new T Resource => (T)Definition;
-
+    protected T Resource => (T)Definition;
 }

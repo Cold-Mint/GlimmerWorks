@@ -23,13 +23,13 @@ public sealed class StationCraftingScheduler(GameWorldContext world)
     private readonly object _stateSync = new();
     private readonly Dictionary<TileVector, StationJobQueue> _stationJobs = [];
 
-    private long _currentTick;
+    private long _GlobalTick;
 
     /// <summary>
     /// <para>The latest tick processed by the scheduler.</para>
     /// <para>调度器最近处理的 Tick。</para>
     /// </summary>
-    public long CurrentTick => Volatile.Read(ref _currentTick);
+    public long GlobalTick => Volatile.Read(ref _GlobalTick);
 
     /// <summary>
     /// <para>Process queued craft requests and advance every station queue.</para>
@@ -37,7 +37,7 @@ public sealed class StationCraftingScheduler(GameWorldContext world)
     /// </summary>
     public void Tick(long globalTick)
     {
-        Volatile.Write(ref _currentTick, globalTick);
+        Volatile.Write(ref _GlobalTick, globalTick);
 
         while (_handCraftRequests.TryDequeue(out var handRecipe))
         {

@@ -166,7 +166,7 @@ public class VitalHudSystem : GameSystem
     /// 数值未满的行则立即显示。
     /// </para>
     /// </summary>
-    private static bool UpdateFullHideTimer(ref long fullSinceTick, long currentTick,
+    private static bool UpdateFullHideTimer(ref long fullSinceTick, long GlobalTick,
         float value, float maximum)
     {
         var isFull = maximum > 0.0F && value >= maximum;
@@ -178,11 +178,11 @@ public class VitalHudSystem : GameSystem
 
         if (fullSinceTick == NoTick)
         {
-            fullSinceTick = currentTick;
+            fullSinceTick = GlobalTick;
             return true;
         }
 
-        return currentTick - fullSinceTick < FullHideDelayTicks;
+        return GlobalTick - fullSinceTick < FullHideDelayTicks;
     }
 
     private static HorizontalStackPanel CreateIconRow(Image[] icons, TextureRegion?[] regions, int[] stages)

@@ -17,26 +17,7 @@ namespace GlimmerWorks.Engine.Mods.Resources.Projectile;
 [DataPackResource("ability_decoration_item")]
 public class AbilityDecorationResource : AbilityItemResource
 {
-    /// <summary>
-    /// <para>Multiplier applied to the target ability's cooldown before the delta is added.</para>
-    /// <para>在加上冷却变化量之前，作用于目标能力冷却时间的倍率。</para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("cooldown_ticks_multiplier")]
-    public float CooldownTicksMultiplier { get; set; } = 1.0F;
-
-    /// <summary>
-    /// <para>
-    /// Added to the target ability's cooldown after the multiplier is applied. Negative
-    /// values reduce the cooldown.
-    /// </para>
-    /// <para>
-    /// 在应用倍率后增加到目标能力冷却时间。负数减少冷却。</para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("cooldown_ticks_delta")]
-    public int CooldownTicksDelta { get; set; }
-
+    
     /// <summary>
     /// <para>Added to the target ability's durability cost per use.</para>
     /// <para>增加到目标能力每次使用的耐久消耗。</para>

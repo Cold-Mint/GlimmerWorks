@@ -1,5 +1,6 @@
 using System.Numerics;
 using GlimmerWorks.Engine.Math;
+using GlimmerWorks.Engine.Mods;
 using GlimmerWorks.Engine.World;
 using GlimmerWorks.Engine.World.Ecs;
 using GlimmerWorks.Game.Ecs.Components;
@@ -24,6 +25,18 @@ public readonly record struct RenderTransform(Vector2 Previous, Vector2 Current)
 /// </summary>
 public readonly record struct RenderPartSprite(Entity Owner, Vector2 Offset, SpriteComponent Sprite);
 
+/// <summary>
+/// <para>One world-space particle captured for render interpolation.</para>
+/// <para>为渲染插值捕获的一个世界空间粒子。</para>
+/// </summary>
+public readonly record struct RenderParticle(
+    Vector2 PreviousPosition,
+    Vector2 Position,
+    float RotationDegrees,
+    float Scale,
+    Color Color,
+    ResourceRef Material);
+
 public sealed class RenderFrameSnapshot
 {
     public static RenderFrameSnapshot Empty { get; } = new();
@@ -47,6 +60,12 @@ public sealed class RenderFrameSnapshot
     /// <para>已装配生物的部件精灵。每个条目相对其拥有者变换有一个偏移。</para>
     /// </summary>
     public IReadOnlyList<RenderPartSprite> PartSprites { get; init; } = [];
+
+    /// <summary>
+    /// <para>World-space visual particles captured on the tick thread.</para>
+    /// <para>在 Tick 线程捕获的世界空间视觉粒子。</para>
+    /// </summary>
+    public IReadOnlyList<RenderParticle> Particles { get; init; } = [];
 
     public bool HasPlayer { get; init; }
 

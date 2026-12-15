@@ -26,13 +26,6 @@ public class ProjectileSystem : GameSystem
 {
     private const float HitStepPixels = 4.0F;
 
-    private enum ProjectileHitType
-    {
-        None,
-        Wall,
-        Entity
-    }
-
     private readonly List<Entity> _projectiles = [];
     private readonly List<Entity> _creatures = [];
 
@@ -98,16 +91,15 @@ public class ProjectileSystem : GameSystem
         }
 
         projectile.RemainingTicks--;
-        var (hitType, position) = AdvanceProjectile(
+        var hitResult = AdvanceProjectile(
             projectile, transform.Position, velocityComponent.Value, deltaSeconds);
-        if (hitType != ProjectileHitType.None)
+        if (hitResult.HitType != ProjectileHitType.None)
         {
-            HandleImpact(projectileEntity, projectile, transform, velocityComponent, position,
-                hitType);
+            HandleImpact(projectileEntity, projectile, transform, velocityComponent, hitResult);
             return;
         }
 
-        transform.Position = position;
+        transform.Position = hitResult.Position;
         Entities.SetComponent(projectileEntity, transform);
         Entities.SetComponent(projectileEntity, projectile);
     }
@@ -142,14 +134,15 @@ public class ProjectileSystem : GameSystem
     private void ExpireProjectile(Entity projectileEntity, ProjectileComponent projectile,
         Transform2D transform, VelocityComponent velocityComponent)
     {
-        if (projectile.Sticky != StickyTarget.None)
+        if (projectile.AutoDetonate)
         {
-            StickProjectile(projectileEntity, projectile, transform, velocityComponent,
-                transform.Position);
-            return;
+            Detonate(projectile, transform.Position);
+        }
+        else
+        {
+            GameWorld.Particles.Emit(projectile.ImpactEffect, transform.Position, Vector2.Zero);
         }
 
-        Detonate(projectile, transform.Position);
         Entities.DestroyEntity(projectileEntity);
     }
 
@@ -158,19 +151,31 @@ public class ProjectileSystem : GameSystem
     /// <para>处理抛射体命中：令其黏附在原地，或引爆并移除。</para>
     /// </summary>
     private void HandleImpact(Entity projectileEntity, ProjectileComponent projectile,
-        Transform2D transform, VelocityComponent velocityComponent, Vector2 position,
-        ProjectileHitType hitType)
+        Transform2D transform, VelocityComponent velocityComponent, ProjectileHitResult hitResult)
     {
-        var stickyTarget = hitType == ProjectileHitType.Wall
+        var hitDirection = velocityComponent.Value.LengthSquared() > 0.0001F
+            ? -Vector2.Normalize(velocityComponent.Value)
+            : Vector2.Zero;
+
+        var stickyTarget = hitResult.HitType == ProjectileHitType.Wall
             ? StickyTarget.Wall
             : StickyTarget.Entity;
         if (projectile.Sticky.HasFlag(stickyTarget))
         {
-            StickProjectile(projectileEntity, projectile, transform, velocityComponent, position);
+            GameWorld.Particles.Emit(projectile.ImpactEffect, hitResult.Position, hitDirection);
+            StickProjectile(projectileEntity, projectile, transform, velocityComponent, hitResult.Position);
             return;
         }
 
-        Detonate(projectile, position);
+        if (projectile.AutoDetonate)
+        {
+            Detonate(projectile, hitResult.Position);
+        }
+        else
+        {
+            GameWorld.Particles.Emit(projectile.ImpactEffect, hitResult.Position, hitDirection);
+        }
+
         Entities.DestroyEntity(projectileEntity);
     }
 
@@ -178,7 +183,7 @@ public class ProjectileSystem : GameSystem
     /// <para>Move a projectile in small steps and test tile and creature collisions along the path.</para>
     /// <para>以小步长移动抛射体，并沿路径检测瓦片和生物碰撞。</para>
     /// </summary>
-    private (ProjectileHitType HitType, Vector2 Position) AdvanceProjectile(
+    private ProjectileHitResult AdvanceProjectile(
         ProjectileComponent projectile, Vector2 startPosition, Vector2 velocity, float deltaSeconds)
     {
         var travel = velocity * deltaSeconds;
@@ -186,24 +191,35 @@ public class ProjectileSystem : GameSystem
         var steps = Math.Clamp((int)MathF.Ceiling(distance / HitStepPixels), 1, 32);
         var step = travel / steps;
         var position = startPosition;
-        var totalDamage = projectile.Damages?.Sum(
-            static entry => MathF.Max(0.0F, entry.Amount)) ?? 0.0F;
+        var totalDamage = MathF.Max(0.0F, projectile.TileDamage);
 
         for (var index = 0; index < steps; index++)
         {
             position += step;
             if (HitsTile(position, totalDamage))
             {
-                return (ProjectileHitType.Wall, position);
+                return new ProjectileHitResult
+                {
+                    HitType = ProjectileHitType.Wall,
+                    Position = position
+                };
             }
 
             if (TryHitCreature(projectile, position))
             {
-                return (ProjectileHitType.Entity, position);
+                return new ProjectileHitResult
+                {
+                    HitType = ProjectileHitType.Entity,
+                    Position = position
+                };
             }
         }
 
-        return (ProjectileHitType.None, position);
+        return new ProjectileHitResult
+        {
+            HitType = ProjectileHitType.None,
+            Position = position
+        };
     }
 
     /// <summary>
@@ -346,16 +362,7 @@ public class ProjectileSystem : GameSystem
     /// </summary>
     private void Detonate(ProjectileComponent projectile, Vector2 position)
     {
-        if (projectile.ExplosionRadius <= 0.0F)
-        {
-            return;
-        }
-
-        ExplosionService.Explode(GameWorld, position, projectile.ExplosionRadius,
-            projectile.ExplosionDamage, projectile.ExplosionDamageType,
-            projectile.ExplosionTileDamage, projectile.Owner,
-            projectile.OwnerFactions, projectile.FriendlyFire, projectile.CanDamageSelf,
-            projectile.ExplosionSound);
+        ProjectileDetonationService.Detonate(GameWorld, projectile, position);
     }
 
     /// <summary>
@@ -374,8 +381,7 @@ public class ProjectileSystem : GameSystem
         }
 
         var box = World.GetTileCollisionBox(tile);
-        if (box is not { } collisionBox ||
-            !collisionBox.HasArea ||
+        if (box is not { HasArea: true } collisionBox ||
             position.X < collisionBox.Left ||
             position.X > collisionBox.Right ||
             position.Y < collisionBox.Bottom ||

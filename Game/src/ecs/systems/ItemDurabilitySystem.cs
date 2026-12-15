@@ -7,13 +7,8 @@ using JetBrains.Annotations;
 namespace GlimmerWorks.Game.Ecs.systems;
 
 /// <summary>
-/// <para>
-/// Publishes the current simulation tick and applies time-based durability decay to
-/// hotbar items every tick.
-/// </para>
-/// <para>
-/// 发布当前模拟 Tick，并对快捷栏物品每 Tick 应用时间耐久损耗。
-/// </para>
+/// <para>Applies time-based durability decay to hotbar items every tick.</para>
+/// <para>对快捷栏物品每 Tick 应用时间耐久损耗。</para>
 /// </summary>
 [UsedImplicitly]
 public class ItemDurabilitySystem : GameSystem
@@ -25,7 +20,6 @@ public class ItemDurabilitySystem : GameSystem
 
     public override void OnTick(long deltaMs, long globalTick)
     {
-        GameWorld.SetCurrentTick(globalTick);
         ItemDurabilityService.UpdateHotbar(GameWorld, globalTick);
     }
 }

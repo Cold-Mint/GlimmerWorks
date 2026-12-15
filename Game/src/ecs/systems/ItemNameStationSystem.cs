@@ -178,7 +178,7 @@ public class ItemNameStationSystem : GameSystem
         _openTile = context.StationTile;
         _openStation = station;
         _openStorage = context.Storage ?? GameWorld.Containers.GetOrCreate(context.StationTile, station);
-        ItemDurabilityService.UpdateContainer(GameWorld, _openStorage, GameWorld.CurrentTick);
+        ItemDurabilityService.UpdateContainer(GameWorld, _openStorage, GameWorld.GlobalTick);
         _itemZone = _openStorage.Zones.FirstOrDefault(zone => zone.Id == ItemZoneId);
         _currentItem = null;
         _storageRevision = -1;

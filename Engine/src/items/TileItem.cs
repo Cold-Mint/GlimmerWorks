@@ -27,6 +27,11 @@ public class TileItem(TileItemResource resource, TileResource tileResource, Item
         return ItemActions.Secondary;
     }
 
+    protected override int GetUseCooldownTicks()
+    {
+        return PlaceCooldownTicks;
+    }
+
     /// <summary>
     /// <para>Whether every cell needed by this tile can be placed at the target position.</para>
     /// <para>目标位置需要的所有格子是否都能放置该瓦片。</para>
@@ -63,9 +68,7 @@ public class TileItem(TileItemResource resource, TileResource tileResource, Item
 
     protected override bool DoUse(AppContext appContext, ItemUseContext context)
     {
-        if (!CanPlace(context) ||
-            context.Cooldowns == null ||
-            !context.Cooldowns.TryUse(this, context.CurrentTick, PlaceCooldownTicks))
+        if (!CanPlace(context))
         {
             return false;
         }

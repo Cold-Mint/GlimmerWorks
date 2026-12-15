@@ -179,7 +179,7 @@ public class RefactorStationSystem : GameSystem
         _openTile = context.StationTile;
         _openStation = station;
         _openStorage = context.Storage ?? GameWorld.Containers.GetOrCreate(context.StationTile, station);
-        ItemDurabilityService.UpdateContainer(GameWorld, _openStorage, GameWorld.CurrentTick);
+        ItemDurabilityService.UpdateContainer(GameWorld, _openStorage, GameWorld.GlobalTick);
         _composable = null;
         _draftCopies.Clear();
         _storageRevision = -1;
@@ -399,7 +399,7 @@ public class RefactorStationSystem : GameSystem
             return;
         }
 
-        var maxSlots = Math.Max(1, composable.Resource.MaxAbilitySlots);
+        var maxSlots = Math.Max(1, composable.ItemResource.MaxAbilitySlots);
         var gathered = new List<AbilityItem>();
         var seen = new HashSet<(string PackId, string Type, string Id)>();
         for (var index = 0; index < moduleZone.SlotCount; index++)
@@ -608,7 +608,7 @@ public class RefactorStationSystem : GameSystem
     private int GetVisibleModuleSlotCount(StationStorageZone moduleZone)
     {
         var count = _composable is ComposableItem composable
-            ? Math.Max(1, composable.Resource.MaxAbilitySlots)
+            ? Math.Max(1, composable.ItemResource.MaxAbilitySlots)
             : moduleZone.SlotCount;
 
         if (_composable is ComposableItem current)

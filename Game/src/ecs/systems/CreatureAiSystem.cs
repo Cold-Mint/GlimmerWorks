@@ -35,8 +35,10 @@ public class CreatureAiSystem : GameSystem
     public override int Order => -190;
 
     public override IReadOnlyList<Type> DependentComponents { get; } =
-        [typeof(CreatureAiComponent), typeof(CreatureComponent), typeof(Transform2D),
-            typeof(VelocityComponent)];
+    [
+        typeof(CreatureAiComponent), typeof(CreatureComponent), typeof(Transform2D),
+        typeof(VelocityComponent)
+    ];
 
     public override void OnTick(long deltaMs, long globalTick)
     {
@@ -180,7 +182,6 @@ public class CreatureAiSystem : GameSystem
                     deltaSeconds,
                     globalTick,
                     heldItem.Action,
-                    heldItem.Cooldowns,
                     ai.AttackRangeTiles);
                 if (used)
                 {

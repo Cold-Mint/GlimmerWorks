@@ -98,7 +98,7 @@ public sealed class StationStoragePage : IToolPage
     {
         if (_storage != null)
         {
-            ItemDurabilityService.UpdateContainer(_world, _storage, _world.CurrentTick);
+            ItemDurabilityService.UpdateContainer(_world, _storage, _world.GlobalTick);
             UpdateSlots();
             return;
         }
@@ -129,7 +129,7 @@ public sealed class StationStoragePage : IToolPage
     {
         ClearStorageBinding();
         _storage = storage;
-        ItemDurabilityService.UpdateContainer(_world, storage, _world.CurrentTick);
+        ItemDurabilityService.UpdateContainer(_world, storage, _world.GlobalTick);
         _layoutRevision = storage.LayoutRevision;
         _world.DragController.Container = storage;
         _world.DragController.SetAreaVisible(InventoryArea.Container, true);

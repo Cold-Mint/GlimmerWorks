@@ -10,8 +10,21 @@ public class ProjectileDecorationAbilityItem(ProjectileDecorationAbilityResource
     {
         if (resource is LauncherAbilityItemResource launcherResource)
         {
+            var projectileCountBonus = Resource.ProjectileCountBonus;
             launcherResource.ProjectileCount = System.Math.Max(
-                1, launcherResource.ProjectileCount + Resource.ProjectileCountBonus);
+                1, launcherResource.ProjectileCount + projectileCountBonus);
+            if (launcherResource.ProjectileCountMin is { } projectileCountMin)
+            {
+                launcherResource.ProjectileCountMin = System.Math.Max(
+                    1, projectileCountMin + projectileCountBonus);
+            }
+
+            if (launcherResource.ProjectileCountMax is { } projectileCountMax)
+            {
+                launcherResource.ProjectileCountMax = System.Math.Max(
+                    1, projectileCountMax + projectileCountBonus);
+            }
+
             launcherResource.SpreadAngleDegrees += Resource.SpreadAngleBonusDegrees;
             return true;
         }
@@ -30,6 +43,11 @@ public class ProjectileDecorationAbilityItem(ProjectileDecorationAbilityResource
         if (projectileDecoration.CanDamageSelf is { } canDamageSelf)
         {
             projectileResource.CanDamageSelf = canDamageSelf;
+        }
+
+        if (projectileDecoration.RotateMaterialToVelocity is { } rotateMaterialToVelocity)
+        {
+            projectileResource.RotateMaterialToVelocity = rotateMaterialToVelocity;
         }
 
         projectileResource.Damage *=

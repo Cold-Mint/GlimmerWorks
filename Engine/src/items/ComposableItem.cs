@@ -34,7 +34,7 @@ public class ComposableItem(ComposableItemResource resource, ItemStatus itemStat
         List<MaterialLayer> materialLayer = [.. Definition.MaterialLayerList];
         foreach (var abilityItem in abilities)
         {
-            materialLayer.AddRange(abilityItem.Resource.AdditionalMaterialLayers);
+            materialLayer.AddRange(abilityItem.ItemResource.AdditionalMaterialLayers);
         }
 
         return materialLayer;
@@ -44,17 +44,40 @@ public class ComposableItem(ComposableItemResource resource, ItemStatus itemStat
     {
         var composedContext = context.WithComposedAbilities(Abilities);
         _decorationAbilityItems.Clear();
-        var handled = false;
+        var findError = false;
+        var handledAny = false;
         for (var i = 0; i < composedContext.ComposedAbilities.Count; i++)
         {
             var abilityItem = composedContext.ComposedAbilities[i];
             if (abilityItem is DecorationAbilityItem decorationAbilityItem)
             {
                 _decorationAbilityItems.Add(decorationAbilityItem);
+                composedContext.DecorationAbilityItem = _decorationAbilityItems;
+                composedContext.AbilityItemIndex = i;
+                continue;
             }
+
             composedContext.DecorationAbilityItem = _decorationAbilityItems;
             composedContext.AbilityItemIndex = i;
-            handled |= abilityItem.OnComposedUse(appContext, composedContext);
+            if (!abilityItem.SupportsItemAction(composedContext.ItemAction))
+            {
+                continue;
+            }
+
+            if (!abilityItem.OnComposedUse(appContext, composedContext))
+            {
+                //If you find that a module returns false, do not execute the subsequent modules.
+                //发现一个模块返回了false，就不要执行后面的模块了。
+                findError = true;
+                break;
+            }
+
+            handledAny = true;
+        }
+
+        if (!handledAny)
+        {
+            findError = true;
         }
 
         // Broken modules are removed from the composable item.
@@ -67,7 +90,12 @@ public class ComposableItem(ComposableItemResource resource, ItemStatus itemStat
             }
         }
 
-        return handled || base.DoUse(appContext, context);
+        if (findError && ItemResource.ErrorSound.IsValid)
+        {
+            composedContext.PlaySound2D?.Invoke(ItemResource.ErrorSound);
+        }
+
+        return !findError;
     }
 
     /// <summary>
@@ -84,7 +112,7 @@ public class ComposableItem(ComposableItemResource resource, ItemStatus itemStat
         var total = base.GetUsingHungerDelta();
         foreach (var abilityItem in Abilities)
         {
-            total += abilityItem.Resource.ComposedUsingHungerDelta;
+            total += abilityItem.ItemResource.ComposedUsingHungerDelta;
         }
 
         return total;
@@ -142,7 +170,7 @@ public class ComposableItem(ComposableItemResource resource, ItemStatus itemStat
         var total = base.GetUsingMagicDelta();
         foreach (var abilityItem in Abilities)
         {
-            total += abilityItem.Resource.ComposedUsingMagicDelta;
+            total += abilityItem.ItemResource.ComposedUsingMagicDelta;
         }
 
         return total;

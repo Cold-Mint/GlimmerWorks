@@ -127,7 +127,19 @@ public abstract class BaseItem(ItemResource definition, ItemStatus itemStatus)
     /// <para>Consume durability and return the amount actually consumed.</para>
     /// <para>消耗耐久度并返回实际消耗量。</para>
     /// </summary>
-    public float ConsumeDurability(float amount, long currentTick)
+    /// <param name="amount">
+    /// <para>Requested durability amount to consume.</para>
+    /// <para>请求消耗的耐久度数量。</para>
+    /// </param>
+    /// <param name="globalTick">
+    /// <para>The global simulation tick when durability is updated.</para>
+    /// <para>更新耐久度时的全局模拟 Tick。</para>
+    /// </param>
+    /// <returns>
+    /// <para>The durability amount actually consumed, clamped to the current durability.</para>
+    /// <para>实际消耗的耐久度，不会超过当前耐久度。</para>
+    /// </returns>
+    public float ConsumeDurability(float amount, long globalTick)
     {
         if (!HasDurability || amount <= 0.0F)
         {
@@ -136,7 +148,7 @@ public abstract class BaseItem(ItemResource definition, ItemStatus itemStatus)
 
         var applied = MathF.Min(Durability, amount);
         Durability -= applied;
-        DurabilityUpdatedTick = currentTick;
+        DurabilityUpdatedTick = globalTick;
         return applied;
     }
 
@@ -149,7 +161,7 @@ public abstract class BaseItem(ItemResource definition, ItemStatus itemStatus)
     /// 应用截至指定 Tick 的时间耐久损耗。更新后耐久度归零时返回 true。
     /// </para>
     /// </summary>
-    public bool ApplyDurabilityDecay(long currentTick)
+    public bool ApplyDurabilityDecay(long globalTick)
     {
         if (!HasDurability || Definition.DurabilityDecayPerTick <= 0.0F)
         {
@@ -163,18 +175,18 @@ public abstract class BaseItem(ItemResource definition, ItemStatus itemStatus)
 
         if (DurabilityUpdatedTick < 0)
         {
-            DurabilityUpdatedTick = currentTick;
+            DurabilityUpdatedTick = globalTick;
             return false;
         }
 
-        if (currentTick <= DurabilityUpdatedTick)
+        if (globalTick <= DurabilityUpdatedTick)
         {
-            DurabilityUpdatedTick = currentTick;
+            DurabilityUpdatedTick = globalTick;
             return false;
         }
 
-        var elapsedTicks = currentTick - DurabilityUpdatedTick;
-        DurabilityUpdatedTick = currentTick;
+        var elapsedTicks = globalTick - DurabilityUpdatedTick;
+        DurabilityUpdatedTick = globalTick;
         Durability = MathF.Max(0.0F, Durability - elapsedTicks * Definition.DurabilityDecayPerTick);
         return IsDurabilityExhausted;
     }
@@ -188,7 +200,7 @@ public abstract class BaseItem(ItemResource definition, ItemStatus itemStatus)
     /// <para>物品使用的运行时上下文。</para>
     /// </param>
     /// <returns></returns>
-    private bool CheckItemStatus(ItemUseContext context)
+    protected bool CheckItemStatus(ItemUseContext context)
     {
         if (ItemStatus.Count <= 0 ||
             (HasDurability && Durability <= 0.0F))
@@ -205,6 +217,48 @@ public abstract class BaseItem(ItemResource definition, ItemStatus itemStatus)
     }
 
     /// <summary>
+    /// <para>Check the cooling of the items</para>
+    /// <para>检查物品的冷却</para>
+    /// </summary>
+    /// <param name="context"></param>
+    /// <returns>
+    /// <para>Returning true indicates that it can be used, while returning false indicates that it is unavailable.</para>
+    /// <para>返回true表示可使用，返回false表示不可用。</para>
+    /// </returns>
+    protected bool CheckCooldownTicks(ItemUseContext context)
+    {
+        var cooldownTicks = GetUseCooldownTicks();
+        if (cooldownTicks <= 0)
+        {
+            return true;
+        }
+
+        return context.GlobalTick > ItemStatus.CooldownReadyTick;
+    }
+
+    /// <summary>
+    /// <para>Cooldown in simulation ticks applied after a successful use.</para>
+    /// <para>成功使用后应用的冷却时间（模拟 Tick）。</para>
+    /// </summary>
+    protected virtual int GetUseCooldownTicks()
+    {
+        return Definition.CooldownTicks;
+    }
+
+    /// <summary>
+    /// <para>Consume this item's cooldown after a successful use.</para>
+    /// <para>在成功使用后消耗该物品的冷却。</para>
+    /// </summary>
+    protected void ApplyUseCooldown(ItemUseContext context)
+    {
+        var cooldownTicks = GetUseCooldownTicks();
+        if (cooldownTicks > 0)
+        {
+            ItemStatus.CooldownReadyTick = context.GlobalTick + cooldownTicks;
+        }
+    }
+
+    /// <summary>
     /// <para>This item responds to those activities</para>
     /// <para>此物品响应那些活动</para>
     /// </summary>
@@ -212,6 +266,15 @@ public abstract class BaseItem(ItemResource definition, ItemStatus itemStatus)
     protected virtual ItemActions GetFocusedItemActions()
     {
         return ItemActions.Main | ItemActions.Secondary;
+    }
+
+    /// <summary>
+    /// <para>Whether this item responds to the given item action.</para>
+    /// <para>该物品是否响应该物品操作。</para>
+    /// </summary>
+    public bool SupportsItemAction(ItemActions action)
+    {
+        return GetFocusedItemActions().HasFlag(action);
     }
 
     /// <summary>
@@ -228,7 +291,7 @@ public abstract class BaseItem(ItemResource definition, ItemStatus itemStatus)
     /// </returns>
     public bool OnUse(AppContext appContext, ItemUseContext context)
     {
-        if (!CheckItemStatus(context))
+        if (!CheckItemStatus(context) || !CheckCooldownTicks(context))
         {
             return false;
         }
@@ -238,6 +301,7 @@ public abstract class BaseItem(ItemResource definition, ItemStatus itemStatus)
             return false;
         }
 
+        ApplyUseCooldown(context);
         ApplyUsingHungerDelta(context);
         ApplyUsingMagicDelta(context);
         if (Definition.Consumable)
@@ -247,7 +311,7 @@ public abstract class BaseItem(ItemResource definition, ItemStatus itemStatus)
 
         if (HasDurability)
         {
-            ConsumeDurability(Definition.DurabilityPerUse, context.CurrentTick);
+            ConsumeDurability(Definition.DurabilityPerUse, context.GlobalTick);
         }
 
         return true;
@@ -351,5 +415,5 @@ public abstract class BaseItem<T>(T resource, ItemStatus itemStatus)
     /// <para>The strongly typed item definition.</para>
     /// <para>强类型的物品定义。</para>
     /// </summary>
-    public T Resource => (T)Definition;
+    public T ItemResource => (T)Definition;
 }

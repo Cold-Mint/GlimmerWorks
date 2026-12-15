@@ -20,7 +20,6 @@ public struct CreatureHeldItemComponent : IComponent
 {
     public BaseItem? Item { get; set; }
 
-    public AbilityCooldownService? Cooldowns { get; set; }
 
     public ItemActions Action { get; set; }
 
@@ -42,7 +41,7 @@ public struct CreatureHeldItemComponent : IComponent
             return null;
         }
 
-        var action = string.Equals(resource.HeldItemAction?.Trim(), "secondary",
+        var action = string.Equals(resource.HeldItemAction.Trim(), "secondary",
             StringComparison.OrdinalIgnoreCase)
             ? ItemActions.Secondary
             : ItemActions.Main;
@@ -50,7 +49,6 @@ public struct CreatureHeldItemComponent : IComponent
         return new CreatureHeldItemComponent
         {
             Item = item,
-            Cooldowns = new AbilityCooldownService(),
             Action = action
         };
     }

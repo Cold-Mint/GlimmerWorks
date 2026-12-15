@@ -15,11 +15,6 @@ public class AbilityDecorationItem(AbilityDecorationResource resource, ItemStatu
         }
 
         var decoration = Resource;
-        var cooldown = abilityItemResource.CooldownTicks *
-                       MathF.Max(0.0F, decoration.CooldownTicksMultiplier);
-        abilityItemResource.CooldownTicks = System.Math.Max(0,
-            (int)MathF.Round(cooldown) + decoration.CooldownTicksDelta);
-
         if (decoration.DurabilityPerUseDelta != 0.0F)
         {
             abilityItemResource.DurabilityPerUse = MathF.Max(0.0F,

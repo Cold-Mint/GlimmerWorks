@@ -79,6 +79,14 @@ public abstract class ItemResource : Resource
     public ResourceRef Description { get; set; } = new();
 
     /// <summary>
+    /// <para>Cooldown between uses. Zero disables cooldown.</para>
+    /// <para>两次使用之间的冷却时间。为零表示没有冷却。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("cooldown_ticks")]
+    public int CooldownTicks { get; set; }
+
+    /// <summary>
     /// <para>ItemRarity</para>
     /// <para>物品稀有度</para>
     /// </summary>

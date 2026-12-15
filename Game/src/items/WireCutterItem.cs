@@ -23,9 +23,14 @@ public class WireCutterItem(WireCutterItemResource resource, ItemStatus itemStat
         return ItemActions.Main;
     }
 
+    protected override int GetUseCooldownTicks()
+    {
+        return 2;
+    }
+
     protected override bool DoUse(AppContext appContext, ItemUseContext context)
     {
-        var layer = Resource.CutLayer;
+        var layer = ItemResource.CutLayer;
         if (!layer.IsSingleLayer() ||
             layer is not (TileLayerTypes.Signal or TileLayerTypes.Circuit))
         {
@@ -33,7 +38,7 @@ public class WireCutterItem(WireCutterItemResource resource, ItemStatus itemStat
         }
 
         var tile = context.TargetTile;
-        if (!IsInRange(tile, context.UserCollider.Center, Resource.CutRange))
+        if (!IsInRange(tile, context.UserCollider.Center, ItemResource.CutRange))
         {
             return false;
         }
@@ -44,7 +49,7 @@ public class WireCutterItem(WireCutterItemResource resource, ItemStatus itemStat
             return false;
         }
 
-        if (Resource.RequireWire)
+        if (ItemResource.RequireWire)
         {
             var device = appContext.DataRepository.Get<CircuitDeviceResource>(
                 status.TileResource.CircuitDevice);
@@ -52,12 +57,6 @@ public class WireCutterItem(WireCutterItemResource resource, ItemStatus itemStat
             {
                 return false;
             }
-        }
-
-        if (context.Cooldowns != null &&
-            !context.Cooldowns.TryUse(this, context.CurrentTick, Resource.CutCooldownTicks))
-        {
-            return false;
         }
 
         var airReference = context.World.Dimension.GetTileRef(TerrainType.Air, layer);

@@ -19,4 +19,10 @@ public class ItemStatus
     /// <para>上次更新耐久度时的全局 Tick。</para>
     /// </summary>
     public long DurabilityUpdatedTick { get; set; } = -1;
+
+    /// <summary>
+    /// <para>The global tick at which this item can be used again.</para>
+    /// <para>该物品下次可以使用时的全局 Tick。</para>
+    /// </summary>
+    public long CooldownReadyTick { get; set; } = -1;
 }

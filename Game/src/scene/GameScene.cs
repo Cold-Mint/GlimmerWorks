@@ -188,6 +188,7 @@ public class GameScene(
 
     public override void OnTick(long deltaMs, long globalTick)
     {
+        _worldContext.SetGlobalTick(globalTick);
         _worldContext.SystemScheduler.NeedActivate(_worldContext);
         foreach (var system in _worldContext.SystemScheduler.GetActivatedSystemList())
         {
@@ -348,6 +349,7 @@ public class GameScene(
         // 用于测试的怪物武器和抛射体装饰模块。
         AddStartingItem(inventory, "item_preset", "pistol", 1);
         AddStartingItem(inventory, "item_preset", "skeleton_bomb_launcher", 1);
+        AddStartingItem(inventory, "item_preset", "frost_launcher", 1);
         AddStartingItem(inventory, "projectile_decoration_item", "sticky", 1);
         AddStartingItem(inventory, "projectile_decoration_item", "accelerator", 1);
         AddStartingItem(inventory, "projectile_decoration_item", "projectile_count", 1);

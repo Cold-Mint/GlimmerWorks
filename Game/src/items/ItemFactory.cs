@@ -81,6 +81,10 @@ public static class ItemFactory
                 projectileDecorationAbility, itemStatus),
             AbilityDecorationResource abilityDecorationResource => new AbilityDecorationItem(
                 abilityDecorationResource, itemStatus),
+            UseSoundAbilityResource useSoundAbility => new UseSoundAbilityItem(
+                useSoundAbility, itemStatus),
+            DetonateProjectileAbilityResource detonateProjectileAbility =>
+                new DetonateProjectileAbilityItem(detonateProjectileAbility, itemStatus),
             MeleeAbilityItemResource melee => new MeleeAbilityItem(melee, itemStatus),
             FoodItemResource food => new FoodItem(food, itemStatus),
             ComposableItemResource composable => new ComposableItem(composable, itemStatus),

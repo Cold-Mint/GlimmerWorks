@@ -177,7 +177,7 @@ public sealed class StationCraftingPageSource(
 
         var handRecipe = _handRecipes.Contains(selected.Recipe);
         var snapshot = handRecipe ? default : scheduler.GetSnapshot(_tile);
-        var tick = scheduler.CurrentTick;
+        var tick = scheduler.GlobalTick;
 
         var inputsOk = selected.CanCraft;
         var fuelOk = handRecipe || (_storage?.HasFuel(_station) ?? true);

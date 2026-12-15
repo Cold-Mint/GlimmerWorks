@@ -17,16 +17,8 @@ public abstract class AbilityItemResource : ItemResource
     protected AbilityItemResource()
     {
         MaxDurability = 100.0F;
+        CooldownTicks = 5;
     }
-
-    /// <summary>
-    /// <para>Cooldown between uses, in ticks.</para>
-    /// <para>两次使用之间的冷却时间（Tick 数）。</para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("cooldown_ticks")]
-    public int CooldownTicks { get; set; } = 5;
-
 
     /// <summary>
     /// <para>Material added to the composable item</para>

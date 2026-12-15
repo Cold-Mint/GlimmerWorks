@@ -63,7 +63,7 @@ public sealed class BackpackPage : IToolPage
 
     public void OnShown()
     {
-        ItemDurabilityService.UpdateBackpack(_world, _world.CurrentTick);
+        ItemDurabilityService.UpdateBackpack(_world, _world.GlobalTick);
         _pageGrid.Update(force: true);
         _footerGrid.Update(force: true);
     }

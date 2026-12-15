@@ -52,4 +52,27 @@ public struct SpriteComponent : IComponent
     /// <para>绘制顺序，数值越小越先绘制。</para>
     /// </summary>
     public int ZOrder { get; set; }
+
+    /// <summary>
+    /// <para>
+    /// Counter-clockwise rotation of the sprite material in degrees. Zero means the
+    /// texture's top edge points toward world +Y.
+    /// </para>
+    /// <para>
+    /// 精灵材质逆时针旋转角度（度）。为零时纹理上方朝向世界 +Y 方向。
+    /// </para>
+    /// </summary>
+    public float RotationDegrees { get; set; }
+
+    /// <summary>
+    /// <para>Length of the fading trail drawn behind this sprite, in pixels. Zero disables it.</para>
+    /// <para>绘制在精灵后方的渐隐拖尾长度（像素）。为零表示不绘制。</para>
+    /// </summary>
+    public float TrailLength { get; set; }
+
+    /// <summary>
+    /// <para>RGB color and alpha multiplier of the trail.</para>
+    /// <para>拖尾的 RGB 颜色与透明度。</para>
+    /// </summary>
+    public Color TrailColor { get; set; }
 }

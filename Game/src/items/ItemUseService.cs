@@ -4,6 +4,7 @@ using GlimmerWorks.Engine.Math;
 using GlimmerWorks.Engine.World;
 using GlimmerWorks.Engine.World.Ecs;
 using GlimmerWorks.Game.Ecs.Components;
+using GlimmerWorks.Game.World;
 
 namespace GlimmerWorks.Game.Items;
 
@@ -72,8 +73,8 @@ public static class ItemUseService
     /// <para>让任意生物实体使用一个物品。</para>
     /// </summary>
     public static bool TryUse(WorldContext world, Entity? user, BaseItem item,
-        TileVector targetTile, BodyCollider userCollider, float deltaSeconds, long currentTick,
-        ItemActions action, AbilityCooldownService? cooldowns, float useRangeTiles = 8.0F,
+        TileVector targetTile, BodyCollider userCollider, float deltaSeconds, long globalTick,
+        ItemActions action, float useRangeTiles = 8.0F,
         TileRotation placementRotation = TileRotation.Deg0)
     {
         if (!CanUse(world, user, item))
@@ -90,11 +91,17 @@ public static class ItemUseService
             ItemAction = action,
             UseRangeTiles = useRangeTiles,
             DeltaSeconds = deltaSeconds,
-            CurrentTick = currentTick,
+            GlobalTick = globalTick,
             PlacementRotation = placementRotation,
-            Cooldowns = cooldowns,
             AdjustHunger = delta => AdjustHunger(world, user, delta),
-            AdjustMagic = delta => AdjustMagic(world, user, delta)
+            AdjustMagic = delta => AdjustMagic(world, user, delta),
+            PlaySound2D = sound =>
+            {
+                if (world is GameWorldContext gameWorld)
+                {
+                    gameWorld.Audio.PlaySound2D(sound);
+                }
+            }
         };
 
         return item.OnUse(world.AppContext, context);

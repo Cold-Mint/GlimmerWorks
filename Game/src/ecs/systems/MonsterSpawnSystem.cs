@@ -47,12 +47,6 @@ public class MonsterSpawnSystem : GameSystem
         foreach (var rule in AppContext.DataRepository.GetResourceList<SpawnRuleResource>()
                      .OrderBy(static rule => rule.ResourceId, StringComparer.Ordinal))
         {
-            if (!rule.Entity.IsValid)
-            {
-                LogCat.Warn($"[MonsterSpawn] rule {rule.PackId}:{rule.ResourceId} has no entity.");
-                continue;
-            }
-
             var entity = AppContext.DataRepository.Get<EntityResource>(rule.Entity);
             if (entity == null ||
                 entity.IsPlayerController ||

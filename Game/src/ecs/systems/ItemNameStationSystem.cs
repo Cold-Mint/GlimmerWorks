@@ -7,7 +7,6 @@ using GlimmerWorks.Engine.Log;
 using GlimmerWorks.Engine.Math;
 using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Engine.World;
-using GlimmerWorks.Game.Graphics.Uniform;
 using GlimmerWorks.Game.Items;
 using GlimmerWorks.Game.Ui;
 using GlimmerWorks.Game.Ui.Theme;
@@ -112,8 +111,8 @@ public class ItemNameStationSystem : GameSystem
             return false;
         }
 
-        var target = GetTargetTile(sdlEvent.Button.X, sdlEvent.Button.Y,
-            snapshot.CameraCurrent, snapshot.CameraZoom);
+        var target = ScreenCoordinateConverter.ScreenToTile(sdlEvent.Button.X,
+            sdlEvent.Button.Y, snapshot.CameraCurrent, snapshot.CameraZoom);
         if (!TryGetStation(target, out var station))
         {
             return false;
@@ -338,7 +337,7 @@ public class ItemNameStationSystem : GameSystem
         {
             var status = World.GetTileStatus(tile, layer);
             var stationRef = status?.TileResource?.Station;
-            if (stationRef is not { IsValid: true })
+            if (stationRef == null)
             {
                 continue;
             }
@@ -374,20 +373,6 @@ public class ItemNameStationSystem : GameSystem
             MinHeight = 0,
             TextAlign = TextHorizontalAlignment.Left
         };
-    }
-
-    private static TileVector GetTargetTile(float mouseX, float mouseY,
-        Vector2 cameraPosition, float cameraZoom)
-    {
-        var viewSize = RuntimeUniformState.ViewSize;
-        var viewWidth = viewSize.X > 0.0F ? viewSize.X : 1920.0F;
-        var viewHeight = viewSize.Y > 0.0F ? viewSize.Y : 1080.0F;
-        var zoom = cameraZoom > 0.0001F ? cameraZoom : 1.0F;
-        var worldX = cameraPosition.X + (mouseX - viewWidth * 0.5F) / zoom;
-        var worldY = cameraPosition.Y - (mouseY - viewHeight * 0.5F) / zoom;
-        return new TileVector(
-            (int)MathF.Floor(worldX / EngineConstant.TilePixelSize),
-            (int)MathF.Floor(worldY / EngineConstant.TilePixelSize));
     }
 
     private sealed class NameStationPage(

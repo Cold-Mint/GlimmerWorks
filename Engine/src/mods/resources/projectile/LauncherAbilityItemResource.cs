@@ -1,4 +1,5 @@
 using GlimmerWorks.Engine.Attributes;
+using GlimmerWorks.Engine.Items;
 using JetBrains.Annotations;
 using Tomlyn.Serialization;
 
@@ -12,6 +13,11 @@ namespace GlimmerWorks.Engine.Mods.Resources.Projectile;
 [DataPackResource("launcher_ability_item")]
 public class LauncherAbilityItemResource : AbilityItemResource
 {
+    public LauncherAbilityItemResource()
+    {
+        Action = ItemActions.Main;
+    }
+
     /// <summary>
     /// <para>Base projectile resource fired by this ability.</para>
     /// <para>该能力发射的基础抛射体资源。</para>

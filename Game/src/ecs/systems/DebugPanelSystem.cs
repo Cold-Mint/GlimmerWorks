@@ -7,6 +7,7 @@ using GlimmerWorks.Engine.Log;
 using GlimmerWorks.Engine.World;
 using GlimmerWorks.Game.Ecs.Debugging;
 using GlimmerWorks.Game.Graphics.Rendering;
+using GlimmerWorks.Engine.Input;
 using GlimmerWorks.Game.Ui.Theme;
 using JetBrains.Annotations;
 using Myra.Graphics2D;
@@ -141,7 +142,7 @@ public class DebugPanelSystem : GameSystem
     public override bool Input(SDL.Event sdlEvent)
     {
         if ((SDL.EventType)sdlEvent.Type != SDL.EventType.KeyDown ||
-            sdlEvent.Key.Scancode != SDL.Scancode.F3)
+            !AppContext.InputMapping.Matches(InputAction.ToggleDebugPanel, sdlEvent.Key.Scancode))
         {
             return false;
         }

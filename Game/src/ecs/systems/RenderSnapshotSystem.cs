@@ -5,6 +5,7 @@ using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Engine.World;
 using GlimmerWorks.Engine.World.Ecs;
 using GlimmerWorks.Game.Ecs.Components;
+using GlimmerWorks.Game.Mods;
 using GlimmerWorks.Game.World;
 using JetBrains.Annotations;
 
@@ -57,7 +58,7 @@ public class RenderSnapshotSystem : GameSystem
                 // Texture top is +Y; rotate it toward the projectile velocity direction.
                 // 纹理上方为 +Y；将其旋转到抛射体的速度方向。
                 sprite.RotationDegrees = MathF.Atan2(velocity.Value.Y, velocity.Value.X) *
-                                         (180.0F / MathF.PI) - 90.0F;
+                    (180.0F / MathF.PI) - 90.0F;
             }
 
             sprites[entity] = sprite;
@@ -80,9 +81,8 @@ public class RenderSnapshotSystem : GameSystem
             sprites.Remove(entity);
             var hitFlash = assembledCreature.HitFlashSeconds > 0.0F;
 
-            var animation = assembledCreature.SkeletalAnimation is { IsValid: true }
-                ? AppContext.DataRepository.Get<SkeletalAnimationResource>(assembledCreature.SkeletalAnimation)
-                : null;
+            var animation = AppContext.DataRepository.Get<SkeletalAnimationResource>(
+                assembledCreature.SkeletalAnimation);
             var frame = animation?.GetFrame(assembledCreature.AnimationClip,
                 assembledCreature.AnimationTime);
             Dictionary<string, SkeletalAnimationSlotFrameResource>? frameSlots = null;
@@ -123,13 +123,11 @@ public class RenderSnapshotSystem : GameSystem
                         : slot.SpriteColor;
                     if (hitFlash)
                     {
-                        color = new Color(255, 255, 255, 255);
+                        color = new Color(255, 255, 255);
                     }
 
                     var zOrder = frameSlot?.SpriteZOrder ?? slot.SpriteZOrder;
-                    var material = frameSlot?.Material is { IsValid: true } frameMaterial
-                        ? frameMaterial
-                        : slot.GetMaterial();
+                    var material = frameSlot?.Material ?? slot.GetMaterial();
 
                     partSprites.Add(new RenderPartSprite(
                         entity,
@@ -159,7 +157,7 @@ public class RenderSnapshotSystem : GameSystem
                     Size = assembledCreature.SpriteSize,
                     Tint = hitFlash ? new Color(255, 255, 255, 255) : assembledCreature.SpriteColor,
                     ZOrder = assembledCreature.SpriteZOrder,
-                    Material = assembledCreature.Material is { IsValid: true } ? assembledCreature.Material : null
+                    Material = assembledCreature.Material
                 }));
         }
 

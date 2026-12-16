@@ -1,4 +1,5 @@
 using GlimmerWorks.Engine.Attributes;
+using GlimmerWorks.Engine.Items;
 using JetBrains.Annotations;
 using Tomlyn.Serialization;
 
@@ -12,6 +13,11 @@ namespace GlimmerWorks.Engine.Mods.Resources;
 [DataPackResource("melee_ability_item")]
 public class MeleeAbilityItemResource : AbilityItemResource
 {
+    public MeleeAbilityItemResource()
+    {
+        Action = ItemActions.Main;
+    }
+
     /// <summary>
     /// <para>Damage dealt to every creature inside the hitbox.</para>
     /// <para>对命中矩形内每个生物造成的伤害。</para>

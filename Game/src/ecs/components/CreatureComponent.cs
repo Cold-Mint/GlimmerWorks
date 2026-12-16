@@ -188,14 +188,9 @@ public struct CreatureComponent : IComponent
         var bodyHeight = MathF.Max(1.0F, resource.BodySize.Y);
         var spriteWidth = resource.SpriteSize.X > 0.0F ? resource.SpriteSize.X : bodyWidth;
         var spriteHeight = resource.SpriteSize.Y > 0.0F ? resource.SpriteSize.Y : bodyHeight;
-        var skeletonResource = resource.Skeleton.IsValid
-            ? dataRepository.Get<SkeletonResource>(resource.Skeleton)
-            : null;
-        var animationResource = resource.SkeletalAnimation.IsValid
-            ? dataRepository.Get<SkeletalAnimationResource>(resource.SkeletalAnimation)
-            : null;
-        var timeDamage = resource.TimeDamage ?? new CreatureTimeDamageResource();
-
+        var skeletonResource = dataRepository.Get<SkeletonResource>(resource.Skeleton);
+        var animationResource = dataRepository.Get<SkeletalAnimationResource>(resource.SkeletalAnimation);
+        var timeDamage = resource.TimeDamage;
         return new CreatureComponent
         {
             Definition = new ResourceRef
@@ -451,12 +446,12 @@ public sealed class CreatureSkeletonSlotState
 
     public ResourceRef? GetMaterial()
     {
-        if (OverrideMaterial is { IsValid: true })
+        if (OverrideMaterial != null)
         {
             return OverrideMaterial;
         }
 
-        return Material.IsValid ? Material : null;
+        return Material;
     }
 
     public bool AcceptsMaterial(ResourceRef material)

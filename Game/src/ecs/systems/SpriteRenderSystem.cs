@@ -4,6 +4,7 @@ using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Engine.World.Ecs;
 using GlimmerWorks.Game.Ecs.Components;
 using GlimmerWorks.Game.Graphics.Rendering;
+using GlimmerWorks.Game.Mods;
 using JetBrains.Annotations;
 
 namespace GlimmerWorks.Game.Ecs.systems;
@@ -100,12 +101,12 @@ public class SpriteRenderSystem : GameSystem
                 size.X,
                 size.Y);
 
-            if (sprite.Material is { IsValid: true } materialRef)
+            if (sprite.Material is { } materialRef)
             {
                 var material = renderer.LoadMaterial(materialRef);
                 // White is the neutral tint: let the material apply its own color.
                 // 白色视为中性染色：让材质使用自己的默认颜色。
-                var tint = sprite.Tint == new Color(255, 255, 255, 255) ? (Color?)null : sprite.Tint;
+                var tint = sprite.Tint == new Color(255, 255, 255) ? (Color?)null : sprite.Tint;
                 renderer.DrawMaterialWorld(material, worldRect, tint,
                     rotationDegrees: sprite.RotationDegrees);
                 continue;

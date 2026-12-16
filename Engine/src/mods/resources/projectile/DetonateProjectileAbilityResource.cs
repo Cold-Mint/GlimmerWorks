@@ -17,13 +17,10 @@ namespace GlimmerWorks.Engine.Mods.Resources.Projectile;
 [DataPackResource("detonate_projectile_ability_item")]
 public class DetonateProjectileAbilityResource : AbilityItemResource
 {
-    /// <summary>
-    /// <para>Item action that triggers this ability.</para>
-    /// <para>触发该能力的物品操作。</para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("action")]
-    public ItemActions Action { get; set; } = ItemActions.Secondary;
+    public DetonateProjectileAbilityResource()
+    {
+        Action = ItemActions.Secondary;
+    }
 
     /// <summary>
     /// <para>Whether only projectiles marked as stuck can be detonated.</para>

@@ -1,5 +1,6 @@
 using GlimmerWorks.Engine.World.Ecs;
 using GlimmerWorks.Game.Ecs.Components;
+using GlimmerWorks.Engine.Input;
 using JetBrains.Annotations;
 using SDL3;
 
@@ -31,7 +32,7 @@ public class PlayerInputSystem : GameSystem
                 lock (_inputLock)
                 {
                     _keys.Add(scancode);
-                    if (scancode is SDL.Scancode.Space or SDL.Scancode.W or SDL.Scancode.Up)
+                    if (AppContext.InputMapping.Matches(InputAction.Jump, scancode))
                     {
                         _jumpQueued = true;
                     }
@@ -61,8 +62,8 @@ public class PlayerInputSystem : GameSystem
         bool jumpRequested;
         lock (_inputLock)
         {
-            left = _keys.Contains(SDL.Scancode.A) || _keys.Contains(SDL.Scancode.Left);
-            right = _keys.Contains(SDL.Scancode.D) || _keys.Contains(SDL.Scancode.Right);
+            left = AppContext.InputMapping.IsAnyPressed(InputAction.MoveLeft, _keys);
+            right = AppContext.InputMapping.IsAnyPressed(InputAction.MoveRight, _keys);
             jumpRequested = _jumpQueued;
             _jumpQueued = false;
         }
@@ -79,9 +80,10 @@ public class PlayerInputSystem : GameSystem
         }
     }
 
-    private static bool IsMovementKey(SDL.Scancode scancode)
+    private bool IsMovementKey(SDL.Scancode scancode)
     {
-        return scancode is SDL.Scancode.A or SDL.Scancode.D or SDL.Scancode.Left or SDL.Scancode.Right or
-            SDL.Scancode.W or SDL.Scancode.Up or SDL.Scancode.Space;
+        return AppContext.InputMapping.Matches(InputAction.MoveLeft, scancode) ||
+               AppContext.InputMapping.Matches(InputAction.MoveRight, scancode) ||
+               AppContext.InputMapping.Matches(InputAction.Jump, scancode);
     }
 }

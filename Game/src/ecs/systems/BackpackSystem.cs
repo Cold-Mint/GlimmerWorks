@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using GlimmerWorks.Engine.Log;
 using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Game.Ecs.systems.Crafting;
+using GlimmerWorks.Engine.Input;
 using GlimmerWorks.Game.Items;
 using GlimmerWorks.Game.Ui.Tools;
 using JetBrains.Annotations;
@@ -69,8 +70,8 @@ public class BackpackSystem : GameSystem
     public override bool Input(SDL.Event sdlEvent)
     {
         if ((SDL.EventType)sdlEvent.Type != SDL.EventType.KeyDown ||
-            sdlEvent.Key.Scancode != SDL.Scancode.E ||
-            sdlEvent.Key.Repeat)
+            sdlEvent.Key.Repeat ||
+            !AppContext.InputMapping.Matches(InputAction.Backpack, sdlEvent.Key.Scancode))
         {
             return false;
         }

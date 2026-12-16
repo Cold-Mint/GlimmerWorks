@@ -1,5 +1,6 @@
 using GlimmerWorks.Engine;
 using GlimmerWorks.Engine.Attributes;
+using GlimmerWorks.Game.Configuration;
 using JetBrains.Annotations;
 using Tomlyn.Serialization;
 
@@ -34,6 +35,14 @@ public sealed class GameConfig : EngineConfig
     [UsedImplicitly]
     [TomlPropertyName("links")]
     public List<Link> Links { get; set; } = [];
+
+    /// <summary>
+    /// <para>Key bindings for logical game actions.</para>
+    /// <para>游戏逻辑动作的按键绑定。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("input")]
+    public InputConfig Input { get; set; } = new();
 
     [UsedImplicitly]
     [TomlPropertyName("window")]

@@ -191,11 +191,6 @@ public sealed class ItemSlot : Panel
     private static void AddDescriptionLine(GameAppContext appContext, AdvancedTooltipData tooltipData,
         ItemResource itemResource)
     {
-        if (!itemResource.Description.IsValid)
-        {
-            return;
-        }
-
         var description = appContext.DataRepository.Get<StringResource>(itemResource.Description);
         if (description == null || string.IsNullOrWhiteSpace(description.Value))
         {

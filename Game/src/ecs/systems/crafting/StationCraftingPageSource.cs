@@ -1,3 +1,5 @@
+using GlimmerWorks.Engine;
+using GlimmerWorks.Engine.Items;
 using GlimmerWorks.Engine.Math;
 using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Game.Items;
@@ -192,7 +194,7 @@ public sealed class StationCraftingPageSource(
             ? inputsOk
                 ? _appContext.Localizer["crafting.ready"].Value
                 : _appContext.Localizer["crafting.missing_items"].Value
-            : BuildStationStatus(selected, snapshot, inputsOk, fuelOk, outputOk, queueFull,
+            : BuildStationStatus(snapshot, inputsOk, fuelOk, outputOk, queueFull,
                 queueSize, tick);
         var actionLabel = handRecipe
             ? _appContext.Localizer["crafting.craft"].Value
@@ -217,7 +219,7 @@ public sealed class StationCraftingPageSource(
         }
     }
 
-    private string BuildStationStatus(RecipeDisplayModel display, StationCraftingSnapshot snapshot,
+    private string BuildStationStatus(StationCraftingSnapshot snapshot,
         bool inputsOk, bool fuelOk, bool outputOk, bool queueFull, int queueSize, long tick)
     {
         if (snapshot.OutputBlocked)
@@ -265,13 +267,10 @@ public sealed class StationCraftingPageSource(
 
     private string GetStationActionLabel(StationResource station)
     {
-        if (station.ActionName is { IsValid: true })
+        var stringResource = _appContext.DataRepository.Get<StringResource>(station.ActionName);
+        if (stringResource != null)
         {
-            var stringResource = _appContext.DataRepository.Get<StringResource>(station.ActionName);
-            if (stringResource != null)
-            {
-                return stringResource.Value;
-            }
+            return stringResource.Value;
         }
 
         return _appContext.Localizer["crafting.craft"].Value;

@@ -23,13 +23,6 @@ public sealed class TerrainOffsetBiomeDecorator(BiomeDecoratorResource resource)
             return;
         }
 
-        if (!resource.Tile.IsValid)
-        {
-            LogCat.Warn(
-                $"Terrain offset biome decorator {resource.PackId}:{resource.ResourceId} has no tile.");
-            return;
-        }
-
         if (!resource.TryGetTerrainType(out var expectedTerrain))
         {
             LogCat.Warn(

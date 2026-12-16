@@ -119,7 +119,10 @@ public sealed class BiomeDecorationRegion
             return false;
         }
 
-        tileStatus.TileResourceRef = tile.Clone();
+        _context.Chunk.SetTileStatus(tileLayerType, chunkRelativeVector, tileStatus with
+        {
+            TileResourceRef = tile.Clone()
+        });
         return true;
     }
 

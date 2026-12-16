@@ -56,7 +56,7 @@ public sealed class MeleeRangeDebugOption : IDebugOption
         }
 
         SDL.GetMouseState(out var mouseX, out var mouseY);
-        var target = GetTargetTile(mouseX, mouseY, context.Renderer);
+        var target = ScreenCoordinateConverter.ScreenToTile(mouseX, mouseY, context.Renderer);
         var targetCenter = new Vector2(
             (target.X + 0.5F) * EngineConstant.TilePixelSize,
             (target.Y + 0.5F) * EngineConstant.TilePixelSize);
@@ -99,9 +99,7 @@ public sealed class MeleeRangeDebugOption : IDebugOption
         if (!ReferenceEquals(definition, _emptyUseItemReference))
         {
             _emptyUseItemReference = definition;
-            _emptyUseItem = definition.IsValid
-                ? ItemFactory.Create(context.AppContext, definition)
-                : null;
+            _emptyUseItem = ItemFactory.Create(context.AppContext, definition);
         }
 
         return _emptyUseItem;
@@ -133,16 +131,5 @@ public sealed class MeleeRangeDebugOption : IDebugOption
         return new Vector2(
             (worldPosition.X - camera.X) * zoom + view.X * 0.5F,
             view.Y * 0.5F - (worldPosition.Y - camera.Y) * zoom);
-    }
-
-    private static TileVector GetTargetTile(float mouseX, float mouseY, Renderer2D renderer)
-    {
-        var viewSize = renderer.ViewSize;
-        var zoom = renderer.CameraZoom > 0.0001F ? renderer.CameraZoom : 1.0F;
-        var worldX = renderer.CameraPosition.X + (mouseX - viewSize.X * 0.5F) / zoom;
-        var worldY = renderer.CameraPosition.Y - (mouseY - viewSize.Y * 0.5F) / zoom;
-        return new TileVector(
-            (int)MathF.Floor(worldX / EngineConstant.TilePixelSize),
-            (int)MathF.Floor(worldY / EngineConstant.TilePixelSize));
     }
 }

@@ -1,4 +1,5 @@
 using GlimmerWorks.Engine.Attributes;
+using GlimmerWorks.Engine.Items;
 using JetBrains.Annotations;
 
 namespace GlimmerWorks.Engine.Mods.Resources;
@@ -14,5 +15,6 @@ public class FoodItemResource : AbilityItemResource
     public FoodItemResource()
     {
         MaxDurability = 0.0F;
+        Action = ItemActions.Secondary;
     }
 }

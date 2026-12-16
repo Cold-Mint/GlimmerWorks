@@ -4,9 +4,10 @@ using GlimmerWorks.Engine.Items;
 using GlimmerWorks.Engine.Math;
 using GlimmerWorks.Engine.Mods;
 using GlimmerWorks.Engine.Mods.Resources;
+using GlimmerWorks.Engine.world;
 using GlimmerWorks.Engine.World;
 using GlimmerWorks.Game.Graphics.Rendering;
-using GlimmerWorks.Game.Graphics.Uniform;
+using GlimmerWorks.Game.World;
 using JetBrains.Annotations;
 using SDL3;
 
@@ -74,7 +75,8 @@ public class MiningOverlaySystem : GameSystem
 
         var mouseFlags = SDL.GetMouseState(out var mouseX, out var mouseY);
         var mouseDown = (mouseFlags & (SDL.MouseButtonFlags.Left | SDL.MouseButtonFlags.Right)) != 0;
-        var target = GetTargetTile(mouseX, mouseY, renderer.CameraPosition, renderer.CameraZoom);
+        var target = ScreenCoordinateConverter.ScreenToTile(mouseX, mouseY,
+            renderer.CameraPosition, renderer.CameraZoom);
         var snapshot = GameWorld.RenderSnapshot.Current;
         if (GameWorld.Inventory.SelectedItem is TileItem tileItem)
         {
@@ -105,7 +107,7 @@ public class MiningOverlaySystem : GameSystem
                         var cell = new TileVector(target.X + offsetX, target.Y + offsetY);
                         var valid = snapshot.HasPlayer &&
                                     IsInRange(cell, playerCollider.Center, PlaceRange) &&
-                                    World.IsTileLayerEmpty(cell, tileResource.TileLayerTypes) &&
+                                    World.IsTileLayerEmpty(cell, tileResource.TileLayerTypes) != TileLayerEmptyResult.True &&
                                     !playerCollider.Overlaps(cell);
                         allValid &= valid;
 
@@ -117,7 +119,7 @@ public class MiningOverlaySystem : GameSystem
                         var color = valid ? validColor : invalidColor;
                         renderer.FillWorldRectangle(cellRect,
                             new Color(color.R, color.G, color.B, 70));
-                        renderer.DrawRectangle(renderer.WorldToScreen(cellRect), color, 1.0F);
+                        renderer.DrawRectangle(renderer.WorldToScreen(cellRect), color);
                     }
                 }
 
@@ -202,20 +204,6 @@ public class MiningOverlaySystem : GameSystem
             EngineConstant.TilePixelSize);
     }
 
-    private static TileVector GetTargetTile(float mouseX, float mouseY, System.Numerics.Vector2 cameraPosition,
-        float cameraZoom)
-    {
-        var viewSize = RuntimeUniformState.ViewSize;
-        var viewWidth = viewSize.X > 0.0F ? viewSize.X : 1920.0F;
-        var viewHeight = viewSize.Y > 0.0F ? viewSize.Y : 1080.0F;
-        var zoom = cameraZoom > 0.0001F ? cameraZoom : 1.0F;
-        var worldX = cameraPosition.X + (mouseX - viewWidth * 0.5F) / zoom;
-        var worldY = cameraPosition.Y - (mouseY - viewHeight * 0.5F) / zoom;
-        return new TileVector(
-            FloorToInt(worldX / EngineConstant.TilePixelSize),
-            FloorToInt(worldY / EngineConstant.TilePixelSize));
-    }
-
     private static bool IsInRange(TileVector tile, Vector2 playerPosition, float rangeTiles)
     {
         var tileCenterX = (tile.X + 0.5F) * EngineConstant.TilePixelSize;
@@ -226,8 +214,4 @@ public class MiningOverlaySystem : GameSystem
         return dx * dx + dy * dy <= rangePixels * rangePixels;
     }
 
-    private static int FloorToInt(float value)
-    {
-        return (int)MathF.Floor(value);
-    }
 }

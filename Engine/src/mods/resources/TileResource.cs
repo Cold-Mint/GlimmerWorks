@@ -106,6 +106,12 @@ public class TileResource : Resource
     public float Hardness { get; set; } = 100.0F;
 
     /// <summary>
+    /// <para>Can this tile be destroyed?</para>
+    /// <para>这个瓦片是否可以被破坏</para>
+    /// </summary>
+    public bool CanBreak => Hardness > 0;
+
+    /// <summary>
     /// <para>
     /// Total hunger consumed by the player when this tile is fully mined. The cost is spread
     /// across hits in proportion to the mining progress each hit makes. Zero disables the cost.
@@ -117,7 +123,7 @@ public class TileResource : Resource
     /// </summary>
     [UsedImplicitly]
     [TomlPropertyName("mining_hunger_cost")]
-    public float MiningHungerCost { get; set; } = 0.0F;
+    public float MiningHungerCost { get; set; }
 
     /// <summary>
     /// <para>Width</para>
@@ -134,7 +140,7 @@ public class TileResource : Resource
     [UsedImplicitly]
     [TomlPropertyName("height")]
     public int Height { get; set; } = 1;
-    
+
     /// <summary>
     /// <para>TileLayerTypes</para>
     /// <para>瓦片图层</para>
@@ -272,7 +278,7 @@ public class TileResource : Resource
     [UsedImplicitly]
     [TomlPropertyName("collision_size")]
     public Vector2DResource CollisionSize { get; set; } = new();
-    
+
 
     /// <summary>
     /// <para>Collision width in tiles. Non-positive values fall back to the tile width.</para>

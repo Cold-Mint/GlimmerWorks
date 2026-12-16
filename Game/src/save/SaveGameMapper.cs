@@ -8,7 +8,6 @@ using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Engine.World;
 using GlimmerWorks.Engine.World.Circuits;
 using GlimmerWorks.Engine.World.Ecs;
-using GlimmerWorks.Engine.World.Terrain;
 using GlimmerWorks.Game.Ecs.Components;
 using GlimmerWorks.Game.Items;
 using GlimmerWorks.Game.World;
@@ -97,7 +96,6 @@ public static class SaveGameMapper
                 Layer = (int)edit.Layer,
                 Index = edit.Index,
                 Tile = SavedResourceRef.From(edit.Status.TileResourceRef),
-                TerrainType = (int)edit.Status.TerrainType,
                 IsLargeTilePart = edit.Status.IsLargeTilePart,
                 LargeOriginX = edit.Status.LargeTileOrigin.X,
                 LargeOriginY = edit.Status.LargeTileOrigin.Y,
@@ -212,13 +210,12 @@ public static class SaveGameMapper
                 edit.Index,
                 new TileStatus
                 {
-                    TerrainType = (TerrainType)edit.TerrainType,
                     TileResourceRef = reference,
                     TileResource = tileResource,
                     CollisionMask = tileResource?.EffectiveCollisionMask ?? TileCollisionMask.None,
                     IsLargeTilePart = edit.IsLargeTilePart,
                     LargeTileOrigin = new TileVector(edit.LargeOriginX, edit.LargeOriginY),
-                    Rotation = (TileRotation)System.Math.Clamp(edit.Rotation, 1, 4)
+                    Rotation = (TileRotation)Math.Clamp(edit.Rotation, 1, 4)
                 });
         }
 
@@ -265,7 +262,7 @@ public static class SaveGameMapper
             var slotCount = 0;
             foreach (var zone in station.Zones)
             {
-                slotCount += System.Math.Max(0, zone.GetMaxSlots());
+                slotCount += Math.Max(0, zone.GetMaxSlots());
             }
 
             var slots = new BaseItem?[slotCount];

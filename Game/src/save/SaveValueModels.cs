@@ -68,7 +68,6 @@ public sealed partial class SavedTileEdit
     public int Layer { get; set; }
     public int Index { get; set; }
     public SavedResourceRef Tile { get; set; } = new();
-    public int TerrainType { get; set; }
     public bool IsLargeTilePart { get; set; }
     public int LargeOriginX { get; set; }
     public int LargeOriginY { get; set; }

@@ -1,5 +1,4 @@
 ﻿using System.Globalization;
-using FontStashSharp;
 using GlimmerWorks.Engine.Extensions;
 using GlimmerWorks.Engine.Log;
 using GlimmerWorks.Engine.Mods;
@@ -11,15 +10,14 @@ using GlimmerWorks.Game.Configuration;
 using GlimmerWorks.Game.Graphics.Vertex;
 using GlimmerWorks.Game.Mods;
 using GlimmerWorks.Game.Audio;
+using GlimmerWorks.Game.Items;
 using GlimmerWorks.Game.Scene;
+using GlimmerWorks.Game.Services;
 using GlimmerWorks.Game.Ui;
 using GlimmerWorks.Game.Ui.Theme;
 using AppContext = GlimmerWorks.Engine.AppContext;
 using Microsoft.Extensions.Localization;
 using Myra;
-using Myra.Graphics2D;
-using Myra.Graphics2D.Brushes;
-using Myra.Graphics2D.UI;
 using SDL3;
 
 namespace GlimmerWorks.Game;
@@ -50,6 +48,18 @@ public class GameAppContext : AppContext
     public IStringLocalizer Localizer => LocalizationManager;
     public GameTheme Theme { get; } = new();
     public GameDialogService Dialogs { get; }
+
+    /// <summary>
+    /// <para>Game-layer projectile detonation service.</para>
+    /// <para>游戏层抛射体引爆服务。</para>
+    /// </summary>
+    public ProjectileDetonationService DetonationService { get; } = new();
+
+    /// <summary>
+    /// <para>Input action to physical key mapping.</para>
+    /// <para>输入动作到物理按键的映射。</para>
+    /// </summary>
+    public InputMappingService InputMapping { get; }
 
     private readonly List<IDisposable> _deferredDisposables = [];
 
@@ -125,6 +135,8 @@ public class GameAppContext : AppContext
     public GameAppContext()
     {
         Dialogs = new GameDialogService(this);
+        ItemFactory = new GameItemFactory();
+        ProjectileDetonationService = DetonationService;
 
         // User settings override the default config file.
         // 用户设置优先于默认配置文件。
@@ -134,6 +146,8 @@ public class GameAppContext : AppContext
         {
             GameConfig = gameConfig;
         }
+
+        InputMapping = new InputMappingService(GameConfig.Input);
 
         EngineConfig = GameConfig;
         LogCat.Debug("Update LogLevelMask.");

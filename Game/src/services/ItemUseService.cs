@@ -101,7 +101,7 @@ public static class ItemUseService
                 {
                     gameWorld.Audio.PlaySound2D(sound);
                 }
-            }
+            },
         };
 
         return item.OnUse(world.AppContext, context);

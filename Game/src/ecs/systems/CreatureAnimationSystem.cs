@@ -36,8 +36,7 @@ public class CreatureAnimationSystem : GameSystem
         Entities.Query<CreatureComponent>(_creatures);
         foreach (var entity in _creatures)
         {
-            if (!Entities.TryGetComponent<CreatureComponent>(entity, out var creature) ||
-                creature.SkeletalAnimation is not { IsValid: true })
+            if (!Entities.TryGetComponent<CreatureComponent>(entity, out var creature))
             {
                 continue;
             }

@@ -362,7 +362,7 @@ public class ProjectileSystem : GameSystem
     /// </summary>
     private void Detonate(ProjectileComponent projectile, Vector2 position)
     {
-        ProjectileDetonationService.Detonate(GameWorld, projectile, position);
+        AppContext.DetonationService.Detonate(GameWorld, projectile, position);
     }
 
     /// <summary>

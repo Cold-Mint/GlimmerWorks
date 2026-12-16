@@ -18,6 +18,11 @@ namespace GlimmerWorks.Engine.Mods.Resources;
 [DataPackResource("use_sound_ability_item")]
 public class UseSoundAbilityResource : AbilityItemResource
 {
+    public UseSoundAbilityResource()
+    {
+        Action = ItemActions.Main;
+    }
+
     /// <summary>
     /// <para>Sound played when the composable item is used successfully.</para>
     /// <para>可组合物品成功使用时播放的音效。</para>
@@ -25,14 +30,6 @@ public class UseSoundAbilityResource : AbilityItemResource
     [UsedImplicitly]
     [TomlPropertyName("sound")]
     public ResourceRef Sound { get; set; } = new();
-
-    /// <summary>
-    /// <para>Item action that triggers this use sound.</para>
-    /// <para>触发该使用音效的物品操作。</para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("action")]
-    public ItemActions Action { get; set; } = ItemActions.Main;
 
     public override void BeforeRegister(string selfPackId)
     {

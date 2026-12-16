@@ -1,5 +1,6 @@
 using System.Numerics;
 using GlimmerWorks.Engine;
+using GlimmerWorks.Engine.Combat;
 using GlimmerWorks.Engine.Log;
 using GlimmerWorks.Engine.World.Ecs;
 using GlimmerWorks.Game.Ecs.Components;
@@ -24,13 +25,13 @@ public static class FallDamageService
     /// <para>Landing speed below which no fall damage is applied, in pixels per second.</para>
     /// <para>低于该落地速度时不受坠落伤害，单位为像素/秒。</para>
     /// </summary>
-    public const float SafeLandingSpeed = 480.0F;
+    public const float SafeLandingSpeed = FallDamageCalculator.SafeLandingSpeed;
 
     /// <summary>
     /// <para>Damage per pixel/second above the safe landing speed, before the multiplier.</para>
     /// <para>超过安全落地速度后，每像素/秒造成的伤害，应用倍率前。</para>
     /// </summary>
-    public const float DamagePerSpeed = 0.1F;
+    public const float DamagePerSpeed = FallDamageCalculator.DamagePerSpeed;
 
     /// <summary>
     /// <para>
@@ -45,15 +46,18 @@ public static class FallDamageService
     public static void ApplyImpact(GameWorldContext world, Entity entity,
         ref CreatureComponent creature, Vector2 position, float impactSpeed)
     {
-        if (creature.IsDead ||
-            creature.FallDamageMultiplier <= 0.0F ||
-            impactSpeed <= SafeLandingSpeed)
+        if (creature.IsDead)
         {
             return;
         }
 
-        var damage = (impactSpeed - SafeLandingSpeed) * DamagePerSpeed *
-                     creature.FallDamageMultiplier;
+        var damage = FallDamageCalculator.ComputeDamage(impactSpeed,
+            creature.FallDamageMultiplier);
+        if (damage <= 0.0F)
+        {
+            return;
+        }
+
         var applied = creature.TakeDamage(damage, DamageType.Physical);
         if (applied <= 0.0F)
         {

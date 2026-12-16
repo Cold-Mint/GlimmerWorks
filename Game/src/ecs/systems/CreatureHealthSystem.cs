@@ -1,9 +1,9 @@
 using System.Numerics;
+using GlimmerWorks.Engine.Items;
 using GlimmerWorks.Engine.Log;
 using GlimmerWorks.Engine.World.Ecs;
 using GlimmerWorks.Game.Ecs.Components;
 using GlimmerWorks.Game.Items;
-using GlimmerWorks.Game.World;
 using JetBrains.Annotations;
 
 namespace GlimmerWorks.Game.Ecs.systems;
@@ -65,13 +65,10 @@ public class CreatureHealthSystem : GameSystem
             {
                 GameWorld.Audio.PlaySound(creature.DeathSound, deathTransform.Position);
 
-                if (creature.LootTable.IsValid)
+                var drops = LootTableService.Roll(AppContext, creature.LootTable);
+                foreach (var drop in drops)
                 {
-                    var drops = LootTableService.Roll(AppContext, creature.LootTable);
-                    foreach (var drop in drops)
-                    {
-                        ItemDropFactory.Spawn(GameWorld, deathTransform.Position, drop);
-                    }
+                    ItemDropFactory.Spawn(GameWorld, deathTransform.Position, drop);
                 }
             }
 

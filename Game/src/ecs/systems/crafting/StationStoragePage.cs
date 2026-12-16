@@ -239,13 +239,10 @@ public sealed class StationStoragePage : IToolPage
     private string GetZoneLabel(StationStorageZone zone)
     {
         var displayName = zone.Definition.DisplayName;
-        if (displayName is { IsValid: true })
+        var stringResource = _appContext.DataRepository.Get<StringResource>(displayName);
+        if (stringResource != null)
         {
-            var stringResource = _appContext.DataRepository.Get<StringResource>(displayName);
-            if (stringResource != null)
-            {
-                return stringResource.Value;
-            }
+            return stringResource.Value;
         }
 
         var roleKey = zone.Role switch

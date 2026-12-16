@@ -28,12 +28,6 @@ public sealed class OreVeinBiomeDecorator(BiomeDecoratorResource resource) : IBi
             return;
         }
 
-        if (!resource.Tile.IsValid)
-        {
-            LogCat.Warn($"Ore vein biome decorator {resource.PackId}:{resource.ResourceId} has no tile.");
-            return;
-        }
-
         var minDepth = System.Math.Clamp(System.Math.Min(resource.MinDepth, resource.MaxDepth), 0.0F, 1.0F);
         var maxDepth = System.Math.Clamp(System.Math.Max(resource.MinDepth, resource.MaxDepth), 0.0F, 1.0F);
         var baseRadius = System.Math.Max(0.0F, resource.VeinRadius);
@@ -46,7 +40,7 @@ public sealed class OreVeinBiomeDecorator(BiomeDecoratorResource resource) : IBi
 
         var chunk = context.ChunkVertexVector;
         var radiusChunks = System.Math.Max(1,
-            (int)System.MathF.Ceiling(maxRadius / EngineConstant.ChunkEdgeTiles));
+            (int)MathF.Ceiling(maxRadius / EngineConstant.ChunkEdgeTiles));
         var veins = BuildVeins(context, chunk, minDepth, maxDepth, baseRadius, radiusBonus,
             radiusChunks, tileLayerType);
         if (veins.Count == 0)

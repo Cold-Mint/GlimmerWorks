@@ -6,8 +6,9 @@ using GlimmerWorks.Engine.Math;
 using GlimmerWorks.Engine.Mods;
 using GlimmerWorks.Engine.World;
 using GlimmerWorks.Game.Ecs.Components;
-using GlimmerWorks.Game.Graphics.Uniform;
+using GlimmerWorks.Engine.Input;
 using GlimmerWorks.Game.Items;
+using GlimmerWorks.Game.World;
 using JetBrains.Annotations;
 using SDL3;
 
@@ -21,7 +22,17 @@ namespace GlimmerWorks.Game.Ecs.systems;
 public class ItemUseSystem : GameSystem
 {
     private int _useHeld;
-    private int _rotateRequested;
+
+    /// <summary>
+    /// <para>
+    /// Whether a tile rotation at the cursor position was requested from the input thread.
+    /// The tick thread consumes and clears this flag atomically.
+    /// </para>
+    /// <para>
+    /// 输入线程是否请求了旋转光标下的瓦片。Tick 线程会原子地读取并清除该标志。
+    /// </para>
+    /// </summary>
+    private bool _rotateRequested;
 
     private ResourceRef? _emptyUseItemDefinition;
     private BaseItem? _emptyUseItem;
@@ -34,71 +45,77 @@ public class ItemUseSystem : GameSystem
     public override bool Input(SDL.Event sdlEvent)
     {
         var eventType = (SDL.EventType)sdlEvent.Type;
-        if (eventType == SDL.EventType.KeyDown &&
-            sdlEvent.Key.Scancode == SDL.Scancode.O &&
-            !sdlEvent.Key.Repeat)
+        return eventType switch
         {
-            if (GameWorld.Inventory.SelectedItem is TileItem tileItem)
-            {
-                var next = GameWorld.PlacementRotation.NextAllowed(
-                    tileItem.TileResource.EffectiveRotationMask);
-                GameWorld.PlacementRotation = next;
-                LogCat.Debug(
-                    $"[ItemUse] rotate placement item={tileItem.Definition.ResourceId} " +
-                    $"rotation={((int)next - 1) * 90}");
-                return true;
-            }
+            SDL.EventType.KeyDown => HandleKeyDown(sdlEvent),
+            SDL.EventType.MouseWheel => HandleMouseWheel(sdlEvent),
+            SDL.EventType.MouseButtonUp => IsUseButton(sdlEvent.Button.Button),
+            SDL.EventType.MouseButtonDown => HandleMouseButtonDown(sdlEvent),
+            _ => false
+        };
+    }
 
-            // With no placeable item selected, rotate the tile under the cursor on the next tick.
-            // 没有选中可放置物品时，在下一 Tick 旋转光标下的瓦片。
-            Interlocked.Exchange(ref _rotateRequested, 1);
+    private bool HandleKeyDown(SDL.Event sdlEvent)
+    {
+        if (!sdlEvent.Key.Repeat &&
+            AppContext.InputMapping.Matches(InputAction.RotateTile, sdlEvent.Key.Scancode))
+        {
+            //Pressed the key to rotate the tile.
+            //按下了旋转瓦片的键。
+            HandleRotateKey();
             return true;
         }
 
-        if (eventType == SDL.EventType.KeyDown && TrySelectSlot(sdlEvent.Key.Scancode))
+        return TrySelectSlot(sdlEvent.Key.Scancode);
+    }
+
+    private void HandleRotateKey()
+    {
+        if (GameWorld.Inventory.SelectedItem is TileItem tileItem)
         {
-            return true;
+            var next = GameWorld.PlacementRotation.NextAllowed(
+                tileItem.TileResource.EffectiveRotationMask);
+            GameWorld.PlacementRotation = next;
+            LogCat.Debug(
+                $"[ItemUse] rotate placement item={tileItem.Definition.ResourceId} " +
+                $"rotation={((int)next - 1) * 90}");
+            return;
         }
 
-        if (eventType == SDL.EventType.MouseWheel)
-        {
-            if (MathF.Abs(sdlEvent.Wheel.Y) <= 0.0001F)
-            {
-                return false;
-            }
+        // With no placeable item selected, rotate the tile under the cursor on the next tick.
+        // 没有选中可放置物品时，在下一 Tick 旋转光标下的瓦片。
+        Interlocked.Exchange(ref _rotateRequested, true);
+    }
 
-            var inventory = GameWorld.Inventory;
-            var direction = sdlEvent.Wheel.Y > 0.0F ? -1 : 1;
-            var next = inventory.SelectedIndex + direction;
-            if (next < 0)
-            {
-                next = PlayerInventory.HotbarSize - 1;
-            }
-            else if (next >= PlayerInventory.HotbarSize)
-            {
-                next = 0;
-            }
-
-            inventory.SelectedIndex = next;
-            LogCat.Info(
-                $"[ItemUse] wheel select slot={next + 1} item={inventory.SelectedItem?.Definition.ResourceId ?? "empty"}");
-            return true;
-        }
-
-        if (eventType == SDL.EventType.MouseButtonUp)
-        {
-            // The tick loop observes the physical button state and clears the held button.
-            // 由 Tick 循环检查物理按键状态并清除按住状态。
-            return sdlEvent.Button.Button is 1 or 3;
-        }
-
-        if (eventType != SDL.EventType.MouseButtonDown)
+    private bool HandleMouseWheel(SDL.Event sdlEvent)
+    {
+        if (MathF.Abs(sdlEvent.Wheel.Y) <= 0.0001F)
         {
             return false;
         }
 
+        var inventory = GameWorld.Inventory;
+        var direction = sdlEvent.Wheel.Y > 0.0F ? -1 : 1;
+        var next = inventory.SelectedIndex + direction;
+        if (next < 0)
+        {
+            next = PlayerInventory.HotbarSize - 1;
+        }
+        else if (next >= PlayerInventory.HotbarSize)
+        {
+            next = 0;
+        }
+
+        inventory.SelectedIndex = next;
+        LogCat.Info(
+            $"[ItemUse] wheel select slot={next + 1} item={inventory.SelectedItem?.Definition.ResourceId ?? "empty"}");
+        return true;
+    }
+
+    private bool HandleMouseButtonDown(SDL.Event sdlEvent)
+    {
         var button = sdlEvent.Button.Button;
-        if (button is not (1 or 3))
+        if (!IsUseButton(button))
         {
             return false;
         }
@@ -107,6 +124,11 @@ public class ItemUseSystem : GameSystem
             $"[ItemUse] use hold begin button={button} at ({sdlEvent.Button.X},{sdlEvent.Button.Y})");
         Volatile.Write(ref _useHeld, button);
         return true;
+    }
+
+    private static bool IsUseButton(uint button)
+    {
+        return button is 1 or 3;
     }
 
     public override void OnTick(long deltaMs, long globalTick)
@@ -159,7 +181,8 @@ public class ItemUseSystem : GameSystem
             return;
         }
 
-        var target = GetTargetTile(mouseX, mouseY, cameraTransform.Position, camera.Zoom);
+        var target = ScreenCoordinateConverter.ScreenToTile(mouseX, mouseY,
+            cameraTransform.Position, camera.Zoom);
         var deltaSeconds = MathF.Min(deltaMs / 1000.0F, 0.1F);
         if (deltaSeconds <= 0.0F)
         {
@@ -172,21 +195,8 @@ public class ItemUseSystem : GameSystem
 
     private bool TrySelectSlot(SDL.Scancode scancode)
     {
-        var index = scancode switch
-        {
-            SDL.Scancode.Alpha1 => 0,
-            SDL.Scancode.Alpha2 => 1,
-            SDL.Scancode.Alpha3 => 2,
-            SDL.Scancode.Alpha4 => 3,
-            SDL.Scancode.Alpha5 => 4,
-            SDL.Scancode.Alpha6 => 5,
-            SDL.Scancode.Alpha7 => 6,
-            SDL.Scancode.Alpha8 => 7,
-            SDL.Scancode.Alpha9 => 8,
-            _ => -1
-        };
-
-        if (index < 0)
+        if (!AppContext.InputMapping.TryGetHotbarSlot(scancode, out var index) ||
+            index < 0 || index >= PlayerInventory.HotbarSize)
         {
             return false;
         }
@@ -268,12 +278,7 @@ public class ItemUseSystem : GameSystem
     private void GiveConsumeResult(BaseItem item, Vector2 position)
     {
         var resultReference = item.Definition.ConsumeResult;
-        if (!resultReference.IsValid)
-        {
-            return;
-        }
-
-        var count = System.Math.Max(1, item.Definition.ConsumeResultCount);
+        var count = Math.Max(1, item.Definition.ConsumeResultCount);
         var result = ItemFactory.Create(AppContext, resultReference, count);
         if (result == null)
         {
@@ -326,9 +331,7 @@ public class ItemUseSystem : GameSystem
         if (!ReferenceEquals(definition, _emptyUseItemDefinition))
         {
             _emptyUseItemDefinition = definition;
-            _emptyUseItem = definition.IsValid
-                ? ItemFactory.Create(AppContext, definition)
-                : null;
+            _emptyUseItem = ItemFactory.Create(AppContext, definition);
         }
 
         return _emptyUseItem;
@@ -336,7 +339,7 @@ public class ItemUseSystem : GameSystem
 
     private void HandleRotationRequest()
     {
-        if (Interlocked.Exchange(ref _rotateRequested, 0) == 0)
+        if (!Interlocked.Exchange(ref _rotateRequested, false))
         {
             return;
         }
@@ -350,7 +353,8 @@ public class ItemUseSystem : GameSystem
         }
 
         SDL.GetMouseState(out var mouseX, out var mouseY);
-        var target = GetTargetTile(mouseX, mouseY, cameraTransform.Position, camera.Zoom);
+        var target = ScreenCoordinateConverter.ScreenToTile(mouseX, mouseY,
+            cameraTransform.Position, camera.Zoom);
         if (World.TryRotateTileAt(target, GameWorld.SignalLayerVisible,
                 GameWorld.CircuitLayerVisible))
         {
@@ -358,21 +362,4 @@ public class ItemUseSystem : GameSystem
         }
     }
 
-    private static TileVector GetTargetTile(float mouseX, float mouseY, Vector2 cameraPosition, float cameraZoom)
-    {
-        var viewSize = RuntimeUniformState.ViewSize;
-        var viewWidth = viewSize.X > 0.0F ? viewSize.X : 1920.0F;
-        var viewHeight = viewSize.Y > 0.0F ? viewSize.Y : 1080.0F;
-        var zoom = cameraZoom > 0.0001F ? cameraZoom : 1.0F;
-        var worldX = cameraPosition.X + (mouseX - viewWidth * 0.5F) / zoom;
-        var worldY = cameraPosition.Y - (mouseY - viewHeight * 0.5F) / zoom;
-        return new TileVector(
-            FloorToInt(worldX / EngineConstant.TilePixelSize),
-            FloorToInt(worldY / EngineConstant.TilePixelSize));
-    }
-
-    private static int FloorToInt(float value)
-    {
-        return (int)MathF.Floor(value);
-    }
 }

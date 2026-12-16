@@ -3,6 +3,7 @@ using GlimmerWorks.Engine;
 using GlimmerWorks.Engine.Factions;
 using GlimmerWorks.Engine.Items;
 using GlimmerWorks.Engine.Log;
+using GlimmerWorks.Engine.Math;
 using GlimmerWorks.Engine.World;
 using GlimmerWorks.Engine.World.Ecs;
 using GlimmerWorks.Game.Ecs.Components;
@@ -76,30 +77,8 @@ public static class MeleeAttackService
                 continue;
             }
 
-            var bodyHalfWidth = creature.BodySize.X * 0.5F;
-            var bodyHalfHeight = creature.BodySize.Y * 0.5F;
-            var delta = transform.Position - hitbox.Center;
-
-            // SAT: hitbox axes and world axes must all overlap.
-            // SAT：命中矩形的两条轴与世界 X/Y 轴都必须重叠。
-            var distanceX = MathF.Abs(Vector2.Dot(delta, hitbox.AxisX));
-            var distanceY = MathF.Abs(Vector2.Dot(delta, hitbox.AxisY));
-            var bodyExtentX = MathF.Abs(hitbox.AxisX.X) * bodyHalfWidth +
-                              MathF.Abs(hitbox.AxisX.Y) * bodyHalfHeight;
-            var bodyExtentY = MathF.Abs(hitbox.AxisY.X) * bodyHalfWidth +
-                              MathF.Abs(hitbox.AxisY.Y) * bodyHalfHeight;
-            if (distanceX > hitbox.HalfWidth + bodyExtentX ||
-                distanceY > hitbox.HalfHeight + bodyExtentY)
-            {
-                continue;
-            }
-
-            var hitboxExtentX = MathF.Abs(hitbox.AxisX.X) * hitbox.HalfWidth +
-                                MathF.Abs(hitbox.AxisY.X) * hitbox.HalfHeight;
-            var hitboxExtentY = MathF.Abs(hitbox.AxisX.Y) * hitbox.HalfWidth +
-                                MathF.Abs(hitbox.AxisY.Y) * hitbox.HalfHeight;
-            if (MathF.Abs(delta.X) > hitboxExtentX + bodyHalfWidth ||
-                MathF.Abs(delta.Y) > hitboxExtentY + bodyHalfHeight)
+            if (!hitbox.OverlapsBody(transform.Position,
+                    creature.BodySize.X * 0.5F, creature.BodySize.Y * 0.5F))
             {
                 continue;
             }
@@ -142,61 +121,7 @@ public static class MeleeAttackService
     public static MeleeHitbox ComputeHitbox(Vector2 userCenter, Vector2 targetCenter,
         Vector2 hitboxSize, Vector2 hitboxOffset, bool rotateToCursor)
     {
-        var toTarget = targetCenter - userCenter;
-        float cosine;
-        float sine;
-        Vector2 offset;
-        if (rotateToCursor && toTarget.LengthSquared() > 0.0001F)
-        {
-            var angle = MathF.Atan2(toTarget.Y, toTarget.X);
-            cosine = MathF.Cos(angle);
-            sine = MathF.Sin(angle);
-            offset = new Vector2(
-                hitboxOffset.X * cosine - hitboxOffset.Y * sine,
-                hitboxOffset.X * sine + hitboxOffset.Y * cosine);
-        }
-        else
-        {
-            cosine = 1.0F;
-            sine = 0.0F;
-            var facing = targetCenter.X < userCenter.X ? -1.0F : 1.0F;
-            offset = new Vector2(hitboxOffset.X * facing, hitboxOffset.Y);
-        }
-
-        return new MeleeHitbox(
-            userCenter + offset,
-            new Vector2(cosine, sine),
-            new Vector2(-sine, cosine),
-            hitboxSize.X * 0.5F,
-            hitboxSize.Y * 0.5F);
-    }
-}
-
-/// <summary>
-/// <para>A world-space melee hitbox with a center, two orthonormal axes and half extents.</para>
-/// <para>带中心、两条正交轴和半宽半高的世界空间近战命中矩形。</para>
-/// </summary>
-public readonly record struct MeleeHitbox(
-    Vector2 Center,
-    Vector2 AxisX,
-    Vector2 AxisY,
-    float HalfWidth,
-    float HalfHeight)
-{
-    /// <summary>
-    /// <para>Get the four corners in world space, clockwise starting from the top-left of local space.</para>
-    /// <para>获取世界空间的四个角点，从局部空间的左上角开始顺时针排列。</para>
-    /// </summary>
-    public Vector2[] GetCorners()
-    {
-        var x = AxisX * HalfWidth;
-        var y = AxisY * HalfHeight;
-        return
-        [
-            Center + x + y,
-            Center + x - y,
-            Center - x - y,
-            Center - x + y
-        ];
+        return MeleeHitbox.Compute(userCenter, targetCenter, hitboxSize, hitboxOffset,
+            rotateToCursor);
     }
 }

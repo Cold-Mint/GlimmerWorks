@@ -3,6 +3,7 @@ using FontStashSharp.RichText;
 using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Engine.World;
 using GlimmerWorks.Game.Graphics.Rendering;
+using GlimmerWorks.Engine.Input;
 using GlimmerWorks.Game.Items;
 using GlimmerWorks.Game.Ui;
 using GlimmerWorks.Game.Ui.Tools;
@@ -260,7 +261,8 @@ public class ToolWindowSystem : GameSystem
             return false;
         }
 
-        if (sdlEvent.Key.Scancode is SDL.Scancode.E or SDL.Scancode.Escape)
+        if (AppContext.InputMapping.Matches(InputAction.Cancel, sdlEvent.Key.Scancode) ||
+            AppContext.InputMapping.Matches(InputAction.Backpack, sdlEvent.Key.Scancode))
         {
             Close();
             return true;

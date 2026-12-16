@@ -18,12 +18,6 @@ namespace GlimmerWorks.Game.Items;
 public class MeleeAbilityItem(MeleeAbilityItemResource resource, ItemStatus itemStatus)
     : AbilityItem<MeleeAbilityItemResource>(resource, itemStatus)
 {
-    protected override ItemActions GetFocusedItemActions()
-    {
-        return ItemActions.Main;
-    }
-
-
     protected override bool DoAbilityUse(AppContext appContext, ItemUseContext context)
     {
         return MeleeAttackService.TryAttack(

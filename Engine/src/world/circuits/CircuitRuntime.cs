@@ -151,7 +151,7 @@ public sealed class CircuitRuntime
         }
 
         var status = _world.GetTileStatus(tile, layer);
-        if (status?.TileResource?.CircuitDevice.IsValid != true)
+        if (status?.TileResource?.CircuitDevice == null)
         {
             return false;
         }
@@ -356,7 +356,7 @@ public sealed class CircuitRuntime
                 foreach (var layer in AllTileLayers)
                 {
                     var status = chunk.GetTileStatus(layer, index);
-                    if (status?.TileResource?.CircuitDevice.IsValid != true)
+                    if (status?.TileResource?.CircuitDevice == null)
                     {
                         continue;
                     }
@@ -396,12 +396,12 @@ public sealed class CircuitRuntime
             {
                 var oldNode = _nodes[oldNodeId];
                 var preserve = oldNode != null &&
-                               status?.TileResource?.CircuitDevice.IsValid == true &&
+                               status?.TileResource?.CircuitDevice == null &&
                                ReferenceEqualsDevice(oldNode.Device, status.TileResource.CircuitDevice);
                 var state = preserve ? (double[])oldNode!.State.Clone() : null;
                 RemoveNode(oldNodeId, saveState: false);
 
-                if (status != null && status.TileResource?.CircuitDevice.IsValid == true)
+                if (status != null && status.TileResource?.CircuitDevice == null)
                 {
                     var origin = status.IsLargeTilePart ? status.LargeTileOrigin : tile;
                     if (origin == tile)
@@ -413,7 +413,7 @@ public sealed class CircuitRuntime
                 continue;
             }
 
-            if (status != null && status.TileResource?.CircuitDevice.IsValid == true)
+            if (status != null && status.TileResource?.CircuitDevice == null)
             {
                 var origin = status.IsLargeTilePart ? status.LargeTileOrigin : tile;
                 if (origin != tile)
@@ -437,7 +437,7 @@ public sealed class CircuitRuntime
         }
 
         var tile = status.TileResource;
-        if (tile == null || !tile.CircuitDevice.IsValid)
+        if (tile == null)
         {
             return false;
         }
@@ -784,7 +784,7 @@ public sealed class CircuitRuntime
         var neighborCell = new TileVector(worldCell.X + dx, worldCell.Y + dy);
 
         var neighborStatus = _world.GetTileStatus(neighborCell, node.Key.Layer);
-        if (neighborStatus?.TileResource?.CircuitDevice.IsValid != true)
+        if (neighborStatus?.TileResource == null)
         {
             return false;
         }

@@ -1,5 +1,6 @@
 using System.Reflection;
 using GlimmerWorks.Engine.Attributes;
+using GlimmerWorks.Engine.Items;
 using JetBrains.Annotations;
 using Tomlyn.Serialization;
 
@@ -19,6 +20,14 @@ public abstract class ItemResource : Resource
     [UsedImplicitly]
     [TomlPropertyName("material_layers")]
     public List<MaterialLayer> MaterialLayerList { get; set; } = [];
+
+    /// <summary>
+    /// <para>Item action that triggers this ability.</para>
+    /// <para>触发该能力的物品操作。</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("action")]
+    public ItemActions Action { get; set; } = ItemActions.Main | ItemActions.Secondary;
 
     /// <summary>
     /// <para>Inline light emission for this item. When omitted, the item inherits its material light.</para>

@@ -12,11 +12,6 @@ namespace GlimmerWorks.Engine.Items;
 public class FoodItem(FoodItemResource resource, ItemStatus itemStatus)
     : AbilityItem<FoodItemResource>(resource, itemStatus)
 {
-    protected override ItemActions GetFocusedItemActions()
-    {
-        return ItemActions.Secondary;
-    }
-
 
     protected override bool DoAbilityUse(AppContext appContext, ItemUseContext context)
     {

@@ -2,6 +2,7 @@ using System.Numerics;
 using GlimmerWorks.Engine;
 using GlimmerWorks.Engine.Mods;
 using GlimmerWorks.Engine.Mods.Resources;
+using GlimmerWorks.Game.Mods;
 using GlimmerWorks.Game.World;
 
 namespace GlimmerWorks.Game.Particles;
@@ -46,7 +47,7 @@ public sealed class ParticleSimulation(GameAppContext appContext)
     public void Emit(ResourceRef effectReference, Vector2 position, Vector2 direction,
         float scale = 1.0F)
     {
-        if (!effectReference.IsValid || _particles.Count >= MaxParticles)
+        if (_particles.Count >= MaxParticles)
         {
             return;
         }
@@ -64,7 +65,7 @@ public sealed class ParticleSimulation(GameAppContext appContext)
 
         foreach (var emitter in effect.Emitters)
         {
-            if (!emitter.Material.IsValid || _particles.Count >= MaxParticles)
+            if (_particles.Count >= MaxParticles)
             {
                 continue;
             }

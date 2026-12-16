@@ -20,11 +20,6 @@ namespace GlimmerWorks.Game.Items;
 public class LauncherAbilityItem(LauncherAbilityItemResource resource, ItemStatus itemStatus)
     : AbilityItem<LauncherAbilityItemResource>(resource, itemStatus)
 {
-    protected override ItemActions GetFocusedItemActions()
-    {
-        return ItemActions.Main;
-    }
-
     protected override bool DoAbilityUse(AppContext appContext, ItemUseContext context)
     {
         var baseProjectileResource =

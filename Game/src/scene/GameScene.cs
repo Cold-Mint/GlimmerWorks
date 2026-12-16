@@ -10,6 +10,7 @@ using GlimmerWorks.Game.Ecs;
 using GlimmerWorks.Game.Ecs.Components;
 using GlimmerWorks.Game.Ecs.systems;
 using GlimmerWorks.Game.Graphics.Rendering;
+using GlimmerWorks.Engine.Input;
 using GlimmerWorks.Game.Items;
 using GlimmerWorks.Game.Save;
 using GlimmerWorks.Game.Widgets;
@@ -221,7 +222,7 @@ public class GameScene(
     public override bool Input(SDL.Event sdlEvent)
     {
         if ((SDL.EventType)sdlEvent.Type == SDL.EventType.KeyDown &&
-            sdlEvent.Key.Scancode == SDL.Scancode.F5 &&
+            AppContext.InputMapping.Matches(InputAction.SaveGame, sdlEvent.Key.Scancode) &&
             !sdlEvent.Key.Repeat)
         {
             Interlocked.Exchange(ref _saveRequested, 1);

@@ -1,3 +1,4 @@
+using GlimmerWorks.Engine.Items;
 using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Game.Items;
 using GlimmerWorks.Game.Ui.Tools;

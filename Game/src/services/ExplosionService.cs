@@ -33,9 +33,9 @@ public static class ExplosionService
             return;
         }
 
-        if (sound is { IsValid: true })
+        if (sound is { } soundReference)
         {
-            world.Audio.PlaySound(sound, center);
+            world.Audio.PlaySound(soundReference, center);
         }
 
         CombatFeedbackService.ReportShake(6.0F);

@@ -208,7 +208,7 @@ public abstract class BaseItem(ItemResource definition, ItemStatus itemStatus)
             return false;
         }
 
-        if (!GetFocusedItemActions().HasFlag(context.ItemAction))
+        if (!SupportsItemAction(context.ItemAction))
         {
             return false;
         }
@@ -259,22 +259,12 @@ public abstract class BaseItem(ItemResource definition, ItemStatus itemStatus)
     }
 
     /// <summary>
-    /// <para>This item responds to those activities</para>
-    /// <para>此物品响应那些活动</para>
-    /// </summary>
-    /// <returns></returns>
-    protected virtual ItemActions GetFocusedItemActions()
-    {
-        return ItemActions.Main | ItemActions.Secondary;
-    }
-
-    /// <summary>
     /// <para>Whether this item responds to the given item action.</para>
     /// <para>该物品是否响应该物品操作。</para>
     /// </summary>
     public bool SupportsItemAction(ItemActions action)
     {
-        return GetFocusedItemActions().HasFlag(action);
+        return Definition.Action.HasFlag(action);
     }
 
     /// <summary>

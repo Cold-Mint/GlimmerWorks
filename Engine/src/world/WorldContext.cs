@@ -1,6 +1,8 @@
+using GlimmerWorks.Engine.Log;
 using GlimmerWorks.Engine.Math;
 using GlimmerWorks.Engine.Mods;
 using GlimmerWorks.Engine.Mods.Resources;
+using GlimmerWorks.Engine.world;
 using GlimmerWorks.Engine.World.Ecs;
 using GlimmerWorks.Engine.World.Circuits;
 using GlimmerWorks.Engine.World.Generator;
@@ -299,63 +301,32 @@ public class WorldContext : IDisposable
     }
 
     /// <summary>
-    /// <para>Whether the ground layer of a tile has any collision.</para>
-    /// <para>瓦片的地面层是否有任意方向碰撞。</para>
-    /// </summary>
-    public bool IsSolidTile(TileVector tile)
-    {
-        return GetTileCollisionBox(tile) is not null;
-    }
-
-    /// <summary>
-    /// <para>Whether the player can stand on top of the tile.</para>
-    /// <para>玩家是否可以站在该瓦片上方。</para>
-    /// </summary>
-    public bool CanStandOnTile(TileVector tile)
-    {
-        return GetTileCollisionBox(tile) is { } box &&
-               (box.Mask & TileCollisionMask.Top) != 0;
-    }
-
-    /// <summary>
     /// <para>Whether a tile layer currently contains no tile.</para>
     /// <para>指定瓦片图层当前是否为空。</para>
     /// </summary>
-    public bool IsTileLayerEmpty(TileVector tile, TileLayerTypes layer)
+    public TileLayerEmptyResult IsTileLayerEmpty(TileVector tile, TileLayerTypes layer)
     {
         ThrowIfDisposed();
         if (!IsTileInsideWorld(tile))
         {
-            return false;
+            return TileLayerEmptyResult.NotFind;
         }
 
         var chunk = DimensionRuntime.GetChunk(tile.ToChunkVertex());
         if (chunk == null)
         {
-            if (layer != TileLayerTypes.Ground)
-            {
-                return true;
-            }
-
-            var terrainTile = GetTerrainTile(tile);
-            return terrainTile is not { TerrainType: not TerrainType.Air };
+            LogCat.Error("Try to check if a block tile that has not yet been loaded is empty.");
+            return TileLayerEmptyResult.NotFind;
         }
 
         var status = chunk.GetTileStatus(layer, tile.ToChunkRelative());
-        if (layer == TileLayerTypes.Ground)
+        var tileResource = status.TileResource;
+        if (tileResource == null)
         {
-            return status.TerrainType == TerrainType.Air;
+            return TileLayerEmptyResult.NotFind;
         }
 
-        if (string.IsNullOrEmpty(status.TileResourceRef.ResourceId))
-        {
-            return true;
-        }
-
-        var airReference = Dimension.GetTileRef(TerrainType.Air, layer);
-        return status.TileResourceRef.ResourceId == airReference.ResourceId &&
-               (string.IsNullOrEmpty(airReference.TargetPackId) ||
-                status.TileResourceRef.TargetPackId == airReference.TargetPackId);
+        return tileResource.CanBreak ? TileLayerEmptyResult.True : TileLayerEmptyResult.False;
     }
 
     /// <summary>
@@ -442,7 +413,7 @@ public class WorldContext : IDisposable
 
         foreach (var layer in layerOrder)
         {
-            if (IsTileLayerEmpty(tile, layer))
+            if (IsTileLayerEmpty(tile, layer) != TileLayerEmptyResult.True)
             {
                 continue;
             }
@@ -505,7 +476,7 @@ public class WorldContext : IDisposable
 
                     var cellStatus = GetTileStatus(cell, layer);
                     if (cellStatus == null ||
-                        (!IsTileLayerEmpty(cell, layer) && !IsPartOfOldTile(cell)))
+                        (IsTileLayerEmpty(cell, layer) != TileLayerEmptyResult.True && !IsPartOfOldTile(cell)))
                     {
                         return false;
                     }
@@ -523,7 +494,7 @@ public class WorldContext : IDisposable
                         continue;
                     }
 
-                    SetTile(cell, layer, airReference, TerrainType.Air);
+                    SetTile(cell, layer, airReference);
                 }
             }
 
@@ -532,7 +503,7 @@ public class WorldContext : IDisposable
                 for (var x = 0; x < newWidth; x++)
                 {
                     var cell = new TileVector(origin.X + x, origin.Y + y);
-                    SetTile(cell, layer, originStatus.TileResourceRef, originStatus.TerrainType,
+                    SetTile(cell, layer, originStatus.TileResourceRef,
                         origin, next);
                 }
             }
@@ -547,7 +518,7 @@ public class WorldContext : IDisposable
     /// <para>Replace one tile layer with a new tile status.</para>
     /// <para>用新的瓦片状态替换指定图层。</para>
     /// </summary>
-    public bool SetTile(TileVector tile, TileLayerTypes layer, ResourceRef tileReference, TerrainType terrainType,
+    public bool SetTile(TileVector tile, TileLayerTypes layer, ResourceRef tileReference,
         TileVector? largeTileOrigin = null, TileRotation rotation = TileRotation.Deg0)
     {
         ThrowIfDisposed();
@@ -557,21 +528,18 @@ public class WorldContext : IDisposable
         }
 
         var chunkVertex = tile.ToChunkVertex();
-        var chunk = DimensionRuntime.GetChunk(chunkVertex) ?? EnsureChunk(chunkVertex);
+        var chunk = DimensionRuntime.GetChunk(chunkVertex);
         if (chunk == null)
         {
+            LogCat.Error("Attempt to place tiles within a block that has not yet been generated.");
             return false;
         }
 
-        var tileResource = tileReference.IsValid
-            ? AppContext.DataRepository.Get<TileResource>(tileReference)
-            : null;
+        var tileResource = AppContext.DataRepository.Get<TileResource>(tileReference);
         var chunkRelative = tile.ToChunkRelative();
         var current = chunk.GetTileStatus(layer, chunkRelative);
-        var placed = DimensionRuntime.SetTileStatus(chunkVertex, layer, chunkRelative, new TileStatus
+        var placed = DimensionRuntime.SetTileStatus(chunkVertex, layer, chunkRelative, current with
         {
-            TerrainType = terrainType,
-            BiomeResource = current.BiomeResource,
             TileResourceRef = tileReference.Clone(),
             TileResource = tileResource,
             CollisionMask = tileResource?.EffectiveCollisionMask ?? TileCollisionMask.None,
@@ -603,6 +571,11 @@ public class WorldContext : IDisposable
         EntityManager.Dispose();
     }
 
+    /// <summary>
+    /// <para>If this instance has already been marked as disposed, calling this method will throw an exception.</para>
+    /// <para>如果此类已被标记为disposed，那么调用这个方法会抛出异常。</para>
+    /// </summary>
+    /// <exception cref="ObjectDisposedException"></exception>
     private void ThrowIfDisposed()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);

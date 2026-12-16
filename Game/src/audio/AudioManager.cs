@@ -78,11 +78,6 @@ public sealed class AudioManager : IDisposable
     /// </summary>
     public void PlaySound(ResourceRef sound, Vector2 worldPosition)
     {
-        if (!sound.IsValid)
-        {
-            return;
-        }
-
         _commands.Enqueue(AudioCommand.PlaySound(sound, worldPosition));
     }
 
@@ -92,11 +87,6 @@ public sealed class AudioManager : IDisposable
     /// </summary>
     public void PlaySound2D(ResourceRef sound)
     {
-        if (!sound.IsValid)
-        {
-            return;
-        }
-
         _commands.Enqueue(AudioCommand.PlaySound(sound, null));
     }
 
@@ -106,11 +96,6 @@ public sealed class AudioManager : IDisposable
     /// </summary>
     public void PlayMusic(ResourceRef music)
     {
-        if (!music.IsValid)
-        {
-            return;
-        }
-
         _commands.Enqueue(AudioCommand.PlayMusic(music));
     }
 
@@ -324,11 +309,6 @@ public sealed class AudioManager : IDisposable
 
     private IntPtr GetAudio(ResourceRef audioReference)
     {
-        if (!audioReference.IsValid)
-        {
-            return IntPtr.Zero;
-        }
-
         var key = $"{audioReference.TargetPackId}:{audioReference.ResourceId}";
         if (_audioCache.TryGetValue(key, out var cached))
         {

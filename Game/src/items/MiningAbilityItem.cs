@@ -5,6 +5,7 @@ using GlimmerWorks.Engine.Items.Abilities;
 using GlimmerWorks.Engine.Log;
 using GlimmerWorks.Engine.Math;
 using GlimmerWorks.Engine.Mods.Resources;
+using GlimmerWorks.Engine.world;
 using GlimmerWorks.Engine.World;
 using GlimmerWorks.Engine.World.Terrain;
 using GlimmerWorks.Game.Ecs.Components;
@@ -56,7 +57,7 @@ public class MiningAbilityItem(MiningAbilityItemResource resource, ItemStatus it
                 canMine = (mineableLayers & (int)TileLayerTypes.Ground) != 0;
             }
 
-            if (!canMine || world.IsTileLayerEmpty(tile, layer))
+            if (!canMine || world.IsTileLayerEmpty(tile, layer) != TileLayerEmptyResult.True)
             {
                 continue;
             }
@@ -77,13 +78,7 @@ public class MiningAbilityItem(MiningAbilityItemResource resource, ItemStatus it
         return dx * dx + dy * dy <= rangePixels * rangePixels;
     }
 
-    protected override ItemActions GetFocusedItemActions()
-    {
-        return ItemActions.Main;
-    }
-
     protected override bool DoAbilityUse(AppContext appContext, ItemUseContext context)
-
     {
         if (
             Resource.MineableLayers == 0 ||
@@ -102,7 +97,17 @@ public class MiningAbilityItem(MiningAbilityItemResource resource, ItemStatus it
         }
 
         var status = context.World.GetTileStatus(context.TargetTile, layer.Value);
-        if (status == null || status.TerrainType == TerrainType.BedRock)
+        if (status == null)
+        {
+            return false;
+        }
+        var tileResource = status.TileResource;
+        if (tileResource == null)
+        {
+            return false;
+        }
+
+        if (!tileResource.CanBreak)
         {
             return false;
         }
@@ -127,16 +132,6 @@ public class MiningAbilityItem(MiningAbilityItemResource resource, ItemStatus it
         if (result != TileDamageResult.None)
         {
             DrainMiningHunger(world, context, status.TileResource, damage, previousProgress);
-        }
-
-        if (previousProgress <= 0.0F && result != TileDamageResult.None)
-        {
-            var hardness = MathF.Max(1.0F, status.TileResource?.Hardness ?? 100.0F);
-            LogCat.Debug(
-                $"[ItemUse] start mining item={Resource.ResourceId} " +
-                $"tile=({context.TargetTile.X},{context.TargetTile.Y}) " +
-                $"layer={layer.Value} hardness={hardness:F1} " +
-                $"efficiency={Resource.MiningEfficiency:F2}");
         }
 
         return result != TileDamageResult.None;

@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace GlimmerWorks.Engine.Math;
 
 /// <summary>
@@ -225,6 +227,46 @@ public static class CoordinateConverter
     /// </summary>
     public static TileVector ToTile(this TerrainVertexVector terrain, int terrainTileIndex) =>
         terrain.ToTile(FromTerrainTileIndex(terrainTileIndex));
+
+    // ---------------------------------------------------------------------
+    // Screen / world conversions
+    // ---------------------------------------------------------------------
+
+    /// <summary>
+    /// <para>Convert a screen-space pixel position to world-space pixels using the camera.</para>
+    /// <para>使用相机把屏幕像素位置转换为世界空间像素位置。</para>
+    /// </summary>
+    public static Vector2 ScreenToWorld(Vector2 screenPosition, Vector2 viewSize,
+        Vector2 cameraPosition, float cameraZoom)
+    {
+        var zoom = cameraZoom > 0.0001F ? cameraZoom : 1.0F;
+        var worldX = cameraPosition.X + (screenPosition.X - viewSize.X * 0.5F) / zoom;
+        // World Y points up while screen Y points down.
+        // 世界坐标 Y 向上，屏幕坐标 Y 向下。
+        var worldY = cameraPosition.Y - (screenPosition.Y - viewSize.Y * 0.5F) / zoom;
+        return new Vector2(worldX, worldY);
+    }
+
+    /// <summary>
+    /// <para>Convert a world-space pixel position to the tile containing it.</para>
+    /// <para>把世界空间像素位置转换为其所在的瓦片坐标。</para>
+    /// </summary>
+    public static TileVector WorldToTile(Vector2 worldPosition)
+    {
+        return new TileVector(
+            (int)MathF.Floor(worldPosition.X / EngineConstant.TilePixelSize),
+            (int)MathF.Floor(worldPosition.Y / EngineConstant.TilePixelSize));
+    }
+
+    /// <summary>
+    /// <para>Convert a screen-space pixel position directly to the tile under it.</para>
+    /// <para>把屏幕空间像素位置直接转换为该位置下的瓦片坐标。</para>
+    /// </summary>
+    public static TileVector ScreenToTile(Vector2 screenPosition, Vector2 viewSize,
+        Vector2 cameraPosition, float cameraZoom)
+    {
+        return WorldToTile(ScreenToWorld(screenPosition, viewSize, cameraPosition, cameraZoom));
+    }
 
     // ---------------------------------------------------------------------
     // Bit-mask helpers

@@ -22,13 +22,6 @@ public class ResourceRef
     public string ResourceType { get; set; } = string.Empty;
 
     /// <summary>
-    /// <para>IsValid</para>
-    ///<para>是否合法</para>
-    /// </summary>
-    public bool IsValid => !string.IsNullOrEmpty(RequesterPackId) && !string.IsNullOrEmpty(ResourceId) &&
-                           !string.IsNullOrEmpty(ResourceType);
-
-    /// <summary>
     /// <para>Clone this reference.</para>
     /// <para>复制当前资源引用。</para>
     /// </summary>

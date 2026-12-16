@@ -212,7 +212,7 @@ public class TileLayerSystem : GameSystem
             rotatedWidth * (float)EngineConstant.TilePixelSize,
             rotatedHeight * (float)EngineConstant.TilePixelSize);
 
-        var circuitTint = GetCircuitTint(tileResource, tileX, tileY, layer);
+        var circuitTint = GetCircuitTint(tileX, tileY, layer);
 
         // Draw every layer in material-list order: base tile first, overlay layers after it.
         // 按材质列表顺序绘制每个图层：基础瓦片在前，覆盖层在后。
@@ -248,14 +248,8 @@ public class TileLayerSystem : GameSystem
         };
     }
 
-    private Color? GetCircuitTint(TileResource tileResource, int tileX, int tileY,
-        TileLayerTypes layer)
+    private Color? GetCircuitTint(int tileX, int tileY, TileLayerTypes layer)
     {
-        if (!tileResource.CircuitDevice.IsValid)
-        {
-            return null;
-        }
-
         if (!GameWorld.CircuitVisual.Current.Tiles.TryGetValue(
                 new CircuitVisualKey(new TileVector(tileX, tileY), layer), out var visual))
         {

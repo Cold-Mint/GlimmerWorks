@@ -28,7 +28,7 @@ public static class BiomeDecoratorFactory
         DataRepository? dataRepository, long worldSeed)
     {
         NoiseResource? noiseResource = null;
-        if (dataRepository != null && resource.Noise.IsValid)
+        if (dataRepository != null)
         {
             noiseResource = dataRepository.Get<NoiseResource>(resource.Noise);
         }

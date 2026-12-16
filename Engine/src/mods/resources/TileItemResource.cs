@@ -1,4 +1,5 @@
 using GlimmerWorks.Engine.Attributes;
+using GlimmerWorks.Engine.Items;
 using JetBrains.Annotations;
 
 namespace GlimmerWorks.Engine.Mods.Resources;
@@ -16,5 +17,6 @@ public class TileItemResource : ItemResource
         // Placing a tile consumes the placed item unless data explicitly opts out.
         // 放置瓦片默认消耗一个物品，除非数据显式关闭。
         Consumable = true;
+        Action = ItemActions.Secondary;
     }
 }

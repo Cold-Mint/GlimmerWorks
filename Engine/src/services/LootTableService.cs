@@ -1,8 +1,7 @@
 using GlimmerWorks.Engine.Mods;
 using GlimmerWorks.Engine.Mods.Resources;
-using GlimmerWorks.Engine.Items;
 
-namespace GlimmerWorks.Game.Items;
+namespace GlimmerWorks.Engine.Items;
 
 /// <summary>
 /// <para>Rolls item drops from data-pack loot tables.</para>
@@ -14,8 +13,14 @@ public static class LootTableService
     /// <para>Roll every entry in a loot table and merge identical results.</para>
     /// <para>抽取战利品表的所有条目，并合并相同物品。</para>
     /// </summary>
-    public static IReadOnlyList<BaseItem> Roll(GameAppContext appContext, ResourceRef tableReference)
+    public static IReadOnlyList<BaseItem> Roll(AppContext appContext, ResourceRef tableReference)
     {
+        var itemFactory = appContext.ItemFactory;
+        if (itemFactory == null)
+        {
+            return Array.Empty<BaseItem>();
+        }
+
         var table = appContext.DataRepository.Get<LootTableResource>(tableReference);
         if (table == null || table.Entries.Count == 0)
         {
@@ -30,8 +35,8 @@ public static class LootTableService
             return Array.Empty<BaseItem>();
         }
 
-        var rollsMin = Math.Max(0, table.RollsMin);
-        var rollsMax = Math.Max(rollsMin, table.RollsMax);
+        var rollsMin = System.Math.Max(0, table.RollsMin);
+        var rollsMax = System.Math.Max(rollsMin, table.RollsMax);
         var rolls = Random.Shared.Next(rollsMin, rollsMax + 1);
         var result = new List<BaseItem>();
 
@@ -59,8 +64,8 @@ public static class LootTableService
                 continue;
             }
 
-            var minCount = Math.Max(1, selected.MinCount);
-            var maxCount = Math.Max(minCount, selected.MaxCount);
+            var minCount = System.Math.Max(1, selected.MinCount);
+            var maxCount = System.Math.Max(minCount, selected.MaxCount);
             var count = Random.Shared.Next(minCount, maxCount + 1);
             var existing = result.FirstOrDefault(stack =>
                 stack.DefinitionRef.TargetPackId == selected.Item.TargetPackId &&
@@ -71,7 +76,7 @@ public static class LootTableService
                 continue;
             }
 
-            var item = ItemFactory.Create(appContext, selected.Item, count);
+            var item = itemFactory.Create(appContext, selected.Item, count);
             if (item != null)
             {
                 result.Add(item);

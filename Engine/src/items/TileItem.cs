@@ -2,6 +2,7 @@ using System.Numerics;
 using GlimmerWorks.Engine.Math;
 using GlimmerWorks.Engine.Mods;
 using GlimmerWorks.Engine.Mods.Resources;
+using GlimmerWorks.Engine.world;
 using GlimmerWorks.Engine.World;
 using GlimmerWorks.Engine.World.Terrain;
 
@@ -21,11 +22,6 @@ public class TileItem(TileItemResource resource, TileResource tileResource, Item
     /// <para>该物品放置的瓦片资源。</para>
     /// </summary>
     public TileResource TileResource => tileResource;
-
-    protected override ItemActions GetFocusedItemActions()
-    {
-        return ItemActions.Secondary;
-    }
 
     protected override int GetUseCooldownTicks()
     {
@@ -55,7 +51,7 @@ public class TileItem(TileItemResource resource, TileResource tileResource, Item
                     context.TargetTile.Y + offsetY);
                 if (!context.World.IsTileInsideWorld(cell) ||
                     !IsInRange(cell, context.UserCollider.Center, context.UseRangeTiles) ||
-                    !context.World.IsTileLayerEmpty(cell, tileResource.TileLayerTypes) ||
+                    context.World.IsTileLayerEmpty(cell, tileResource.TileLayerTypes) != TileLayerEmptyResult.True ||
                     context.UserCollider.Overlaps(cell))
                 {
                     return false;
@@ -96,7 +92,6 @@ public class TileItem(TileItemResource resource, TileResource tileResource, Item
                         cell,
                         tileResource.TileLayerTypes,
                         tileReference,
-                        TerrainType.Structure,
                         context.TargetTile,
                         rotation))
                 {

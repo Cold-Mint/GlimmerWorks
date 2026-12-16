@@ -151,10 +151,8 @@ public static class ItemDurabilityService
     {
         var target = item.Definition.DurabilityExhaustedTarget;
         var wholeStack = item.Definition.DurabilityExhaustedWholeStack;
-        var replacement = target.IsValid
-            ? ItemFactory.Create((GameAppContext)world.AppContext, target,
-                wholeStack ? Math.Max(1, item.Count) : 1)
-            : null;
+        var replacement = ItemFactory.Create((GameAppContext)world.AppContext, target,
+            wholeStack ? Math.Max(1, item.Count) : 1);
 
         if (wholeStack)
         {

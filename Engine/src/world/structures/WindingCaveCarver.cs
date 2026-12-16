@@ -189,7 +189,7 @@ public static class WindingCaveCarver
             });
 
             PlaceOre(chunk, chunkVertexVector, terrainSet, dimensionResource, worldSettings,
-                cave, carved, cavernCarved, elevation, surfaceCache, caveSeed);
+                cave, carved, cavernCarved, elevation, surfaceCache);
         }
     }
 
@@ -400,9 +400,9 @@ public static class WindingCaveCarver
     private static void PlaceOre(Chunk chunk, ChunkVertexVector chunkVertexVector,
         TerrainSet terrainSet, DimensionResource dimensionResource, WorldSettings worldSettings,
         CaveResource cave, bool[] carved, bool[] cavernCarved, NoiseSampler? elevation,
-        Dictionary<int, int> surfaceCache, ulong caveSeed)
+        Dictionary<int, int> surfaceCache)
     {
-        if (carved.Length == 0 || !cave.OreTile.IsValid)
+        if (carved.Length == 0)
         {
             return;
         }
@@ -458,17 +458,25 @@ public static class WindingCaveCarver
                     continue;
                 }
 
-                var status = chunk.GetTileStatus(TileLayerTypes.Ground,
-                    new ChunkRelativeVector((uint)localX, (uint)localY));
-                if (status.TerrainType == TerrainType.Air)
+                var chunkRelativeVector = new ChunkRelativeVector((uint)localX, (uint)localY);
+                var status = chunk.GetTileStatus(TileLayerTypes.Ground, chunkRelativeVector);
+                var tileResource = status.TileResource;
+                if (tileResource == null)
                 {
                     continue;
                 }
 
-                status.TileResourceRef = cave.OreTile.Clone();
-                status.TileResource = null;
-                status.CollisionMask = TileCollisionMask.None;
-                status.TerrainType = TerrainType.Solid;
+                if (!tileResource.CanBreak)
+                {
+                    continue;
+                }
+
+                chunk.SetTileStatus(TileLayerTypes.Ground, chunkRelativeVector, status with
+                {
+                    TileResourceRef = cave.OreTile.Clone(),
+                    TileResource = null,
+                    CollisionMask = TileCollisionMask.None,
+                });
             }
         }
     }
@@ -502,12 +510,14 @@ public static class WindingCaveCarver
         }
 
         var status = chunk.GetTileStatus(layer, localPosition);
-        status.TileResourceRef = airRef.Clone();
-        status.TileResource = null;
-        status.CollisionMask = TileCollisionMask.None;
-        status.TerrainType = TerrainType.Air;
-        status.IsLargeTilePart = false;
-        status.LargeTileOrigin = default;
+        chunk.SetTileStatus(layer, localPosition, status with
+        {
+            TileResourceRef = airRef.Clone(),
+            TileResource = null,
+            CollisionMask = TileCollisionMask.None,
+            IsLargeTilePart = false,
+            LargeTileOrigin = default
+        });
     }
 
     private static NoiseSampler? CreateSurfaceSampler(DimensionResource dimension,

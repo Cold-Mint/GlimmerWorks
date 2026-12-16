@@ -15,14 +15,9 @@ public sealed class UseSoundAbilityItem(UseSoundAbilityResource resource, ItemSt
 {
     public new UseSoundAbilityResource Resource => (UseSoundAbilityResource)Definition;
 
-    protected override ItemActions GetFocusedItemActions()
-    {
-        return Resource.Action;
-    }
-
     protected override bool DoAbilityUse(AppContext appContext, ItemUseContext context)
     {
-        if (Resource.Sound.IsValid && context.World is GameWorldContext world)
+        if (context.World is GameWorldContext world)
         {
             world.Audio.PlaySound2D(Resource.Sound);
         }

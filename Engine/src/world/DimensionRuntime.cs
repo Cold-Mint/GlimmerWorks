@@ -353,17 +353,7 @@ public class DimensionRuntime
 
     private static TileStatus CloneTileStatus(TileStatus status)
     {
-        return new TileStatus
-        {
-            TerrainType = status.TerrainType,
-            BiomeResource = status.BiomeResource,
-            TileResourceRef = status.TileResourceRef.Clone(),
-            TileResource = status.TileResource,
-            CollisionMask = status.CollisionMask,
-            IsLargeTilePart = status.IsLargeTilePart,
-            LargeTileOrigin = status.LargeTileOrigin,
-            Rotation = status.Rotation
-        };
+        return status.Copy();
     }
 
     private static Chunk CreateChunk(DimensionResource dimensionResource, ChunkVertexVector chunkVertexVector,
@@ -388,7 +378,6 @@ public class DimensionRuntime
 
                     chunk.SetTileStatus(tileLayerType, chunkRelativeVector, new TileStatus
                     {
-                        TerrainType = terrainTile.TerrainType,
                         BiomeResource = terrainTile.BiomeResource,
                         TileResourceRef = tileRef
                     });
@@ -488,8 +477,10 @@ public class DimensionRuntime
                         continue;
                     }
 
-                    tileStatus.TileResourceRef = dimensionResource.GetVoidTileRef(tileLayerType);
-                    chunk.SetTileStatus(tileLayerType, chunkRelativeVector, tileStatus);
+                    chunk.SetTileStatus(tileLayerType, chunkRelativeVector, tileStatus with
+                    {
+                        TileResourceRef = dimensionResource.GetVoidTileRef(tileLayerType)
+                    });
                 }
             }
         }
@@ -518,10 +509,12 @@ public class DimensionRuntime
                 continue;
             }
 
-            var tileStatus = chunk.GetTileStatus(placement.Layer,
-                new ChunkRelativeVector((uint)localX, (uint)localY));
-            tileStatus.TileResourceRef = placement.Tile.Clone();
-            tileStatus.TerrainType = TerrainType.Structure;
+            var chunkRelativeVector = new ChunkRelativeVector((uint)localX, (uint)localY);
+            var tileStatus = chunk.GetTileStatus(placement.Layer, chunkRelativeVector);
+            chunk.SetTileStatus(placement.Layer, chunkRelativeVector, tileStatus with
+            {
+                TileResourceRef = placement.Tile.Clone(),
+            });
         }
     }
 
@@ -555,8 +548,11 @@ public class DimensionRuntime
                     tileCache[key] = tileResource;
                 }
 
-                tileStatus.TileResource = tileResource;
-                tileStatus.CollisionMask = tileResource?.EffectiveCollisionMask ?? TileCollisionMask.None;
+                chunk.SetTileStatus(tileLayerType, index, tileStatus with
+                {
+                    TileResource = tileResource,
+                    CollisionMask = tileResource?.EffectiveCollisionMask ?? TileCollisionMask.None
+                });
             }
         }
     }

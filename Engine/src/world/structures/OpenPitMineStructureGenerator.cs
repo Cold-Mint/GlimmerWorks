@@ -33,16 +33,16 @@ public sealed class OpenPitMineStructureGenerator : IStructureGenerator
 
         for (var level = 0; level <= depth; level++)
         {
-            var depthFactor = depth > 0 ? level / (float)depth : 0.0F;
+            var depthFactor = level / (float)depth;
             var levelRadius = System.Math.Max(1,
-                (int)System.MathF.Round(radius * (1.0F - depthFactor * 0.35F)));
+                (int)MathF.Round(radius * (1.0F - depthFactor * 0.35F)));
 
             for (var x = -levelRadius; x <= levelRadius; x++)
             {
                 SetLayerTile(structure, TileLayerTypes.Ground, x, -level, groundAir);
             }
 
-            if (!oreTile.IsValid || level < oreStartDepth)
+            if (level < oreStartDepth)
             {
                 continue;
             }

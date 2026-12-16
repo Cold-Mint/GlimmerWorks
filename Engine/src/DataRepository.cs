@@ -181,6 +181,14 @@ public class DataRepository
     /// <returns></returns>
     public T? Get<T>(ResourceRef resourceRef) where T : Resource
     {
+        if (string.IsNullOrEmpty(resourceRef.RequesterPackId) ||
+            string.IsNullOrEmpty(resourceRef.ResourceId) ||
+            string.IsNullOrEmpty(resourceRef.ResourceType))
+        {
+            LogCat.Warn("Illegal resourceRef.");
+            return null;
+        }
+
         if (!_resourceTypeDictionary.TryGetValue(resourceRef.ResourceType, out var actualType))
         {
             LogCat.Warn($"Unknown resource type {resourceRef.ResourceType}.");
@@ -214,12 +222,6 @@ public class DataRepository
                     resourceRef.RequesterPackId, resourceRef.TargetPackId));
                 return null;
             }
-        }
-
-        if (!resourceRef.IsValid)
-        {
-            LogCat.Warn("Illegal resourceRef.");
-            return null;
         }
 
         if (_resources.TryGetValue((resourceRef.TargetPackId, actualType, resourceRef.ResourceId),

@@ -1,14 +1,7 @@
 using System.Numerics;
-using GlimmerWorks.Engine;
-using GlimmerWorks.Engine.Items;
-using GlimmerWorks.Engine.Items.Abilities;
 using GlimmerWorks.Engine.Mods.Resources.Projectile;
-using GlimmerWorks.Engine.World.Ecs;
-using GlimmerWorks.Game.Ecs.Components;
-using GlimmerWorks.Game.World;
-using AppContext = GlimmerWorks.Engine.AppContext;
 
-namespace GlimmerWorks.Game.Items;
+namespace GlimmerWorks.Engine.Items.Abilities;
 
 /// <summary>
 /// <para>
@@ -23,33 +16,27 @@ public class DetonateProjectileAbilityItem(
     ItemStatus itemStatus)
     : AbilityItem<DetonateProjectileAbilityResource>(resource, itemStatus)
 {
-    private readonly List<Entity> _projectiles = [];
-
-    protected override ItemActions GetFocusedItemActions()
-    {
-        return Resource.Action;
-    }
+    private readonly List<DetonatableProjectile> _detonatableProjectiles = [];
 
     protected override bool DoAbilityUse(AppContext appContext, ItemUseContext context)
     {
-        if (context.World is not GameWorldContext world)
+        var detonationService = appContext.ProjectileDetonationService;
+        if (detonationService == null)
         {
             return false;
         }
 
-        var entities = world.EntityManager;
-        entities.Query<Transform2D, ProjectileComponent>(_projectiles);
+        var entities = context.World.EntityManager;
+        detonationService.QueryProjectiles(context.World,_detonatableProjectiles);
         var detonatedAny = false;
-        foreach (var entity in _projectiles)
+        foreach (var projectile in _detonatableProjectiles)
         {
-            if (!entities.IsAlive(entity) ||
-                !entities.TryGetComponent<Transform2D>(entity, out var transform) ||
-                !entities.TryGetComponent<ProjectileComponent>(entity, out var projectile))
+            if (!entities.IsAlive(projectile.Entity))
             {
                 continue;
             }
 
-            if (Resource.RequireStuck && !projectile.Stuck)
+            if (Resource.RequireStuck && !projectile.IsStuck)
             {
                 continue;
             }
@@ -61,14 +48,14 @@ public class DetonateProjectileAbilityItem(
             }
 
             if (Resource.MaxRangeTiles > 0.0F &&
-                Vector2.Distance(transform.Position, context.UserCollider.Center) >
+                Vector2.Distance(projectile.Position, context.UserCollider.Center) >
                 Resource.MaxRangeTiles * EngineConstant.TilePixelSize)
             {
                 continue;
             }
 
-            ProjectileDetonationService.Detonate(world, projectile, transform.Position);
-            entities.DestroyEntity(entity);
+            detonationService.Detonate(context.World, projectile);
+            entities.DestroyEntity(projectile.Entity);
             detonatedAny = true;
         }
 

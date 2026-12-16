@@ -1,4 +1,5 @@
 using GlimmerWorks.Engine.Attributes;
+using GlimmerWorks.Engine.Items;
 using JetBrains.Annotations;
 using Tomlyn.Serialization;
 
@@ -12,6 +13,11 @@ namespace GlimmerWorks.Engine.Mods.Resources;
 [DataPackResource("mining_ability_item")]
 public class MiningAbilityItemResource : AbilityItemResource
 {
+    public MiningAbilityItemResource()
+    {
+        Action = ItemActions.Main;
+    }
+
     /// <summary>
     /// <para>Layers this tool can mine, using the TileLayerTypes bit values.</para>
     /// <para>该工具可以挖掘的图层，使用 TileLayerTypes 的位值。</para>

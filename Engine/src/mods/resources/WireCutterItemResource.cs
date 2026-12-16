@@ -1,4 +1,5 @@
 using GlimmerWorks.Engine.Attributes;
+using GlimmerWorks.Engine.Items;
 using GlimmerWorks.Engine.World;
 using JetBrains.Annotations;
 using Tomlyn.Serialization;
@@ -13,6 +14,11 @@ namespace GlimmerWorks.Engine.Mods.Resources;
 [DataPackResource("wire_cutter")]
 public class WireCutterItemResource : ItemResource
 {
+    public WireCutterItemResource()
+    {
+        Action = ItemActions.Main;
+    }
+
     /// <summary>
     /// <para>The overlay layer this cutter can remove wires from.</para>
     /// <para>该钳子可以拆除导线的覆盖层。</para>

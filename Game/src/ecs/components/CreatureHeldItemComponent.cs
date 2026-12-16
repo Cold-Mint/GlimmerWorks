@@ -26,11 +26,6 @@ public struct CreatureHeldItemComponent : IComponent
     public static CreatureHeldItemComponent? TryCreate(GameAppContext appContext,
         EntityResource resource)
     {
-        if (!resource.HeldItem.IsValid)
-        {
-            return null;
-        }
-
         var item = ItemFactory.Create(appContext, resource.HeldItem);
         if (item == null)
         {

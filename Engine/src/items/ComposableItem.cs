@@ -90,7 +90,7 @@ public class ComposableItem(ComposableItemResource resource, ItemStatus itemStat
             }
         }
 
-        if (findError && ItemResource.ErrorSound.IsValid)
+        if (findError)
         {
             composedContext.PlaySound2D?.Invoke(ItemResource.ErrorSound);
         }

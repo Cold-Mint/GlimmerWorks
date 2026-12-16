@@ -29,18 +29,8 @@ public static class FactionService
         var result = FactionStance.Neutral;
         foreach (var leftFaction in left)
         {
-            if (!leftFaction.IsValid)
-            {
-                continue;
-            }
-
             foreach (var rightFaction in right)
             {
-                if (!rightFaction.IsValid)
-                {
-                    continue;
-                }
-
                 var stance = GetPairStance(repository, leftFaction, rightFaction);
                 if (stance == FactionStance.Hostile)
                 {

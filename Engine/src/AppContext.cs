@@ -1,4 +1,6 @@
 using GlimmerWorks.Engine.Cache;
+using GlimmerWorks.Engine.Items;
+using GlimmerWorks.Engine.Items.Abilities;
 using GlimmerWorks.Engine.TemplateExpander;
 using GlimmerWorks.Engine.Vfs;
 
@@ -17,6 +19,14 @@ public class AppContext
     public CacheManager CacheManager { get; } = new();
 
     public GameTick TickTask { get; } = new();
+
+    /// <summary>
+    /// <para>Game-layer item creation bridge used by engine recipes and loot tables.</para>
+    /// <para>供引擎配方与战利品表使用的游戏层物品创建桥接。</para>
+    /// </summary>
+    public IItemFactory? ItemFactory { get; set; }
+
+    public IProjectileDetonationService? ProjectileDetonationService { get; set; }
 
     public EngineConfig EngineConfig { get; protected init; } = new();
 

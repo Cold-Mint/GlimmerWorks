@@ -18,11 +18,6 @@ namespace GlimmerWorks.Game.Items;
 public class WireCutterItem(WireCutterItemResource resource, ItemStatus itemStatus)
     : BaseItem<WireCutterItemResource>(resource, itemStatus)
 {
-    protected override ItemActions GetFocusedItemActions()
-    {
-        return ItemActions.Main;
-    }
-
     protected override int GetUseCooldownTicks()
     {
         return 2;
@@ -44,23 +39,21 @@ public class WireCutterItem(WireCutterItemResource resource, ItemStatus itemStat
         }
 
         var status = context.World.GetTileStatus(tile, layer);
-        if (status?.TileResource?.CircuitDevice.IsValid != true)
+        if (status?.TileResource is not { } tileResource)
         {
             return false;
         }
 
-        if (ItemResource.RequireWire)
+        var device = appContext.DataRepository.Get<CircuitDeviceResource>(
+            tileResource.CircuitDevice);
+        if (device == null ||
+            (ItemResource.RequireWire && device.Kind != CircuitDeviceKind.Wire))
         {
-            var device = appContext.DataRepository.Get<CircuitDeviceResource>(
-                status.TileResource.CircuitDevice);
-            if (device == null || device.Kind != CircuitDeviceKind.Wire)
-            {
-                return false;
-            }
+            return false;
         }
 
         var airReference = context.World.Dimension.GetTileRef(TerrainType.Air, layer);
-        if (!context.World.SetTile(tile, layer, airReference, TerrainType.Air))
+        if (!context.World.SetTile(tile, layer, airReference))
         {
             return false;
         }
@@ -71,11 +64,10 @@ public class WireCutterItem(WireCutterItemResource resource, ItemStatus itemStat
 
         if (context.World is GameWorldContext world)
         {
-            world.Audio.PlaySound(status.TileResource.BreakSound, position);
-            if (appContext is GameAppContext gameAppContext &&
-                status.TileResource.LootTable.IsValid)
+            world.Audio.PlaySound(tileResource.BreakSound, position);
+            if (appContext is GameAppContext gameAppContext)
             {
-                var drops = LootTableService.Roll(gameAppContext, status.TileResource.LootTable);
+                var drops = LootTableService.Roll(gameAppContext, tileResource.LootTable);
                 foreach (var drop in drops)
                 {
                     ItemDropFactory.Spawn(world, position, drop);

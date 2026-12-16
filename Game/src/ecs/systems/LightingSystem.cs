@@ -334,7 +334,7 @@ public class LightingSystem : GameSystem
             light = LightDefinitionResolver.Resolve(AppContext, resource.Light, resource.LightRef,
                 resource.PackId, $"Entity '{resource.PackId}:{resource.ResourceId}'");
         }
-        else if (resource.Light.IsDisabled || !creature.Material.IsValid)
+        else if (resource.Light.IsDisabled)
         {
             light = ResolvedLightEmission.None;
         }

@@ -29,6 +29,7 @@ public class AssetsPackManager : PackManager<GameAppContext, AssetsPack>, ICompa
     /// <para>资产解析器</para>
     /// </summary>
     private readonly Dictionary<string, object> _assetsParserDictionary = new();
+
     private readonly Lock _assetLock = new();
 
     public AssetsPackManager()
@@ -40,12 +41,13 @@ public class AssetsPackManager : PackManager<GameAppContext, AssetsPack>, ICompa
             {
                 continue;
             }
+
             var attr = type.GetCustomAttribute<AssetsPasterAttribute>();
             if (attr is null)
             {
                 continue;
             }
-            
+
             var assetsParser = Activator.CreateInstance(type);
             if (assetsParser == null)
             {
@@ -144,7 +146,8 @@ public class AssetsPackManager : PackManager<GameAppContext, AssetsPack>, ICompa
     private AssetResult<T> FindAssetCore<T>(GameAppContext appContext, ResourceRef resourceRef)
     {
         var result = new AssetResult<T>();
-        if (!resourceRef.IsValid)
+        if (string.IsNullOrEmpty(resourceRef.RequesterPackId) || string.IsNullOrEmpty(resourceRef.ResourceId) ||
+            string.IsNullOrEmpty(resourceRef.ResourceType))
         {
             return result;
         }
@@ -171,6 +174,7 @@ public class AssetsPackManager : PackManager<GameAppContext, AssetsPack>, ICompa
                 {
                     continue;
                 }
+
                 result.Result = assets;
                 return result;
             }

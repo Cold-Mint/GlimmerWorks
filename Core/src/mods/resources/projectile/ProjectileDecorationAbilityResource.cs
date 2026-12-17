@@ -168,10 +168,5 @@ public class ProjectileDecorationAbilityResource : AbilityItemResource
     [UsedImplicitly]
     [TomlPropertyName("explosion_sound")]
     public ResourceRef ExplosionSound { get; set; } = new();
-
-    public override void BeforeRegister(string selfPackId)
-    {
-        base.BeforeRegister(selfPackId);
-        SetRequesterPackId(ExplosionSound, selfPackId);
-    }
+    
 }

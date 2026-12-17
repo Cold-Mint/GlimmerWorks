@@ -1,3 +1,6 @@
+
+using GlimmerWorks.Core.Configuration;
+
 namespace GlimmerWorks.Core.Attributes;
 
 /// <summary>
@@ -17,19 +20,13 @@ public sealed class PreferenceAttribute(PreferenceEditor editor) : Attribute
     /// <para>Optional group name. Nested groups use their member name by default.</para>
     /// <para>可选的分组名称。嵌套分组默认使用成员名。</para>
     /// </summary>
-    public string? Group { get; set; }
+    public PreferenceGroup Group { get; set; }
 
     /// <summary>
     /// <para>Optional localization key. When omitted, a key is generated from the group and member name.</para>
     /// <para>可选的本地化 key。省略时根据分组和成员名生成。</para>
     /// </summary>
     public string? DisplayName { get; set; }
-
-    /// <summary>
-    /// <para>Sort order inside the group.</para>
-    /// <para>组内排序顺序。</para>
-    /// </summary>
-    public int Order { get; set; }
 
     /// <summary>
     /// <para>The minimum numeric value.</para>
@@ -48,10 +45,4 @@ public sealed class PreferenceAttribute(PreferenceEditor editor) : Attribute
     /// <para>数字调整步长。</para>
     /// </summary>
     public double Step { get; set; } = 1;
-
-    /// <summary>
-    /// <para>Whether the change takes effect after restarting the game.</para>
-    /// <para>修改是否需要重启游戏后生效。</para>
-    /// </summary>
-    public bool RestartRequired { get; set; }
 }

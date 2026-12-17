@@ -7,7 +7,7 @@ namespace GlimmerWorks.Core.Items;
 /// <para>Runtime item base class. It stores the item definition, count and item-specific state.</para>
 /// <para>运行时物品基类。保存物品定义、数量和物品自身的状态。</para>
 /// </summary>
-public abstract class BaseItem(ItemResource definition, ItemStatus itemStatus)
+internal abstract class BaseItem(ItemResource definition, ItemStatus itemStatus) : IItem
 {
     /// <summary>
     /// <para>The item definition this instance was created from.</para>
@@ -33,15 +33,6 @@ public abstract class BaseItem(ItemResource definition, ItemStatus itemStatus)
     /// </summary>
     public ItemStatus ItemStatus { get; } = itemStatus;
 
-    /// <summary>
-    /// <para>The number of items in this instance.</para>
-    /// <para>该物品实例的数量。</para>
-    /// </summary>
-    public int Count
-    {
-        get => ItemStatus.Count;
-        set => ItemStatus.Count = value;
-    }
 
     /// <summary>
     /// <para>Whether this item uses the durability system.</para>
@@ -392,13 +383,15 @@ public abstract class BaseItem(ItemResource definition, ItemStatus itemStatus)
     {
         return false;
     }
+
+    public int Count => ItemStatus.Count;
 }
 
 /// <summary>
 /// <para>Runtime item base class with a strongly typed item definition.</para>
 /// <para>带强类型物品定义的运行时物品基类。</para>
 /// </summary>
-public abstract class BaseItem<T>(T resource, ItemStatus itemStatus)
+internal abstract class BaseItem<T>(T resource, ItemStatus itemStatus)
     : BaseItem(resource, itemStatus) where T : ItemResource
 {
     /// <summary>

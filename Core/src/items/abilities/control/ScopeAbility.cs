@@ -8,13 +8,13 @@ namespace GlimmerWorks.Core.Items.Abilities.Control;
 /// </summary>
 /// <param name="resource"></param>
 /// <param name="itemStatus"></param>
-public class ScopeAbility(ScopeResource resource, ItemStatus itemStatus)
+internal class ScopeAbility(ScopeResource resource, ItemStatus itemStatus)
     : AbilityItem<ScopeResource>(resource, itemStatus)
 {
     protected override bool DoAbilityUse(AppContext appContext, ItemUseContext context)
     {
-        var stack = context.DecorationAbilityItem;
-        stack.Push([]);
+        // var stack = context.DecorationAbilityItem;
+        // stack.Push([]);
         return true;
     }
 }

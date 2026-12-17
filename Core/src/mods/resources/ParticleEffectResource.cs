@@ -23,19 +23,7 @@ public class ParticleEffectResource : Resource
     [UsedImplicitly]
     [TomlPropertyName("emitters")]
     public List<ParticleEmitterResource> Emitters { get; set; } = [];
-
-    public override void BeforeRegister(string selfPackId)
-    {
-        base.BeforeRegister(selfPackId);
-        foreach (var emitter in Emitters)
-        {
-            if (!string.IsNullOrEmpty(emitter.Material.ResourceType) ||
-                !string.IsNullOrEmpty(emitter.Material.ResourceId))
-            {
-                emitter.Material.RequesterPackId = selfPackId;
-            }
-        }
-    }
+    
 }
 
 /// <summary>

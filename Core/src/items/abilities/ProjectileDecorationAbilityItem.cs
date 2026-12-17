@@ -3,7 +3,7 @@ using GlimmerWorks.Core.Mods.Resources.Projectile;
 
 namespace GlimmerWorks.Core.Items.Abilities;
 
-public class ProjectileDecorationAbilityItem(ProjectileDecorationAbilityResource resource, ItemStatus itemStatus)
+internal class ProjectileDecorationAbilityItem(ProjectileDecorationAbilityResource resource, ItemStatus itemStatus)
     : DecorationAbilityItem<ProjectileDecorationAbilityResource>(resource, itemStatus)
 {
     public override bool Decoration(Resource resource)

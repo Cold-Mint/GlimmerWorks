@@ -51,15 +51,7 @@ public class SoundResource : Resource
     [UsedImplicitly]
     [TomlPropertyName("max_distance")]
     public float MaxDistance { get; set; } = 24.0F;
-
-    public override void BeforeRegister(string selfPackId)
-    {
-        base.BeforeRegister(selfPackId);
-        if (!string.IsNullOrEmpty(Audio.ResourceType) || !string.IsNullOrEmpty(Audio.ResourceId))
-        {
-            Audio.RequesterPackId = selfPackId;
-        }
-    }
+    
 }
 
 /// <summary>
@@ -93,13 +85,5 @@ public class MusicResource : Resource
     [UsedImplicitly]
     [TomlPropertyName("loop")]
     public bool Loop { get; set; } = true;
-
-    public override void BeforeRegister(string selfPackId)
-    {
-        base.BeforeRegister(selfPackId);
-        if (!string.IsNullOrEmpty(Audio.ResourceType) || !string.IsNullOrEmpty(Audio.ResourceId))
-        {
-            Audio.RequesterPackId = selfPackId;
-        }
-    }
+    
 }

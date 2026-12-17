@@ -6,7 +6,7 @@ namespace GlimmerWorks.Core.Items.Abilities;
 /// <para>Non-generic base for runtime items that provide an ability.</para>
 /// <para>提供能力的运行时物品的非泛型基类。</para>
 /// </summary>
-public abstract class AbilityItem(AbilityItemResource resource, ItemStatus itemStatus)
+internal abstract class AbilityItem(AbilityItemResource resource, ItemStatus itemStatus)
     : BaseItem<AbilityItemResource>(resource, itemStatus)
 {
     protected sealed override bool DoUse(AppContext appContext, ItemUseContext context)
@@ -57,7 +57,7 @@ public abstract class AbilityItem(AbilityItemResource resource, ItemStatus itemS
 /// <para>Strongly typed base for runtime items that provide an ability.</para>
 /// <para>提供能力的运行时物品的强类型基类。</para>
 /// </summary>
-public abstract class AbilityItem<T>(T resource, ItemStatus itemStatus)
+internal abstract class AbilityItem<T>(T resource, ItemStatus itemStatus)
     : AbilityItem(resource, itemStatus) where T : AbilityItemResource
 {
     /// <summary>

@@ -38,7 +38,6 @@ public sealed class PreferenceEntry
 
     public required int Order { get; init; }
 
-    public required bool RestartRequired { get; init; }
 
     public Type ValueType => Member switch
     {

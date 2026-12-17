@@ -71,13 +71,5 @@ public class StructureConditionResource : Resource
     /// </summary>
     [UsedImplicitly] [TomlPropertyName("vertical")]
     public bool Vertical { get; set; }
-
-    public override void BeforeRegister(string selfPackId)
-    {
-        base.BeforeRegister(selfPackId);
-        foreach (var biome in Biomes)
-        {
-            biome.RequesterPackId = selfPackId;
-        }
-    }
+    
 }

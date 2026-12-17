@@ -1,16 +1,16 @@
 namespace GlimmerWorks.Core.Configuration;
 
-/// <summary>
-/// <para>PreferenceGroup</para>
-/// <para>设置页中的一个分组。</para>
-/// </summary>
-public sealed class PreferenceGroup
+public enum PreferenceGroup
 {
-    public required string Key { get; init; }
-
-    public required string LabelKey { get; init; }
-
-    public int Order { get; set; }
-
-    public List<PreferenceEntry> Items { get; } = [];
+    /// <summary>
+    /// <para>Path</para>
+    /// <para>路径相关</para>
+    /// </summary>
+    Paths,
+    
+    /// <summary>
+    /// <para>Debug</para>
+    /// <para>调试相关</para>
+    /// </summary>
+    Debug
 }

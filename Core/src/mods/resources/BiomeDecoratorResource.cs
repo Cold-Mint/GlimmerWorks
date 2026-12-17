@@ -188,23 +188,5 @@ public class BiomeDecoratorResource : Resource
                 return false;
         }
     }
-
-    public override void BeforeRegister(string selfPackId)
-    {
-        base.BeforeRegister(selfPackId);
-        SetRequesterPackId(Tile, selfPackId);
-        SetRequesterPackId(Noise, selfPackId);
-        foreach (var tile in Tiles)
-        {
-            SetRequesterPackId(tile, selfPackId);
-        }
-    }
-
-    private static void SetRequesterPackId(ResourceRef resourceRef, string selfPackId)
-    {
-        if (!string.IsNullOrEmpty(resourceRef.ResourceType) || !string.IsNullOrEmpty(resourceRef.ResourceId))
-        {
-            resourceRef.RequesterPackId = selfPackId;
-        }
-    }
+    
 }

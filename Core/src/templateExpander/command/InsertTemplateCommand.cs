@@ -6,7 +6,7 @@ using JetBrains.Annotations;
 namespace GlimmerWorks.Core.TemplateExpander.Command;
 
 [UsedImplicitly]
-public class InsertTemplateCommand : ITemplateCommand
+internal class InsertTemplateCommand : ITemplateCommand
 {
     public void Execute(AppContext appContext, Stack<VariableMap> variableMapStack, string[] args, StringBuilder buffer,
         Stack<bool> conditionStack,

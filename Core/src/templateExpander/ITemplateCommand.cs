@@ -3,7 +3,7 @@ using System.Text;
 namespace GlimmerWorks.Core.TemplateExpander;
 
 
-public interface ITemplateCommand
+internal interface ITemplateCommand
 {
     public void Execute(AppContext appContext, Stack<VariableMap> variableMapStack, string[] args, StringBuilder buffer,
         Stack<bool> conditionStack, string requesterPackId, SystemEnvironmentVariable environment);

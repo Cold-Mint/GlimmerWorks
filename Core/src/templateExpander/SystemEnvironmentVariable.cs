@@ -6,7 +6,7 @@ namespace GlimmerWorks.Core.TemplateExpander;
 /// <para>System environment variables that are available while expanding a template.</para>
 /// <para>展开模板时可用的系统环境变量。</para>
 /// </summary>
-public class SystemEnvironmentVariable(string fileName, string packId)
+internal class SystemEnvironmentVariable(string fileName, string packId)
 {
     /// <summary>
     /// <para>System variables are prefixed with "@" to distinguish them from user variables.</para>

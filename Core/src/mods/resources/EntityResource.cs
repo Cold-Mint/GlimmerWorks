@@ -305,44 +305,7 @@ public class EntityResource : Resource
     /// </summary>
     public Color GetSpriteColor()
     {
-        return ColorParser.Parse(SpriteColor, new Color(255, 255, 255, 255));
-    }
-
-    public override void BeforeRegister(string selfPackId)
-    {
-        base.BeforeRegister(selfPackId);
-        SetRequesterPackId(Material, selfPackId);
-        SetRequesterPackId(HurtSound, selfPackId);
-        SetRequesterPackId(DeathSound, selfPackId);
-        SetRequesterPackId(LootTable, selfPackId);
-        SetRequesterPackId(EmptyUseItem, selfPackId);
-        SetRequesterPackId(HeldItem, selfPackId);
-        foreach (var faction in Factions)
-        {
-            if (string.IsNullOrEmpty(faction.ResourceType) &&
-                !string.IsNullOrEmpty(faction.ResourceId))
-            {
-                faction.ResourceType = "faction";
-            }
-
-            SetRequesterPackId(faction, selfPackId);
-        }
-        if (!string.IsNullOrEmpty(LightRef.ResourceType) || !string.IsNullOrEmpty(LightRef.ResourceId))
-        {
-            LightRef.RequesterPackId = selfPackId;
-            if (string.IsNullOrEmpty(LightRef.ResourceType))
-            {
-                LightRef.ResourceType = ResourceType.Light;
-            }
-        }
-    }
-
-    private static void SetRequesterPackId(ResourceRef resourceRef, string selfPackId)
-    {
-        if (!string.IsNullOrEmpty(resourceRef.ResourceType) || !string.IsNullOrEmpty(resourceRef.ResourceId))
-        {
-            resourceRef.RequesterPackId = selfPackId;
-        }
+        return ColorParser.Parse(SpriteColor, new Color(255, 255, 255));
     }
 }
 

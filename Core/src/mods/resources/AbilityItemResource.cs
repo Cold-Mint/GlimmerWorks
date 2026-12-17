@@ -63,13 +63,4 @@ public abstract class AbilityItemResource : ItemResource
     [UsedImplicitly]
     [TomlPropertyName("composed_using_magic_delta")]
     public float ComposedUsingMagicDelta { get; set; }
-
-    public override void BeforeRegister(string selfPackId)
-    {
-        base.BeforeRegister(selfPackId);
-        foreach (var layer in AdditionalMaterialLayers)
-        {
-            SetRequesterPackId(layer.Material, selfPackId);
-        }
-    }
 }

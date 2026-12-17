@@ -4,7 +4,6 @@ using GlimmerWorks.Core.Mods;
 using GlimmerWorks.Core.Mods.Resources;
 using GlimmerWorks.Core.world;
 using GlimmerWorks.Core.World;
-using GlimmerWorks.Core.World.Terrain;
 
 namespace GlimmerWorks.Core.Items;
 
@@ -12,7 +11,7 @@ namespace GlimmerWorks.Core.Items;
 /// <para>A placeable tile item.</para>
 /// <para>可放置瓦片的物品。</para>
 /// </summary>
-public class TileItem(TileItemResource resource, TileResource tileResource, ItemStatus itemStatus)
+internal class TileItem(TileItemResource resource, TileResource tileResource, ItemStatus itemStatus)
     : BaseItem<TileItemResource>(resource, itemStatus)
 {
     private const int PlaceCooldownTicks = 2;

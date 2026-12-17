@@ -7,7 +7,7 @@ namespace GlimmerWorks.Core.Items;
 /// <para>An item that can contain ability items.</para>
 /// <para>可以容纳能力物品的可组合物品。</para>
 /// </summary>
-public class ComposableItem(ComposableItemResource resource, ItemStatus itemStatus)
+internal class ComposableItem(ComposableItemResource resource, ItemStatus itemStatus)
     : BaseItem<ComposableItemResource>(resource, itemStatus)
 {
     /// <summary>
@@ -42,61 +42,62 @@ public class ComposableItem(ComposableItemResource resource, ItemStatus itemStat
 
     protected override bool DoUse(AppContext appContext, ItemUseContext context)
     {
-        var composedContext = context.WithComposedAbilities(Abilities);
-        _decorationAbilityItemStack.Clear();
-        _decorationAbilityItemStack.Push([]);
-        composedContext.DecorationAbilityItem = _decorationAbilityItemStack;
-        var handNumber = 0;
-        var errorNumber = 0;
-        for (var i = 0; i < composedContext.ComposedAbilities.Count; i++)
-        {
-            var abilityItem = composedContext.ComposedAbilities[i];
-            if (abilityItem is DecorationAbilityItem decorationAbilityItem)
-            {
-                _decorationAbilityItemStack.Peek().Add(decorationAbilityItem);
-                continue;
-            }
-
-            composedContext.AbilityItemIndex = i;
-            if (!abilityItem.SupportsItemAction(composedContext.ItemAction))
-            {
-                continue;
-            }
-
-            if (!abilityItem.OnComposedUse(appContext, composedContext))
-            {
-                //If you find that a module returns false, do not execute the subsequent modules.
-                //发现一个模块返回了false，就不要执行后面的模块了。
-                errorNumber++;
-                break;
-            }
-
-            handNumber++;
-        }
-
-        if (handNumber == 0)
-        {
-            //When no module is executed, errorNumber should be added.
-            //当没有模块被执行时，要加errorNumber。
-            errorNumber++;
-        }
-
-        // Broken modules are removed from the composable item.
-        // 耐久度耗尽的能力模块会从可组合物品中移除。
-        for (var index = Abilities.Count - 1; index >= 0; index--)
-        {
-            if (Abilities[index].IsDurabilityExhausted)
-            {
-                Abilities.RemoveAt(index);
-            }
-        }
-
-        if (errorNumber > 0)
-        {
-            composedContext.PlaySound2D?.Invoke(ItemResource.ErrorSound);
-        }
-
-        return errorNumber == 0;
+        return true;
+        // var composedContext = context.WithComposedAbilities(Abilities);
+        // _decorationAbilityItemStack.Clear();
+        // _decorationAbilityItemStack.Push([]);
+        // composedContext.DecorationAbilityItem = _decorationAbilityItemStack;
+        // var handNumber = 0;
+        // var errorNumber = 0;
+        // for (var i = 0; i < composedContext.ComposedAbilities.Count; i++)
+        // {
+        //     var abilityItem = composedContext.ComposedAbilities[i];
+        //     if (abilityItem is DecorationAbilityItem decorationAbilityItem)
+        //     {
+        //         _decorationAbilityItemStack.Peek().Add(decorationAbilityItem);
+        //         continue;
+        //     }
+        //
+        //     composedContext.AbilityItemIndex = i;
+        //     if (!abilityItem.SupportsItemAction(composedContext.ItemAction))
+        //     {
+        //         continue;
+        //     }
+        //
+        //     if (!abilityItem.OnComposedUse(appContext, composedContext))
+        //     {
+        //         //If you find that a module returns false, do not execute the subsequent modules.
+        //         //发现一个模块返回了false，就不要执行后面的模块了。
+        //         errorNumber++;
+        //         break;
+        //     }
+        //
+        //     handNumber++;
+        // }
+        //
+        // if (handNumber == 0)
+        // {
+        //     //When no module is executed, errorNumber should be added.
+        //     //当没有模块被执行时，要加errorNumber。
+        //     errorNumber++;
+        // }
+        //
+        // // Broken modules are removed from the composable item.
+        // // 耐久度耗尽的能力模块会从可组合物品中移除。
+        // for (var index = Abilities.Count - 1; index >= 0; index--)
+        // {
+        //     if (Abilities[index].IsDurabilityExhausted)
+        //     {
+        //         Abilities.RemoveAt(index);
+        //     }
+        // }
+        //
+        // if (errorNumber > 0)
+        // {
+        //     composedContext.PlaySound2D?.Invoke(ItemResource.ErrorSound);
+        // }
+        //
+        // return errorNumber == 0;
     }
 
     /// <summary>

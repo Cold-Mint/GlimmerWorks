@@ -1,6 +1,6 @@
 namespace GlimmerWorks.Core.TemplateExpander;
 
-public class VariableMap
+internal class VariableMap
 {
     private readonly Dictionary<string, string> _variableDictionary = new();
 

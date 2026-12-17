@@ -235,14 +235,5 @@ public class CaveResource : Resource
     [UsedImplicitly]
     [TomlPropertyName("ore_max_depth_tiles")]
     public int OreMaxDepthTiles { get; set; } = 260;
-
-    public override void BeforeRegister(string selfPackId)
-    {
-        base.BeforeRegister(selfPackId);
-        if (!string.IsNullOrEmpty(OreTile.ResourceType) ||
-            !string.IsNullOrEmpty(OreTile.ResourceId))
-        {
-            OreTile.RequesterPackId = selfPackId;
-        }
-    }
+    
 }

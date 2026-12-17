@@ -62,18 +62,7 @@ public class RecipeResource : Resource
     /// <para>该配方是否需要时间完成，例如熔炉或其他加工站台。</para>
     /// </summary>
     public bool IsDelayed => CraftTimeTicks > 0;
-
-    public override void BeforeRegister(string selfPackId)
-    {
-        base.BeforeRegister(selfPackId);
-        foreach (var output in Outputs)
-        {
-            if (!string.IsNullOrEmpty(output.Item.ResourceType) || !string.IsNullOrEmpty(output.Item.ResourceId))
-            {
-                output.Item.RequesterPackId = selfPackId;
-            }
-        }
-    }
+    
 }
 
 /// <summary>

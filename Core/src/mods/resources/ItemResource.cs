@@ -242,34 +242,5 @@ public abstract class ItemResource : Resource
         return Tags.Any(itemTag =>
             string.Equals(itemTag.Trim(), expected, StringComparison.OrdinalIgnoreCase));
     }
-
-    public override void BeforeRegister(string selfPackId)
-    {
-        base.BeforeRegister(selfPackId);
-        foreach (var layer in MaterialLayerList)
-        {
-            SetRequesterPackId(layer.Material, selfPackId);
-        }
-
-        if (!string.IsNullOrEmpty(LightRef.ResourceType) || !string.IsNullOrEmpty(LightRef.ResourceId))
-        {
-            LightRef.RequesterPackId = selfPackId;
-            if (string.IsNullOrEmpty(LightRef.ResourceType))
-            {
-                LightRef.ResourceType = ResourceType.Light;
-            }
-        }
-
-        SetRequesterPackId(ConsumeResult, selfPackId);
-        SetRequesterPackId(DurabilityExhaustedTarget, selfPackId);
-        SetRequesterPackId(Description, selfPackId);
-    }
-
-    protected static void SetRequesterPackId(ResourceRef resourceRef, string selfPackId)
-    {
-        if (!string.IsNullOrEmpty(resourceRef.ResourceType) || !string.IsNullOrEmpty(resourceRef.ResourceId))
-        {
-            resourceRef.RequesterPackId = selfPackId;
-        }
-    }
+    
 }

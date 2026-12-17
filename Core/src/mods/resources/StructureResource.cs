@@ -207,40 +207,6 @@ public class StructureResource : Resource
     /// </summary>
     [UsedImplicitly] [TomlPropertyName("pit_ore_tile")]
     public ResourceRef PitOreTile { get; set; } = new();
-
-    public override void BeforeRegister(string selfPackId)
-    {
-        base.BeforeRegister(selfPackId);
-        foreach (var condition in Conditions)
-        {
-            condition.RequesterPackId = selfPackId;
-        }
-
-        foreach (var tile in Tiles)
-        {
-            tile.Tile.RequesterPackId = selfPackId;
-        }
-
-        foreach (var data in Data)
-        {
-            data.RequesterPackId = selfPackId;
-        }
-
-        SetRequesterPackId(TrunkTile, selfPackId);
-        SetRequesterPackId(LeavesTile, selfPackId);
-        SetRequesterPackId(FruitLeavesTile, selfPackId);
-        SetRequesterPackId(PitOreTile, selfPackId);
-    }
-
-    private static void SetRequesterPackId(ResourceRef resourceRef, string selfPackId)
-    {
-        if (string.IsNullOrEmpty(resourceRef.ResourceType) && string.IsNullOrEmpty(resourceRef.ResourceId))
-        {
-            return;
-        }
-
-        resourceRef.RequesterPackId = selfPackId;
-    }
 }
 
 /// <summary>

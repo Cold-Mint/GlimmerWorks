@@ -8,17 +8,17 @@ namespace GlimmerWorks.Core.Items.Abilities.Control;
 /// </summary>
 /// <param name="resource"></param>
 /// <param name="itemStatus"></param>
-public class EndScopeAbility(EndScopeResource resource, ItemStatus itemStatus)
+internal class EndScopeAbility(EndScopeResource resource, ItemStatus itemStatus)
     : AbilityItem<EndScopeResource>(resource, itemStatus)
 {
     protected override bool DoAbilityUse(AppContext appContext, ItemUseContext context)
     {
-        var stack = context.DecorationAbilityItem;
-        if (stack.Count <= 1)
-        {
-            return false;
-        }
-        stack.Pop();
+        // var stack = context.DecorationAbilityItem;
+        // if (stack.Count <= 1)
+        // {
+        //     return false;
+        // }
+        // stack.Pop();
         return true;
     }
 }

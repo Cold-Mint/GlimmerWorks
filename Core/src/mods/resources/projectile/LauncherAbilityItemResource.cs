@@ -163,10 +163,5 @@ public class LauncherAbilityItemResource : AbilityItemResource
     [UsedImplicitly]
     [TomlPropertyName("spawn_interval_ticks")]
     public int SpawnIntervalTicks { get; set; }
-
-    public override void BeforeRegister(string selfPackId)
-    {
-        base.BeforeRegister(selfPackId);
-        SetRequesterPackId(Projectile, selfPackId);
-    }
+    
 }

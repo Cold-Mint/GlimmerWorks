@@ -1,3 +1,4 @@
+using GlimmerWorks.Core.Attributes;
 using GlimmerWorks.Core.Items.Abilities;
 using GlimmerWorks.Core.Mods.Resources;
 
@@ -9,7 +10,8 @@ namespace GlimmerWorks.Core.Items;
 /// </summary>
 /// <param name="resource"></param>
 /// <param name="itemStatus"></param>
-public class FoodItem(FoodItemResource resource, ItemStatus itemStatus)
+[Item<FoodItemResource>]
+internal class FoodItem(FoodItemResource resource, ItemStatus itemStatus)
     : AbilityItem<FoodItemResource>(resource, itemStatus)
 {
 

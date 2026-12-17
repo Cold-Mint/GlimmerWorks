@@ -26,23 +26,7 @@ public class FactionResource : Resource
     [UsedImplicitly]
     [TomlPropertyName("relations")]
     public List<FactionRelationResource> Relations { get; set; } = [];
-
-    public override void BeforeRegister(string selfPackId)
-    {
-        base.BeforeRegister(selfPackId);
-        foreach (var relation in Relations)
-        {
-            if (!string.IsNullOrEmpty(relation.Faction.ResourceType) ||
-                !string.IsNullOrEmpty(relation.Faction.ResourceId))
-            {
-                relation.Faction.RequesterPackId = selfPackId;
-                if (string.IsNullOrEmpty(relation.Faction.ResourceType))
-                {
-                    relation.Faction.ResourceType = "faction";
-                }
-            }
-        }
-    }
+    
 }
 
 /// <summary>

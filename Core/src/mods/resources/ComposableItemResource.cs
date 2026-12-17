@@ -36,10 +36,5 @@ public class ComposableItemResource : ItemResource
     [UsedImplicitly]
     [TomlPropertyName("error_sound")]
     public ResourceRef ErrorSound { get; set; } = new();
-
-    public override void BeforeRegister(string selfPackId)
-    {
-        base.BeforeRegister(selfPackId);
-        SetRequesterPackId(ErrorSound, selfPackId);
-    }
+    
 }

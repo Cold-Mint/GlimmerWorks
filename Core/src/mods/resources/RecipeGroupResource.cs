@@ -46,17 +46,5 @@ public class RecipeGroupResource : Resource
     {
         return string.IsNullOrWhiteSpace(GroupId) ? ResourceId : GroupId.Trim();
     }
-
-    public override void BeforeRegister(string selfPackId)
-    {
-        base.BeforeRegister(selfPackId);
-        foreach (var layer in MaterialLayerList)
-        {
-            if (!string.IsNullOrEmpty(layer.Material.ResourceType) ||
-                !string.IsNullOrEmpty(layer.Material.ResourceId))
-            {
-                layer.Material.RequesterPackId = selfPackId;
-            }
-        }
-    }
+    
 }

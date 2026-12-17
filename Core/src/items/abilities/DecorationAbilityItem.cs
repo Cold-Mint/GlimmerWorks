@@ -13,7 +13,7 @@ namespace GlimmerWorks.Core.Items.Abilities;
 /// </remarks>
 /// <param name="resource"></param>
 /// <param name="itemStatus"></param>
-public abstract class DecorationAbilityItem(AbilityItemResource resource, ItemStatus itemStatus)
+internal abstract class DecorationAbilityItem(AbilityItemResource resource, ItemStatus itemStatus)
     : AbilityItem(resource, itemStatus)
 {
     /// <summary>
@@ -33,7 +33,7 @@ public abstract class DecorationAbilityItem(AbilityItemResource resource, ItemSt
     }
 }
 
-public abstract class DecorationAbilityItem<T>(T resource, ItemStatus itemStatus)
+internal abstract class DecorationAbilityItem<T>(T resource, ItemStatus itemStatus)
     : DecorationAbilityItem(resource, itemStatus) where T : AbilityItemResource
 {
     protected T Resource => (T)Definition;

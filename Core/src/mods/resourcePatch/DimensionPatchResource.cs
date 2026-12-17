@@ -44,19 +44,4 @@ public class DimensionPatchResource : Resource, IResourcePatch
         dimensionResource.Biomes.AddRange(AppendBiomes);
         dimensionResource.Structures.AddRange(AppendStructures);
     }
-
-    public override void BeforeRegister(string selfPackId)
-    {
-        base.BeforeRegister(selfPackId);
-        Dimension.RequesterPackId = selfPackId;
-        foreach (var appendBiome in AppendBiomes)
-        {
-            appendBiome.RequesterPackId = selfPackId;
-        }
-
-        foreach (var appendStructure in AppendStructures)
-        {
-            appendStructure.RequesterPackId = selfPackId;
-        }
-    }
 }

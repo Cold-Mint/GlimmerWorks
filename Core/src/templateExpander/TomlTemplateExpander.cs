@@ -4,7 +4,7 @@ using GlimmerWorks.Core.Vfs;
 
 namespace GlimmerWorks.Core.TemplateExpander;
 
-public class TomlTemplateExpander
+internal class TomlTemplateExpander
 {
     private readonly Dictionary<string, ITemplateCommand> _commandMap = new();
 

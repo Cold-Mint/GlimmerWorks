@@ -34,19 +34,3 @@ public sealed class PackManifest
     [TomlPropertyName("pack_dependencies")]
     public PackDependency[] PackDependencies { get; set; } = [];
 }
-
-/// <summary>
-/// A dependency on another pack.
-/// 对另一个资源包的依赖。
-/// </summary>
-[UsedImplicitly]
-public sealed class PackDependency
-{
-    [UsedImplicitly]
-    [TomlPropertyName("min_version")]
-    public long MinVersion { get; set; }
-
-    [UsedImplicitly]
-    [TomlPropertyName("pack_id")]
-    public string PackId { get; set; } = string.Empty;
-}

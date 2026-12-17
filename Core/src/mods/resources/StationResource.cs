@@ -185,34 +185,7 @@ public class StationResource : Resource
     /// </summary>
     public bool HasFuelZone =>
         Zones.Any(zone => zone.GetRole() == StationZoneRole.Fuel);
-
-    public override void BeforeRegister(string selfPackId)
-    {
-        base.BeforeRegister(selfPackId);
-        if (!string.IsNullOrEmpty(ActionName.ResourceId) ||
-            !string.IsNullOrEmpty(ActionName.ResourceType))
-        {
-            ActionName.RequesterPackId = selfPackId;
-        }
-
-        foreach (var zone in Zones)
-        {
-            if (!string.IsNullOrEmpty(zone.DisplayName.ResourceId) ||
-                !string.IsNullOrEmpty(zone.DisplayName.ResourceType))
-            {
-                zone.DisplayName.RequesterPackId = selfPackId;
-            }
-
-            foreach (var acceptedItem in zone.AcceptItems)
-            {
-                if (!string.IsNullOrEmpty(acceptedItem.ResourceId) ||
-                    !string.IsNullOrEmpty(acceptedItem.ResourceType))
-                {
-                    acceptedItem.RequesterPackId = selfPackId;
-                }
-            }
-        }
-    }
+    
 }
 
 /// <summary>

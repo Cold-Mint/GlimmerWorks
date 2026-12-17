@@ -119,13 +119,5 @@ public class BiomeResource : Resource
     [UsedImplicitly]
     [TomlPropertyName("decorators")]
     public List<ResourceRef> Decorators { get; set; } = [];
-
-    public override void BeforeRegister(string selfPackId)
-    {
-        base.BeforeRegister(selfPackId);
-        foreach (var decorator in Decorators)
-        {
-            decorator.RequesterPackId = selfPackId;
-        }
-    }
+    
 }

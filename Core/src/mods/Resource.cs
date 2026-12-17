@@ -39,11 +39,6 @@ public class Resource
         return stringResources.Value;
     }
 
-    public virtual void BeforeRegister(string selfPackId)
-    {
-        DisplayName.RequesterPackId = selfPackId;
-    }
-
     public bool Filter(AppContext appContext, string keyString)
     {
         if (ResourceId.Contains(keyString))

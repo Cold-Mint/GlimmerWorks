@@ -32,15 +32,7 @@ public class LootTableResource : Resource
     /// </summary>
     [UsedImplicitly] [TomlPropertyName("entries")]
     public List<LootEntryResource> Entries { get; set; } = [];
-
-    public override void BeforeRegister(string selfPackId)
-    {
-        base.BeforeRegister(selfPackId);
-        foreach (var entry in Entries)
-        {
-            entry.Item.RequesterPackId = selfPackId;
-        }
-    }
+    
 }
 
 /// <summary>

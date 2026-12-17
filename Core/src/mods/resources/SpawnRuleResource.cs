@@ -134,22 +134,5 @@ public class SpawnRuleResource : Resource
     [UsedImplicitly]
     [TomlPropertyName("vertical_range_tiles")]
     public int VerticalRangeTiles { get; set; } = 8;
-
-    public override void BeforeRegister(string selfPackId)
-    {
-        base.BeforeRegister(selfPackId);
-        SetRequesterPackId(Entity, selfPackId);
-        foreach (var biome in Biomes)
-        {
-            SetRequesterPackId(biome, selfPackId);
-        }
-    }
-
-    private static void SetRequesterPackId(ResourceRef resourceRef, string selfPackId)
-    {
-        if (!string.IsNullOrEmpty(resourceRef.ResourceType) || !string.IsNullOrEmpty(resourceRef.ResourceId))
-        {
-            resourceRef.RequesterPackId = selfPackId;
-        }
-    }
+    
 }

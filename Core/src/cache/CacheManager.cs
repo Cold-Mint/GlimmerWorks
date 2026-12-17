@@ -6,11 +6,21 @@ namespace GlimmerWorks.Core.Cache;
 
 public class CacheManager
 {
+    /// <summary>
+    /// <para>CacheCode</para>
+    /// <para>缓存系统的版本</para>
+    /// </summary>
+    /// <remarks>
+    ///<para>Modifying the version number will cause the old cache to become invalid.</para>
+    ///<para>修改版本号会让旧缓存失效。</para>
+    /// </remarks>
+    private const long CacheCode = 1;
+    
     private CacheManifest _manifest = new()
     {
-        CacheCode = EngineConstant.CacheCode
+        CacheCode = CacheCode
     };
-
+    
     /// <summary>
     /// <para>Read the list file stored in the cache</para>
     /// <para>读取缓存的清单文件</para>
@@ -18,7 +28,7 @@ public class CacheManager
     /// <param name="appContext"></param>
     public bool ReadCacheManifest(AppContext appContext)
     {
-        var virtualPath = GetCacheManifestPath(appContext.EngineConfig.CachePath);
+        var virtualPath = GetCacheManifestPath(appContext.Config.CachePath);
         var fileEntry = appContext.VirtualFileSystem.GetFileEntry(virtualPath);
         if (fileEntry == null || fileEntry.IsDirectory || !fileEntry.Exists)
         {
@@ -26,55 +36,13 @@ public class CacheManager
         }
 
         var cacheManifest = appContext.VirtualFileSystem.ReadMemoryPack<CacheManifest>(virtualPath);
-        if (cacheManifest is not { CacheCode: EngineConstant.CacheCode })
+        if (cacheManifest is not { CacheCode: CacheCode })
         {
             return false;
         }
 
         _manifest = cacheManifest;
         return true;
-    }
-
-    /// <summary>
-    /// <para>WriteCacheManifest</para>
-    /// <para>写入缓存清单文件</para>
-    /// </summary>
-    /// <param name="appContext"></param>
-    /// <returns></returns>
-    private void WriteCacheManifest(AppContext appContext)
-    {
-        var virtualPath = GetCacheManifestPath(appContext.EngineConfig.CachePath);
-        appContext.VirtualFileSystem.WriteMemoryPack(virtualPath, _manifest);
-    }
-
-    /// <summary>
-    /// <para>GetCacheManifestPath</para>
-    /// <para>获取缓存的清单路径</para>
-    /// </summary>
-    /// <param name="cachePath"></param>
-    /// <returns></returns>
-    private static VirtualPath GetCacheManifestPath(string cachePath)
-    {
-        return new VirtualPath([.. cachePath.SplitPath(), "manifest.bin"]);
-    }
-
-    /// <summary>
-    /// <para>GetCacheEntry</para>
-    /// <para>获取缓存实体</para>
-    /// </summary>
-    /// <param name="appContext"></param>
-    /// <param name="cacheType"></param>
-    /// <param name="path"></param>
-    /// <returns></returns>
-    private CacheEntry? ReadCacheEntry(AppContext appContext, string cacheType,
-        VirtualPath path)
-    {
-        if (!_manifest.PathToId.TryGetValue(path.Path, out var uuid))
-        {
-            return null;
-        }
-
-        return appContext.VirtualFileSystem.ReadMemoryPack<CacheEntry>(GetCachePath(appContext, cacheType, uuid));
     }
 
     /// <summary>
@@ -194,8 +162,50 @@ public class CacheManager
     {
         var typedCacheKey = $"{cacheKey}.cache";
         return new VirtualPath([
-            .. appContext.EngineConfig.CachePath.SplitPath(),
+            .. appContext.Config.CachePath.SplitPath(),
             cacheType, .. typedCacheKey.SplitPath()
         ]);
+    }
+    
+    /// <summary>
+    /// <para>WriteCacheManifest</para>
+    /// <para>写入缓存清单文件</para>
+    /// </summary>
+    /// <param name="appContext"></param>
+    /// <returns></returns>
+    private void WriteCacheManifest(AppContext appContext)
+    {
+        var virtualPath = GetCacheManifestPath(appContext.Config.CachePath);
+        appContext.VirtualFileSystem.WriteMemoryPack(virtualPath, _manifest);
+    }
+
+    /// <summary>
+    /// <para>GetCacheManifestPath</para>
+    /// <para>获取缓存的清单路径</para>
+    /// </summary>
+    /// <param name="cachePath"></param>
+    /// <returns></returns>
+    private static VirtualPath GetCacheManifestPath(string cachePath)
+    {
+        return new VirtualPath([.. cachePath.SplitPath(), "manifest.bin"]);
+    }
+
+    /// <summary>
+    /// <para>GetCacheEntry</para>
+    /// <para>获取缓存实体</para>
+    /// </summary>
+    /// <param name="appContext"></param>
+    /// <param name="cacheType"></param>
+    /// <param name="path"></param>
+    /// <returns></returns>
+    private CacheEntry? ReadCacheEntry(AppContext appContext, string cacheType,
+        VirtualPath path)
+    {
+        if (!_manifest.PathToId.TryGetValue(path.Path, out var uuid))
+        {
+            return null;
+        }
+
+        return appContext.VirtualFileSystem.ReadMemoryPack<CacheEntry>(GetCachePath(appContext, cacheType, uuid));
     }
 }

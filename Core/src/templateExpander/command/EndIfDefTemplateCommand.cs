@@ -4,7 +4,7 @@ using JetBrains.Annotations;
 namespace GlimmerWorks.Core.TemplateExpander.Command;
 
 [UsedImplicitly]
-public class EndIfDefTemplateCommand : ITemplateCommand
+internal class EndIfDefTemplateCommand : ITemplateCommand
 {
     public void Execute(AppContext appContext, Stack<VariableMap> variableMapStack, string[] args, StringBuilder buffer,
         Stack<bool> conditionStack,

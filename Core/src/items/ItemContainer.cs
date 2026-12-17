@@ -14,14 +14,14 @@ namespace GlimmerWorks.Core.Items;
 public class ItemContainer
 {
     private readonly object _sync = new();
-    private readonly BaseItem?[] _slots;
+    private readonly IItem?[] _slots;
     private readonly int _slotCount;
     private int _revision;
 
     public ItemContainer(int slotCount)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(slotCount);
-        _slots = new BaseItem?[slotCount];
+        _slots = new IItem?[slotCount];
         _slotCount = slotCount;
     }
 
@@ -47,7 +47,7 @@ public class ItemContainer
     /// <para>Read one slot while synchronized. Derived containers use this instead of exposing the raw array.</para>
     /// <para>在同步状态下读取一个槽位。派生容器使用此方法，而不是暴露原始数组。</para>
     /// </summary>
-    protected BaseItem? GetSlotCore(int index)
+    protected IItem? GetSlotCore(int index)
     {
         lock (_sync)
         {
@@ -59,7 +59,7 @@ public class ItemContainer
     /// <para>Write one slot while synchronized, without changing the revision counter.</para>
     /// <para>在同步状态下写入一个槽位，不递增版本号。</para>
     /// </summary>
-    protected void WriteSlotCore(int index, BaseItem? stack)
+    protected void WriteSlotCore(int index, IItem? stack)
     {
         lock (_sync)
         {
@@ -83,7 +83,7 @@ public class ItemContainer
     /// <para>Whether a stack can be placed into a slot. Base containers accept every slot.</para>
     /// <para>物品是否可以放入某个槽位。基础容器接受所有槽位。</para>
     /// </summary>
-    public virtual bool CanAccept(int index, BaseItem? stack)
+    public virtual bool CanAccept(int index, IItem? stack)
     {
         return IsValidIndex(index);
     }
@@ -92,7 +92,7 @@ public class ItemContainer
     /// <para>Get the stack in one slot, or <c>null</c> when the slot is empty.</para>
     /// <para>获取一个槽位中的物品堆叠；空槽返回 <c>null</c>。</para>
     /// </summary>
-    public virtual BaseItem? GetSlot(int index)
+    public virtual IItem? GetSlot(int index)
     {
         lock (_sync)
         {
@@ -108,7 +108,7 @@ public class ItemContainer
     /// <para>True when the slot changed.</para>
     /// <para>槽位内容发生变化时返回 true。</para>
     /// </returns>
-    public virtual bool SetSlot(int index, BaseItem? stack)
+    public virtual bool SetSlot(int index, IItem? stack)
     {
         lock (_sync)
         {
@@ -152,11 +152,11 @@ public class ItemContainer
     /// <para>Snapshot of the non-empty stacks in this container.</para>
     /// <para>容器中非空物品堆叠的快照。</para>
     /// </summary>
-    public virtual IReadOnlyList<BaseItem> GetStacks()
+    public virtual IReadOnlyList<IItem> GetStacks()
     {
         lock (_sync)
         {
-            var result = new List<BaseItem>(_slots.Length);
+            var result = new List<IItem>(_slots.Length);
             foreach (var stack in _slots)
             {
                 if (stack is { Count: > 0 })
@@ -173,11 +173,11 @@ public class ItemContainer
     /// <para>Take a snapshot of the raw slot array.</para>
     /// <para>获取原始槽位数组的快照。</para>
     /// </summary>
-    public BaseItem?[] GetSlotSnapshot()
+    public IItem?[] GetSlotSnapshot()
     {
         lock (_sync)
         {
-            return (BaseItem?[])_slots.Clone();
+            return (IItem?[])_slots.Clone();
         }
     }
 
@@ -185,7 +185,7 @@ public class ItemContainer
     /// <para>Replace every slot with a previously captured snapshot.</para>
     /// <para>用之前捕获的快照替换所有槽位。</para>
     /// </summary>
-    public virtual void RestoreSnapshot(IReadOnlyList<BaseItem?> slots)
+    public virtual void RestoreSnapshot(IReadOnlyList<IItem?> slots)
     {
         lock (_sync)
         {
@@ -212,7 +212,7 @@ public class ItemContainer
     /// <para>True when an existing stack accepted the incoming items.</para>
     /// <para>已有堆叠接收了传入物品时返回 true。</para>
     /// </returns>
-    public bool TryMergeIntoExisting(BaseItem stack)
+    public bool TryMergeIntoExisting(IItem stack)
     {
         lock (_sync)
         {
@@ -234,7 +234,7 @@ public class ItemContainer
     /// <para>True when an empty slot accepted the item.</para>
     /// <para>有空槽位接收该物品时返回 true。</para>
     /// </returns>
-    public bool TryAddToEmptySlot(BaseItem stack)
+    public bool TryAddToEmptySlot(IItem stack)
     {
         lock (_sync)
         {
@@ -252,7 +252,7 @@ public class ItemContainer
     /// <para>Add a stack, merging with an existing compatible stack when possible.</para>
     /// <para>加入物品堆叠，并尽量与已有的兼容堆叠合并。</para>
     /// </summary>
-    public virtual bool TryAddItem(BaseItem stack)
+    public virtual bool TryAddItem(IItem stack)
     {
         lock (_sync)
         {
@@ -266,7 +266,7 @@ public class ItemContainer
         }
     }
 
-    private bool PlaceInEmptySlotCore(BaseItem stack)
+    private bool PlaceInEmptySlotCore(IItem stack)
     {
         lock (_sync)
         {
@@ -329,7 +329,7 @@ public class ItemContainer
     /// <para>Set a slot without checking whether the container accepts the stack.</para>
     /// <para>设置槽位，但不检查容器是否接受该物品。</para>
     /// </summary>
-    protected bool SetSlotCore(int index, BaseItem? stack, bool checkAccept)
+    protected bool SetSlotCore(int index, IItem? stack, bool checkAccept)
     {
         lock (_sync)
         {
@@ -349,37 +349,39 @@ public class ItemContainer
     /// <para>Whether two stacks may be merged into one slot.</para>
     /// <para>两个物品堆叠是否可以合并到同一个槽位。</para>
     /// </summary>
-    protected virtual bool CanMerge(BaseItem existing, BaseItem incoming)
+    protected virtual bool CanMerge(IItem existing, IItem incoming)
     {
-        return !incoming.HasChildItems &&
-               !existing.HasChildItems &&
-               existing.DefinitionRef.TargetPackId == incoming.DefinitionRef.TargetPackId &&
-               existing.DefinitionRef.ResourceType == incoming.DefinitionRef.ResourceType &&
-               existing.DefinitionRef.ResourceId == incoming.DefinitionRef.ResourceId &&
-               string.Equals(existing.CustomName, incoming.CustomName, StringComparison.Ordinal);
+        // return !incoming.HasChildItems &&
+        //        !existing.HasChildItems &&
+        //        existing.DefinitionRef.TargetPackId == incoming.DefinitionRef.TargetPackId &&
+        //        existing.DefinitionRef.ResourceType == incoming.DefinitionRef.ResourceType &&
+        //        existing.DefinitionRef.ResourceId == incoming.DefinitionRef.ResourceId &&
+        //        string.Equals(existing.CustomName, incoming.CustomName, StringComparison.Ordinal);
+        return false;
     }
 
     /// <summary>
     /// <para>Merge a stack into an existing compatible stack.</para>
     /// <para>把物品堆叠合并到已有的兼容堆叠中。</para>
     /// </summary>
-    protected bool TryMergeStackCore(BaseItem stack)
+    protected bool TryMergeStackCore(IItem stack)
     {
-        lock (_sync)
-        {
-            foreach (var existing in _slots)
-            {
-                if (existing == null || !CanMerge(existing, stack))
-                {
-                    continue;
-                }
-
-                existing.Count += stack.Count;
-                return true;
-            }
-
-            return false;
-        }
+        // lock (_sync)
+        // {
+        //     foreach (var existing in _slots)
+        //     {
+        //         if (existing == null || !CanMerge(existing, stack))
+        //         {
+        //             continue;
+        //         }
+        //
+        //         existing.Count += stack.Count;
+        //         return true;
+        //     }
+        //
+        //     return false;
+        // }
+        return false;
     }
 
     /// <summary>

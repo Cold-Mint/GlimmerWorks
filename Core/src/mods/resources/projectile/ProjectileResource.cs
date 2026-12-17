@@ -195,29 +195,5 @@ public class ProjectileResource : Resource
     [UsedImplicitly]
     [TomlPropertyName("material_layers")]
     public List<MaterialLayer> MaterialLayerList { get; set; } = [];
-
-    public override void BeforeRegister(string selfPackId)
-    {
-        base.BeforeRegister(selfPackId);
-        if (!string.IsNullOrEmpty(ExplosionSound.ResourceType) ||
-            !string.IsNullOrEmpty(ExplosionSound.ResourceId))
-        {
-            ExplosionSound.RequesterPackId = selfPackId;
-        }
-
-        if (!string.IsNullOrEmpty(ImpactEffect.ResourceType) ||
-            !string.IsNullOrEmpty(ImpactEffect.ResourceId))
-        {
-            ImpactEffect.RequesterPackId = selfPackId;
-        }
-
-        foreach (var layer in MaterialLayerList)
-        {
-            if (!string.IsNullOrEmpty(layer.Material.ResourceType) ||
-                !string.IsNullOrEmpty(layer.Material.ResourceId))
-            {
-                layer.Material.RequesterPackId = selfPackId;
-            }
-        }
-    }
+    
 }

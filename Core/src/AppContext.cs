@@ -1,8 +1,10 @@
 using GlimmerWorks.Core.Cache;
+using GlimmerWorks.Core.Configuration;
 using GlimmerWorks.Core.Items;
 using GlimmerWorks.Core.Items.Abilities;
-using GlimmerWorks.Core.TemplateExpander;
 using GlimmerWorks.Core.Vfs;
+using GlimmerWorks.Core.Vfs.Providers;
+using GlimmerWorks.Core.World;
 
 namespace GlimmerWorks.Core;
 
@@ -14,7 +16,6 @@ public class AppContext
 
     public DataRepository DataRepository { get; } = new();
 
-    public TomlTemplateExpander TomlTemplateExpander { get; } = new();
 
     public CacheManager CacheManager { get; } = new();
 
@@ -24,11 +25,10 @@ public class AppContext
     /// <para>Game-layer item creation bridge used by engine recipes and loot tables.</para>
     /// <para>供引擎配方与战利品表使用的游戏层物品创建桥接。</para>
     /// </summary>
-    public IItemFactory? ItemFactory { get; set; }
+    public ItemFactory ItemFactory { get; } = new();
 
-    public IProjectileDetonationService? ProjectileDetonationService { get; set; }
 
-    public EngineConfig EngineConfig { get; protected init; } = new();
+    public Config Config { get; protected init; } = new();
 
     /// <summary>
     /// <para>Mark a pack as read-only. Built-in packs are read-only.</para>

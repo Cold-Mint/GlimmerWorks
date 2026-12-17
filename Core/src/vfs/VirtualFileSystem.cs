@@ -1,6 +1,7 @@
 using GlimmerWorks.Core.Mods;
 using GlimmerWorks.Core.Mods.Resources;
 using GlimmerWorks.Core.TemplateExpander;
+using GlimmerWorks.Core.Vfs.Providers;
 using MemoryPack;
 using Tomlyn;
 
@@ -10,9 +11,11 @@ public class VirtualFileSystem
 {
     private readonly List<IFileSystemProvider> _fileSystemProviders = [];
 
-    public void AddFileSystemProvider(IFileSystemProvider provider) => _fileSystemProviders.Add(provider);
+    private readonly TomlTemplateExpander _tomlTemplateExpander = new();
 
-    public void RemoveFileSystemProvider(IFileSystemProvider provider) => _fileSystemProviders.Remove(provider);
+    internal void AddFileSystemProvider(IFileSystemProvider provider) => _fileSystemProviders.Add(provider);
+
+    internal void RemoveFileSystemProvider(IFileSystemProvider provider) => _fileSystemProviders.Remove(provider);
 
     /// <summary>
     /// <para>List</para>
@@ -180,9 +183,9 @@ public class VirtualFileSystem
     // /// <param name="path"></param>
     // /// <typeparam name="T"></typeparam>
     // /// <returns></returns>
-    public TObj? ReadToml<TObj>(VirtualPath path, PackContext? tomlContext = null)
+    public TObj? ReadToml<TObj>(VirtualPath path, PackContext? packContext = null)
     {
-        var obj = ReadToml(path, typeof(TObj), tomlContext);
+        var obj = ReadToml(path, typeof(TObj), packContext);
         if (obj == null)
         {
             return default;
@@ -197,9 +200,9 @@ public class VirtualFileSystem
     /// </summary>
     /// <param name="path"></param>
     /// <param name="type"></param>
-    /// <param name="tomlContext"></param>
+    /// <param name="packContext"></param>
     /// <returns></returns>
-    public object? ReadToml(VirtualPath path, Type type, PackContext? tomlContext = null)
+    public object? ReadToml(VirtualPath path, Type type, PackContext? packContext = null)
     {
         var text = ReadAllText(path);
         if (string.IsNullOrWhiteSpace(text))
@@ -208,13 +211,13 @@ public class VirtualFileSystem
         }
 
         var parseText = text;
-        if (tomlContext != null)
+        if (packContext != null)
         {
-            var appContext = tomlContext.AppContext;
-            var requesterPackId = tomlContext.RequesterPackId;
-            if (appContext != null && requesterPackId != null)
+            var appContext = packContext.AppContext;
+            var requesterPackId = packContext.RequesterPackId;
+            if (appContext != null && !string.IsNullOrEmpty(requesterPackId))
             {
-                parseText = appContext.TomlTemplateExpander.Expand(appContext, path, requesterPackId);
+                parseText = _tomlTemplateExpander.Expand(appContext, path, requesterPackId);
             }
         }
 

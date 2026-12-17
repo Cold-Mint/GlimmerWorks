@@ -48,22 +48,5 @@ public class ItemPresetResource : Resource
     [UsedImplicitly]
     [TomlPropertyName("custom_name")]
     public string CustomName { get; set; } = string.Empty;
-
-    public override void BeforeRegister(string selfPackId)
-    {
-        base.BeforeRegister(selfPackId);
-        SetRequesterPackId(Item, selfPackId);
-        foreach (var ability in Abilities)
-        {
-            SetRequesterPackId(ability, selfPackId);
-        }
-    }
-
-    private static void SetRequesterPackId(ResourceRef resourceRef, string selfPackId)
-    {
-        if (!string.IsNullOrEmpty(resourceRef.ResourceType) || !string.IsNullOrEmpty(resourceRef.ResourceId))
-        {
-            resourceRef.RequesterPackId = selfPackId;
-        }
-    }
+    
 }

@@ -30,10 +30,5 @@ public class UseSoundAbilityResource : AbilityItemResource
     [UsedImplicitly]
     [TomlPropertyName("sound")]
     public ResourceRef Sound { get; set; } = new();
-
-    public override void BeforeRegister(string selfPackId)
-    {
-        base.BeforeRegister(selfPackId);
-        SetRequesterPackId(Sound, selfPackId);
-    }
+    
 }

@@ -1,8 +1,7 @@
-using GlimmerWorks.Core.Items.Abilities;
+using Arch.Core;
 using GlimmerWorks.Core.Math;
 using GlimmerWorks.Core.Mods;
 using GlimmerWorks.Core.World;
-using GlimmerWorks.Core.World.Ecs;
 
 namespace GlimmerWorks.Core.Items;
 
@@ -93,14 +92,6 @@ public sealed class ItemUseContext
     /// <para>在支持的世界中为本次物品使用播放非空间音效。</para>
     /// </summary>
     public Action<ResourceRef>? PlaySound2D { get; init; }
-    
-    public IReadOnlyList<AbilityItem> ComposedAbilities { get; init; } = [];
-
-    /// <summary>
-    /// <para>DecorationAbilityItem</para>
-    /// <para>装饰性能力物品</para>
-    /// </summary>
-    public Stack<List<DecorationAbilityItem>> DecorationAbilityItem { get; set; } = [];
 
     /// <summary>
     /// <para>AbilityItemIndex</para>
@@ -112,7 +103,7 @@ public sealed class ItemUseContext
     /// <para>Create a copy of this context with the given composed ability modules.</para>
     /// <para>创建带有指定可组合能力模块列表的上下文副本。</para>
     /// </summary>
-    public ItemUseContext WithComposedAbilities(IReadOnlyList<AbilityItem> abilities)
+    public ItemUseContext WithComposedAbilities()
     {
         return new ItemUseContext
         {
@@ -128,7 +119,6 @@ public sealed class ItemUseContext
             AdjustHunger = AdjustHunger,
             AdjustMagic = AdjustMagic,
             PlaySound2D = PlaySound2D,
-            ComposedAbilities = abilities
         };
     }
 }

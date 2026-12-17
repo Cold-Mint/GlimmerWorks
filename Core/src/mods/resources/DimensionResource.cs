@@ -207,44 +207,4 @@ public class DimensionResource : Resource
             _ => "void"
         };
     }
-
-    public override void BeforeRegister(string selfPackId)
-    {
-        base.BeforeRegister(selfPackId);
-        ElevationNoise.RequesterPackId = selfPackId;
-        HumidityNoise.RequesterPackId = selfPackId;
-        TemperatureNoise.RequesterPackId = selfPackId;
-        WeirdnessNoise.RequesterPackId = selfPackId;
-        ErosionNoise.RequesterPackId = selfPackId;
-        foreach (var biome in Biomes)
-        {
-            biome.RequesterPackId = selfPackId;
-        }
-
-        foreach (var structure in Structures)
-        {
-            structure.RequesterPackId = selfPackId;
-        }
-
-        foreach (var cave in Caves)
-        {
-            cave.RequesterPackId = selfPackId;
-        }
-
-        if (!string.IsNullOrEmpty(Music.ResourceType) || !string.IsNullOrEmpty(Music.ResourceId))
-        {
-            Music.RequesterPackId = selfPackId;
-        }
-
-        foreach (var tileOverRide in TileOverRide)
-        {
-            // Keep explicit requester IDs (the built-in defaults use @core), but fill in
-            // references declared by a data pack.
-            // 保留显式的请求包 ID（内置默认值使用 @core），但为数据包声明的引用补全。
-            if (string.IsNullOrEmpty(tileOverRide.ResourceRef.RequesterPackId))
-            {
-                tileOverRide.ResourceRef.RequesterPackId = selfPackId;
-            }
-        }
-    }
 }

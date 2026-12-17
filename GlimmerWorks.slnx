@@ -1,4 +1,4 @@
 <Solution>
-  <Project Path="Engine/Engine.csproj" />
-  <Project Path="Game/Game.csproj" />
+  <Project Path="Core/Core.csproj" />
+  <Project Path="Visual/Visual.csproj" />
 </Solution>

@@ -6,6 +6,6 @@ clean_dir() {
     rm -rf "$dir/bin" "$dir/obj"
 }
 
-clean_dir ./Game
-clean_dir ./Engine
+clean_dir ./Core
+clean_dir ./Visual
 echo Clear Success.

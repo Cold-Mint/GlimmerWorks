@@ -1,0 +1,20 @@
+using GlimmerWorks.Core.Items.Abilities;
+using GlimmerWorks.Core.Mods.Resources;
+
+namespace GlimmerWorks.Core.Items;
+
+/// <summary>
+/// <para>FoodItem</para>
+/// <para>可使用物品</para>
+/// </summary>
+/// <param name="resource"></param>
+/// <param name="itemStatus"></param>
+public class FoodItem(FoodItemResource resource, ItemStatus itemStatus)
+    : AbilityItem<FoodItemResource>(resource, itemStatus)
+{
+
+    protected override bool DoAbilityUse(AppContext appContext, ItemUseContext context)
+    {
+        return false;
+    }
+}

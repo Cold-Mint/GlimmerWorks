@@ -1,20 +1,20 @@
-[submodule "Game/assets/mods/data_packs/glimmerworks"]
-	path = Game/assets/mods/data_packs/glimmerworks
+[submodule "Visual/assets/mods/data_packs/glimmerworks"]
+	path = Visual/assets/mods/data_packs/glimmerworks
 	url = git@github.com:Cold-Mint/GlimmerworksData.git
 	branch = main
 	shallow = true
-[submodule "Game/assets/mods/assets_pack/glimmerworks_res"]
-	path = Game/assets/mods/assets_pack/glimmerworks_res
+[submodule "Visual/assets/mods/assets_pack/glimmerworks_res"]
+	path = Visual/assets/mods/assets_pack/glimmerworks_res
 	url = git@github.com:Cold-Mint/GlimmerworksAssets.git
 	branch = main
 	shallow = true
-[submodule "Engine/assets/built_in_mods/data_packs/glimmerworks"]
-	path = Engine/assets/built_in_mods/data_packs/glimmerworks
+[submodule "Core/assets/built_in_mods/data_packs/glimmerworks"]
+	path = Core/assets/built_in_mods/data_packs/glimmerworks
 	url = git@github.com:Cold-Mint/GlimmerWorksBuiltInData.git
 	branch = main
 	shallow = true
-[submodule "Engine/assets/built_in_mods/assets_pack/glimmerworks_res"]
-	path = Engine/assets/built_in_mods/assets_pack/glimmerworks_res
+[submodule "Core/assets/built_in_mods/assets_pack/glimmerworks_res"]
+	path = Core/assets/built_in_mods/assets_pack/glimmerworks_res
 	url = git@github.com:Cold-Mint/GlimmerWorksBuiltInAssets.git
 	branch = main
 	shallow = true

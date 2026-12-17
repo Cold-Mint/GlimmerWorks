@@ -1,6 +1,7 @@
 using GlimmerWorks.Engine.Items;
 using GlimmerWorks.Engine.Items.Abilities;
 using GlimmerWorks.Engine.Mods.Resources;
+using GlimmerWorks.Game.Services;
 using GlimmerWorks.Game.World;
 using AppContext = GlimmerWorks.Engine.AppContext;
 

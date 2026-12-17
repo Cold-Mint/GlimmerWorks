@@ -100,7 +100,7 @@ public sealed class ItemUseContext
     /// <para>DecorationAbilityItem</para>
     /// <para>装饰性能力物品</para>
     /// </summary>
-    public IReadOnlyList<DecorationAbilityItem> DecorationAbilityItem { get; set; } = [];
+    public Stack<List<DecorationAbilityItem>> DecorationAbilityItem { get; set; } = [];
 
     /// <summary>
     /// <para>AbilityItemIndex</para>

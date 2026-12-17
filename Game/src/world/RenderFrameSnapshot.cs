@@ -1,41 +1,11 @@
 using System.Numerics;
 using GlimmerWorks.Engine.Math;
-using GlimmerWorks.Engine.Mods;
 using GlimmerWorks.Engine.World;
 using GlimmerWorks.Engine.World.Ecs;
 using GlimmerWorks.Game.Ecs.Components;
+using GlimmerWorks.Game.World.Data;
 
 namespace GlimmerWorks.Game.World;
-
-/// <summary>
-/// <para>RenderFrameSnapshot</para>
-/// <para>由 Tick 线程发布、渲染线程只读的一帧插值快照。</para>
-/// </summary>
-public readonly record struct RenderTransform(Vector2 Previous, Vector2 Current)
-{
-    public Vector2 Interpolate(float alpha)
-    {
-        return Vector2.Lerp(Previous, Current, alpha);
-    }
-}
-
-/// <summary>
-/// <para>One part sprite of a creature, positioned relative to the creature center.</para>
-/// <para>生物的一个部件精灵，位置相对生物中心。</para>
-/// </summary>
-public readonly record struct RenderPartSprite(Entity Owner, Vector2 Offset, SpriteComponent Sprite);
-
-/// <summary>
-/// <para>One world-space particle captured for render interpolation.</para>
-/// <para>为渲染插值捕获的一个世界空间粒子。</para>
-/// </summary>
-public readonly record struct RenderParticle(
-    Vector2 PreviousPosition,
-    Vector2 Position,
-    float RotationDegrees,
-    float Scale,
-    Color Color,
-    ResourceRef Material);
 
 public sealed class RenderFrameSnapshot
 {
@@ -54,12 +24,6 @@ public sealed class RenderFrameSnapshot
     /// </summary>
     public IReadOnlyDictionary<Entity, SpriteComponent> Sprites { get; init; } =
         new Dictionary<Entity, SpriteComponent>();
-
-    /// <summary>
-    /// <para>Part sprites of assembled creatures. Each entry is offset from its owner transform.</para>
-    /// <para>已装配生物的部件精灵。每个条目相对其拥有者变换有一个偏移。</para>
-    /// </summary>
-    public IReadOnlyList<RenderPartSprite> PartSprites { get; init; } = [];
 
     /// <summary>
     /// <para>World-space visual particles captured on the tick thread.</para>

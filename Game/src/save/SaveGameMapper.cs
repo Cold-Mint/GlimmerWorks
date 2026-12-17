@@ -31,7 +31,7 @@ public static class SaveGameMapper
 
         if (world.PlayerEntity is { } playerEntity &&
             world.EntityManager.IsAlive(playerEntity) &&
-            world.EntityManager.TryGetComponent<CreatureComponent>(playerEntity, out var creature))
+            world.EntityManager.TryGetComponent<MobComponent>(playerEntity, out var creature))
         {
             data.Health = creature.Health;
             data.Hunger = creature.Hunger;
@@ -68,7 +68,7 @@ public static class SaveGameMapper
 
         if (world.PlayerEntity is { } playerEntity &&
             world.EntityManager.IsAlive(playerEntity) &&
-            world.EntityManager.TryGetComponent<CreatureComponent>(playerEntity, out var creature))
+            world.EntityManager.TryGetComponent<MobComponent>(playerEntity, out var creature))
         {
             creature.Health = Math.Clamp(data.Health, 0.0F, MathF.Max(0.0F, creature.MaxHealth));
             creature.Hunger = Math.Clamp(data.Hunger, 0.0F, MathF.Max(0.0F, creature.MaxHunger));

@@ -11,12 +11,12 @@ namespace GlimmerWorks.Game.Ecs.systems;
 
 /// <summary>
 /// <para>SpriteRenderSystem</para>
-/// <para>绘制世界空间中的精灵与生物部件。没有材质时使用纯色矩形占位。</para>
+/// <para>绘制世界空间中的精灵。没有材质时使用纯色矩形占位。</para>
 /// </summary>
 [UsedImplicitly]
 public class SpriteRenderSystem : GameSystem
 {
-    private readonly List<(Entity Entity, SpriteComponent Sprite, Vector2 Offset)> _sprites = [];
+    private readonly List<(Entity Entity, SpriteComponent Sprite)> _sprites = [];
 
     public override int Order => 100;
 
@@ -31,18 +31,13 @@ public class SpriteRenderSystem : GameSystem
         _sprites.Clear();
         foreach (var (entity, sprite) in snapshot.Sprites)
         {
-            _sprites.Add((entity, sprite, Vector2.Zero));
-        }
-
-        foreach (var part in snapshot.PartSprites)
-        {
-            _sprites.Add((part.Owner, part.Sprite, part.Offset));
+            _sprites.Add((entity, sprite));
         }
 
         _sprites.Sort(static (left, right) => left.Sprite.ZOrder.CompareTo(right.Sprite.ZOrder));
 
         var alpha = renderer.InterpolationAlpha;
-        foreach (var (entity, sprite, offset) in _sprites)
+        foreach (var (entity, sprite) in _sprites)
         {
             var size = sprite.Size;
             if (size.X <= 0 || size.Y <= 0)
@@ -55,7 +50,7 @@ public class SpriteRenderSystem : GameSystem
                 continue;
             }
 
-            var position = renderTransform.Interpolate(alpha) + offset;
+            var position = renderTransform.Interpolate(alpha);
             if (sprite.TrailLength > 0.0F)
             {
                 DrawTrail(renderer, position, sprite);

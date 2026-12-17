@@ -188,20 +188,12 @@ public class EntityResource : Resource
     public ResourceRef LootTable { get; set; } = new();
 
     /// <summary>
-    /// <para>Skeleton used to draw this entity. Empty means a single rectangular sprite.</para>
-    /// <para>用于绘制该实体的骨架。为空时使用单个矩形精灵。</para>
+    /// <para>Material used to draw this entity. Empty uses a solid-color rectangle.</para>
+    /// <para>用于绘制该实体的材质。为空时使用纯色矩形。</para>
     /// </summary>
     [UsedImplicitly]
-    [TomlPropertyName("skeleton")]
-    public ResourceRef Skeleton { get; set; } = new();
-
-    /// <summary>
-    /// <para>Skeletal animation used by this entity. Empty means no animation.</para>
-    /// <para>该实体使用的骨骼动画。为空表示不播放动画。</para>
-    /// </summary>
-    [UsedImplicitly]
-    [TomlPropertyName("skeletal_animation")]
-    public ResourceRef SkeletalAnimation { get; set; } = new();
+    [TomlPropertyName("material")]
+    public ResourceRef Material { get; set; } = new();
 
     /// <summary>
     /// <para>Inline light emission for this entity. When omitted, the entity inherits its material light.</para>
@@ -319,8 +311,7 @@ public class EntityResource : Resource
     public override void BeforeRegister(string selfPackId)
     {
         base.BeforeRegister(selfPackId);
-        SetRequesterPackId(Skeleton, selfPackId);
-        SetRequesterPackId(SkeletalAnimation, selfPackId);
+        SetRequesterPackId(Material, selfPackId);
         SetRequesterPackId(HurtSound, selfPackId);
         SetRequesterPackId(DeathSound, selfPackId);
         SetRequesterPackId(LootTable, selfPackId);

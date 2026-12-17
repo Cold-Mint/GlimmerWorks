@@ -164,7 +164,7 @@ public class MiningAbilityItem(MiningAbilityItemResource resource, ItemStatus it
             return;
         }
 
-        if (!world.EntityManager.TryGetComponent<CreatureComponent>(user, out var creature))
+        if (!world.EntityManager.TryGetComponent<MobComponent>(user, out var creature))
         {
             return;
         }

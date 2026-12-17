@@ -27,7 +27,7 @@ public class CreatureHungerSystem : GameSystem
     public override int Order => -150;
 
     public override IReadOnlyList<Type> DependentComponents { get; } =
-        [typeof(CreatureComponent), typeof(Transform2D)];
+        [typeof(MobComponent), typeof(Transform2D)];
 
     public override void OnTick(long deltaMs, long globalTick)
     {
@@ -37,10 +37,10 @@ public class CreatureHungerSystem : GameSystem
             return;
         }
 
-        Entities.Query<CreatureComponent>(_creatures);
+        Entities.Query<MobComponent>(_creatures);
         foreach (var entity in _creatures)
         {
-            if (!Entities.TryGetComponent<CreatureComponent>(entity, out var creature) ||
+            if (!Entities.TryGetComponent<MobComponent>(entity, out var creature) ||
                 creature.IsDead)
             {
                 continue;

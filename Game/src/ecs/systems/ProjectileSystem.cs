@@ -46,7 +46,7 @@ public class ProjectileSystem : GameSystem
             return;
         }
 
-        Entities.Query<Transform2D, CreatureComponent>(_creatures);
+        Entities.Query<Transform2D, MobComponent>(_creatures);
         var deltaSeconds = MathF.Min(deltaMs / 1000.0F, 0.1F);
         if (deltaSeconds <= 0.0F)
         {
@@ -255,7 +255,7 @@ public class ProjectileSystem : GameSystem
     /// <para>检查生物是否存活，以及是否允许被该抛射体命中。</para>
     /// </summary>
     private bool TryGetHittableCreature(ProjectileComponent projectile, Entity creatureEntity,
-        out Transform2D creatureTransform, out CreatureComponent creature)
+        out Transform2D creatureTransform, out MobComponent creature)
     {
         creatureTransform = default;
         creature = default;
@@ -283,7 +283,7 @@ public class ProjectileSystem : GameSystem
     /// <para>对生物结算所有伤害条目，并发布战斗反馈与受击音效。</para>
     /// </summary>
     private void ApplyProjectileDamage(Entity creatureEntity, Vector2 creaturePosition,
-        ref CreatureComponent creature, ProjectileComponent projectile)
+        ref MobComponent creature, ProjectileComponent projectile)
     {
         if (projectile.Damages is not { Length: > 0 })
         {

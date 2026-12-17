@@ -36,7 +36,7 @@ public class CreatureAiSystem : GameSystem
 
     public override IReadOnlyList<Type> DependentComponents { get; } =
     [
-        typeof(CreatureAiComponent), typeof(CreatureComponent), typeof(Transform2D),
+        typeof(CreatureAiComponent), typeof(MobComponent), typeof(Transform2D),
         typeof(VelocityComponent)
     ];
 
@@ -50,14 +50,14 @@ public class CreatureAiSystem : GameSystem
 
         var hasPlayer = TryGetLivingPlayer(out var playerEntity, out var playerTransform,
             out var playerFactions, out var playerBodySize);
-        Entities.Query<CreatureAiComponent, CreatureComponent, Transform2D, VelocityComponent>(
+        Entities.Query<CreatureAiComponent, MobComponent, Transform2D, VelocityComponent>(
             _creatures);
 
         foreach (var entity in _creatures)
         {
             if (!Entities.IsAlive(entity) ||
                 !Entities.TryGetComponent<CreatureAiComponent>(entity, out var ai) ||
-                !Entities.TryGetComponent<CreatureComponent>(entity, out var creature) ||
+                !Entities.TryGetComponent<MobComponent>(entity, out var creature) ||
                 !Entities.TryGetComponent<Transform2D>(entity, out var transform) ||
                 !Entities.TryGetComponent<VelocityComponent>(entity, out var velocityComponent) ||
                 !ai.Enabled || creature.IsDead)
@@ -78,7 +78,7 @@ public class CreatureAiSystem : GameSystem
             var hasTarget = inTargetRange && !playerIsFriendly &&
                             (ai.CanChaseThroughWalls ||
                              HasLineOfSight(position, playerTransform.Position));
-            var heldItem = Entities.TryGetComponent<CreatureHeldItemComponent>(entity, out var held)
+            var heldItem = Entities.TryGetComponent<MobHeldItemComponent>(entity, out var held)
                 ? held
                 : default;
 
@@ -154,8 +154,8 @@ public class CreatureAiSystem : GameSystem
     }
 
     private void UpdateChase(ref CreatureAiComponent ai, Entity entity,
-        CreatureHeldItemComponent heldItem, Entity playerEntity, Vector2 playerPosition,
-        float distanceTiles, long globalTick, float deltaSeconds, ref CreatureComponent creature,
+        MobHeldItemComponent heldItem, Entity playerEntity, Vector2 playerPosition,
+        float distanceTiles, long globalTick, float deltaSeconds, ref MobComponent creature,
         ref Vector2 position, ref Vector2 velocity, ref bool grounded)
     {
         var hasUsableHeldItem = heldItem.Item is { Count: > 0, IsDurabilityExhausted: false };
@@ -387,7 +387,7 @@ public class CreatureAiSystem : GameSystem
     private void AttackPlayer(Entity playerEntity, float damage, DamageType damageType)
     {
         if (damage <= 0.0F ||
-            !Entities.TryGetComponent<CreatureComponent>(playerEntity, out var playerCreature) ||
+            !Entities.TryGetComponent<MobComponent>(playerEntity, out var playerCreature) ||
             playerCreature.IsDead)
         {
             return;
@@ -422,7 +422,7 @@ public class CreatureAiSystem : GameSystem
         if (GameWorld.PlayerEntity is not { } player ||
             !Entities.IsAlive(player) ||
             !Entities.TryGetComponent<Transform2D>(player, out var transform) ||
-            !Entities.TryGetComponent<CreatureComponent>(player, out var creature) ||
+            !Entities.TryGetComponent<MobComponent>(player, out var creature) ||
             creature.IsDead)
         {
             return false;

@@ -411,7 +411,7 @@ public class GameScene(
             Position = spawnPosition,
             PreviousPosition = spawnPosition
         });
-        var creature = CreatureComponent.From(definition, AppContext.DataRepository);
+        var creature = MobComponent.From(definition);
         entityManager.AddComponent(playerEntity, new VelocityComponent());
         entityManager.AddComponent(playerEntity, new PlayerComponent());
         entityManager.AddComponent(playerEntity, new PlayerInputComponent());
@@ -424,7 +424,10 @@ public class GameScene(
         {
             Size = creature.SpriteSize,
             Tint = creature.SpriteColor,
-            ZOrder = creature.SpriteZOrder
+            ZOrder = creature.SpriteZOrder,
+            Material = string.IsNullOrWhiteSpace(creature.Material.ResourceId)
+                ? null
+                : creature.Material
         });
         _worldContext.PlayerEntity = playerEntity;
         LogCat.Debug(

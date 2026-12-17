@@ -56,7 +56,7 @@ public class LauncherAbilityItem(LauncherAbilityItemResource resource, ItemStatu
             SpawnIntervalTicks = Resource.SpawnIntervalTicks
         };
         var projectileResource = CloneProjectileResource(baseProjectileResource);
-        foreach (var decorationAbilityItem in context.DecorationAbilityItem)
+        foreach (var decorationAbilityItem in context.DecorationAbilityItem.Peek())
         {
             decorationAbilityItem.Decoration(launcherAbilityItemResource);
             decorationAbilityItem.Decoration(projectileResource);
@@ -103,7 +103,7 @@ public class LauncherAbilityItem(LauncherAbilityItemResource resource, ItemStatu
             ? [new DamageAmount(projectileResource.DamageType, damage)]
             : [];
         var tileDamage = projectileResource.TileDamage ?? MathF.Max(0.0F, damage);
-        var ownerFactions = entities.TryGetComponent<CreatureComponent>(
+        var ownerFactions = entities.TryGetComponent<MobComponent>(
             userEntity, out var ownerCreature)
             ? ownerCreature.Factions
             : [];
@@ -299,7 +299,7 @@ public class LauncherAbilityItem(LauncherAbilityItemResource resource, ItemStatu
 
     private static int RollProjectileCount(LauncherAbilityItemResource launcher)
     {
-        var fallback = System.Math.Clamp(launcher.ProjectileCount, 1, 32);
+        var fallback = Math.Clamp(launcher.ProjectileCount, 1, 32);
         var min = launcher.ProjectileCountMin ?? fallback;
         var max = launcher.ProjectileCountMax ?? min;
         if (min > max)
@@ -307,8 +307,8 @@ public class LauncherAbilityItem(LauncherAbilityItemResource resource, ItemStatu
             (min, max) = (max, min);
         }
 
-        min = System.Math.Clamp(min, 1, 32);
-        max = System.Math.Clamp(max, min, 32);
+        min = Math.Clamp(min, 1, 32);
+        max = Math.Clamp(max, min, 32);
         return Random.Shared.Next(min, max + 1);
     }
 

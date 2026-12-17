@@ -8,11 +8,11 @@ namespace GlimmerWorks.Game.Ecs.Components;
 /// <summary>
 /// <para>
 /// The axis-aligned collision body of an entity. It is separate from
-/// <see cref="CreatureComponent"/> so non-creature entities can also expose a body
+/// <see cref="MobComponent"/> so non-creature entities can also expose a body
 /// and so item use, movement and overlays can share the same collision source.
 /// </para>
 /// <para>
-/// 实体的轴对齐碰撞体。它与 <see cref="CreatureComponent"/> 分离，因此非生物实体也能
+/// 实体的轴对齐碰撞体。它与 <see cref="MobComponent"/> 分离，因此非生物实体也能
 /// 拥有碰撞体，物品使用、移动和覆盖层可以共用同一份碰撞数据。
 /// </para>
 /// </summary>

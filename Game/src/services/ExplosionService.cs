@@ -61,12 +61,12 @@ public static class ExplosionService
         IReadOnlyList<ResourceRef>? ownerFactions, bool friendlyFire, bool canDamageSelf)
     {
         var creatures = new List<Entity>();
-        world.EntityManager.Query<Transform2D, CreatureComponent>(creatures);
+        world.EntityManager.Query<Transform2D, MobComponent>(creatures);
         foreach (var entity in creatures)
         {
             if (!world.EntityManager.IsAlive(entity) ||
                 !world.EntityManager.TryGetComponent<Transform2D>(entity, out var transform) ||
-                !world.EntityManager.TryGetComponent<CreatureComponent>(entity, out var creature) ||
+                !world.EntityManager.TryGetComponent<MobComponent>(entity, out var creature) ||
                 creature.IsDead)
             {
                 continue;

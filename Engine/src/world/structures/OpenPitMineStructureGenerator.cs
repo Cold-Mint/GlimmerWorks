@@ -2,7 +2,6 @@ using GlimmerWorks.Engine.Log;
 using GlimmerWorks.Engine.Math;
 using GlimmerWorks.Engine.Mods;
 using GlimmerWorks.Engine.Mods.Resources;
-using GlimmerWorks.Engine.World;
 using GlimmerWorks.Engine.World.Terrain;
 
 namespace GlimmerWorks.Engine.World.Structures;

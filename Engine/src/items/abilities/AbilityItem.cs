@@ -18,7 +18,7 @@ public abstract class AbilityItem(AbilityItemResource resource, ItemStatus itemS
 
         return DoAbilityUse(appContext, context);
     }
-    
+
 
     /// <summary>
     /// <para>Use this ability while it is inserted into a composable item.</para>

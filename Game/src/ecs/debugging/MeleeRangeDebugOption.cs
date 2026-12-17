@@ -7,6 +7,7 @@ using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Game.Ecs.Components;
 using GlimmerWorks.Game.Graphics.Rendering;
 using GlimmerWorks.Game.Items;
+using GlimmerWorks.Game.Services;
 using GlimmerWorks.Game.World;
 using JetBrains.Annotations;
 using SDL3;
@@ -90,7 +91,7 @@ public sealed class MeleeRangeDebugOption : IDebugOption
     private BaseItem? GetEmptyItem(DebugDrawContext context, GameWorldContext world)
     {
         if (world.PlayerEntity is not { } player ||
-            !world.EntityManager.TryGetComponent<CreatureComponent>(player, out var creature))
+            !world.EntityManager.TryGetComponent<MobComponent>(player, out var creature))
         {
             return null;
         }

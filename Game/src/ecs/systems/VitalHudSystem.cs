@@ -60,7 +60,7 @@ public class VitalHudSystem : GameSystem
     public override int Order => 960;
 
     public override IReadOnlyList<Type> DependentComponents { get; } =
-        [typeof(PlayerComponent), typeof(CreatureComponent)];
+        [typeof(PlayerComponent), typeof(MobComponent)];
 
     /// <summary>
     /// <para>The widget that displays the vital icons.</para>

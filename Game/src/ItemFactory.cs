@@ -3,8 +3,9 @@ using GlimmerWorks.Engine.Items.Abilities;
 using GlimmerWorks.Engine.Mods;
 using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Engine.Mods.Resources.Projectile;
+using GlimmerWorks.Game.Items;
 
-namespace GlimmerWorks.Game.Items;
+namespace GlimmerWorks.Game;
 
 /// <summary>
 /// <para>Creates runtime item instances from item definitions.</para>
@@ -38,7 +39,7 @@ public static class ItemFactory
     /// </summary>
     public static BaseItem? CreateFromPreset(GameAppContext appContext, ItemPresetResource preset)
     {
-        var item = Create(appContext, preset.Item, Math.Max(1, preset.Count));
+        var item = Create(appContext, preset.Item, System.Math.Max(1, preset.Count));
         if (item == null)
         {
             return null;
@@ -69,7 +70,7 @@ public static class ItemFactory
     {
         var itemStatus = new ItemStatus
         {
-            Count = Math.Max(0, count),
+            Count = System.Math.Max(0, count),
             Durability = MathF.Max(0.0F, resource.MaxDurability)
         };
         return resource switch

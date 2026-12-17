@@ -12,11 +12,11 @@ namespace GlimmerWorks.Game.World;
 /// <para>
 /// Shared fall-damage resolution for the player and data-driven creatures. Damage starts
 /// above a safe landing speed and scales with the impact speed and the creature's
-/// <see cref="CreatureComponent.FallDamageMultiplier"/>.
+/// <see cref="MobComponent.FallDamageMultiplier"/>.
 /// </para>
 /// <para>
 /// 玩家与数据驱动生物共用的坠落伤害结算。超过安全落地速度后开始受伤，伤害随撞击速度
-/// 与生物的 <see cref="CreatureComponent.FallDamageMultiplier"/> 缩放。
+/// 与生物的 <see cref="MobComponent.FallDamageMultiplier"/> 缩放。
 /// </para>
 /// </summary>
 public static class FallDamageService
@@ -44,7 +44,7 @@ public static class FallDamageService
     /// </para>
     /// </summary>
     public static void ApplyImpact(GameWorldContext world, Entity entity,
-        ref CreatureComponent creature, Vector2 position, float impactSpeed)
+        ref MobComponent creature, Vector2 position, float impactSpeed)
     {
         if (creature.IsDead)
         {

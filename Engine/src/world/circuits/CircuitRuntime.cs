@@ -442,18 +442,21 @@ public sealed class CircuitRuntime
             return false;
         }
 
-        var device = _world.AppContext.DataRepository.Get<CircuitDeviceResource>(tile.CircuitDevice);
+        var circuitDeviceResourceRef = tile.CircuitDevice;
+        if (circuitDeviceResourceRef == null)
+        {
+            return false;
+        }
+
+        var device = _world.AppContext.DataRepository.Get<CircuitDeviceResource>(circuitDeviceResourceRef);
         if (device == null)
         {
-            LogCat.Warn(
-                $"[Circuit] missing device '{tile.CircuitDevice.ResourceId}' for tile " +
-                $"'{tile.PackId}:{tile.ResourceId}' at {key.Tile}");
             return false;
         }
 
         var portIndexById = new Dictionary<string, int>(StringComparer.Ordinal);
-        var devicePorts = device.Ports ?? [];
-        var deviceGroups = device.Groups ?? [];
+        var devicePorts = device.Ports;
+        var deviceGroups = device.Groups;
         var ports = new List<CircuitPort>(devicePorts.Count);
         for (var index = 0; index < devicePorts.Count; index++)
         {
@@ -494,7 +497,7 @@ public sealed class CircuitRuntime
                 PortIndices = []
             };
 
-            foreach (var portId in definition.Ports ?? [])
+            foreach (var portId in definition.Ports)
             {
                 if (!portIndexById.TryGetValue(portId, out var portIndex))
                 {
@@ -573,14 +576,14 @@ public sealed class CircuitRuntime
         var state = new double[stateLength];
         if (restoredState != null)
         {
-            System.Array.Copy(restoredState, state,
+            Array.Copy(restoredState, state,
                 System.Math.Min(restoredState.Length, state.Length));
         }
         else if (_sleepingState.Remove(key, out var sleeping))
         {
             if (ReferenceEqualsDevice(device, sleeping.Device))
             {
-                System.Array.Copy(sleeping.State, state,
+                Array.Copy(sleeping.State, state,
                     System.Math.Min(sleeping.State.Length, state.Length));
             }
         }

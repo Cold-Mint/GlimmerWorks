@@ -15,7 +15,7 @@ public class PlayerMovementSystem : GameSystem
     public override int Order => -200;
 
     public override IReadOnlyList<Type> DependentComponents { get; } =
-        [typeof(PlayerComponent), typeof(CreatureComponent), typeof(ColliderComponent),
+        [typeof(PlayerComponent), typeof(MobComponent), typeof(ColliderComponent),
             typeof(Transform2D), typeof(VelocityComponent), typeof(PlayerInputComponent)];
 
     public override void OnTick(long deltaMs, long globalTick)
@@ -25,7 +25,7 @@ public class PlayerMovementSystem : GameSystem
         if (deltaSeconds <= 0.0F || !GameWorld.PlayerEntity.HasValue || !Entities.IsAlive(playerEntity) ||
             !Entities.TryGetComponent<Transform2D>(playerEntity, out var transform) ||
             !Entities.TryGetComponent<VelocityComponent>(playerEntity, out var velocityComponent) ||
-            !Entities.TryGetComponent<CreatureComponent>(playerEntity, out var creature) ||
+            !Entities.TryGetComponent<MobComponent>(playerEntity, out var creature) ||
             !Entities.TryGetComponent<ColliderComponent>(playerEntity, out var collider) ||
             !Entities.TryGetComponent<PlayerInputComponent>(playerEntity, out var input))
         {

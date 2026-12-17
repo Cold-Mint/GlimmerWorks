@@ -4,13 +4,12 @@ using GlimmerWorks.Engine.Factions;
 using GlimmerWorks.Engine.Items;
 using GlimmerWorks.Engine.Log;
 using GlimmerWorks.Engine.Math;
-using GlimmerWorks.Engine.World;
 using GlimmerWorks.Engine.World.Ecs;
 using GlimmerWorks.Game.Ecs.Components;
 using GlimmerWorks.Game.Feedback;
 using GlimmerWorks.Game.World;
 
-namespace GlimmerWorks.Game.Items;
+namespace GlimmerWorks.Game.Services;
 
 /// <summary>
 /// <para>
@@ -43,7 +42,7 @@ public static class MeleeAttackService
 
         var hasUser = context.User is { };
         var userFactions = hasUser &&
-                           world.EntityManager.TryGetComponent<CreatureComponent>(
+                           world.EntityManager.TryGetComponent<MobComponent>(
                                context.User!.Value, out var userCreature)
             ? userCreature.Factions
             : [];
@@ -54,7 +53,7 @@ public static class MeleeAttackService
         var hitbox = ComputeHitbox(userCenter, targetCenter, hitboxSize, hitboxOffset, rotateToCursor);
 
         var creatures = new List<Entity>();
-        world.EntityManager.Query<Transform2D, CreatureComponent>(creatures);
+        world.EntityManager.Query<Transform2D, MobComponent>(creatures);
         foreach (var entity in creatures)
         {
             if (context.User is { } user && user == entity)
@@ -64,7 +63,7 @@ public static class MeleeAttackService
 
             if (!world.EntityManager.IsAlive(entity) ||
                 !world.EntityManager.TryGetComponent<Transform2D>(entity, out var transform) ||
-                !world.EntityManager.TryGetComponent<CreatureComponent>(entity, out var creature) ||
+                !world.EntityManager.TryGetComponent<MobComponent>(entity, out var creature) ||
                 creature.IsDead)
             {
                 continue;

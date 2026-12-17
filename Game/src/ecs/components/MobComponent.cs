@@ -10,14 +10,13 @@ namespace GlimmerWorks.Game.Ecs.Components;
 /// <summary>
 /// <para>
 /// Runtime state for the player and non-player creatures. Health and collision are one
-/// rectangle; visual details are provided by an optional skeleton with material slots.
+/// rectangle; visuals are drawn with an optional material or a solid-color fallback.
 /// </para>
 /// <para>
-/// 玩家与非玩家生物的运行时状态。生命和碰撞都是一个矩形；视觉细节由可选的骨架和
-/// 材质插槽提供。
+/// 玩家与非玩家生物的运行时状态。生命和碰撞都是一个矩形；视觉由可选材质或纯色矩形提供。
 /// </para>
 /// </summary>
-public struct CreatureComponent : IComponent
+public struct MobComponent : IComponent
 {
     public ResourceRef Definition { get; set; }
 
@@ -159,39 +158,16 @@ public struct CreatureComponent : IComponent
     /// </summary>
     public float MagicRegenPerSecond { get; set; }
 
-    /// <summary>
-    /// <para>The skeleton used to draw this creature, or empty for a single rectangle.</para>
-    /// <para>用于绘制该生物的骨架；为空时使用单个矩形。</para>
-    /// </summary>
-    public ResourceRef Skeleton { get; set; }
-
-    /// <summary>
-    /// <para>The skeletal animation resource used by this creature.</para>
-    /// <para>该生物使用的骨骼动画资源。</para>
-    /// </summary>
-    public ResourceRef SkeletalAnimation { get; set; }
-
-    public CreatureSkeleton? SkeletonRig { get; set; }
-
-    public string AnimationClip { get; set; }
-
-    public float AnimationTime { get; set; }
-
-    public readonly CreatureSkeletonSlotState[] Slots =>
-        SkeletonRig?.Slots ?? [];
-
     public readonly bool IsDead => Health <= 0.0F;
 
-    public static CreatureComponent From(EntityResource resource, DataRepository dataRepository)
+    public static MobComponent From(EntityResource resource)
     {
         var bodyWidth = MathF.Max(1.0F, resource.BodySize.X);
         var bodyHeight = MathF.Max(1.0F, resource.BodySize.Y);
         var spriteWidth = resource.SpriteSize.X > 0.0F ? resource.SpriteSize.X : bodyWidth;
         var spriteHeight = resource.SpriteSize.Y > 0.0F ? resource.SpriteSize.Y : bodyHeight;
-        var skeletonResource = dataRepository.Get<SkeletonResource>(resource.Skeleton);
-        var animationResource = dataRepository.Get<SkeletalAnimationResource>(resource.SkeletalAnimation);
         var timeDamage = resource.TimeDamage;
-        return new CreatureComponent
+        return new MobComponent
         {
             Definition = new ResourceRef
             {
@@ -217,7 +193,7 @@ public struct CreatureComponent : IComponent
                 (int)MathF.Round(spriteHeight)),
             SpriteZOrder = resource.SpriteZOrder,
             SpriteColor = resource.GetSpriteColor(),
-            Material = new ResourceRef(),
+            Material = resource.Material.Clone(),
             HurtSound = resource.HurtSound.Clone(),
             DeathSound = resource.DeathSound.Clone(),
             LootTable = resource.LootTable.Clone(),
@@ -232,13 +208,7 @@ public struct CreatureComponent : IComponent
             StarvationDamagePerSecond = MathF.Max(0.0F, resource.StarvationDamagePerSecond),
             MaxMagic = MathF.Max(0.0F, resource.MaxMagic),
             Magic = MathF.Max(0.0F, resource.MaxMagic),
-            MagicRegenPerSecond = MathF.Max(0.0F, resource.MagicRegenPerSecond),
-            Skeleton = resource.Skeleton.Clone(),
-            SkeletalAnimation = resource.SkeletalAnimation.Clone(),
-            SkeletonRig = skeletonResource == null
-                ? null
-                : CreatureSkeleton.From(skeletonResource, resource),
-            AnimationClip = animationResource?.DefaultClip ?? string.Empty
+            MagicRegenPerSecond = MathF.Max(0.0F, resource.MagicRegenPerSecond)
         };
     }
 
@@ -325,157 +295,5 @@ public struct CreatureComponent : IComponent
         var applied = MathF.Min(MathF.Max(0.0F, Magic), MathF.Max(0.0F, amount));
         Magic -= applied;
         return applied;
-    }
-
-    public CreatureSkeletonSlotState? FindSlot(string slotId)
-    {
-        foreach (var slot in Slots)
-        {
-            if (string.Equals(slot.Id, slotId, StringComparison.OrdinalIgnoreCase))
-            {
-                return slot;
-            }
-        }
-
-        return null;
-    }
-
-    /// <summary>
-    /// <para>Place a material into a skeleton slot, replacing any previous override.</para>
-    /// <para>把材质放入骨架插槽，替换之前的覆盖材质。</para>
-    /// </summary>
-    public bool TrySetSlotMaterial(string slotId, ResourceRef material)
-    {
-        var slot = FindSlot(slotId);
-        if (slot == null || !slot.AcceptsMaterial(material))
-        {
-            return false;
-        }
-
-        slot.OverrideMaterial = material.Clone();
-        return true;
-    }
-
-    public bool ClearSlotMaterial(string slotId)
-    {
-        var slot = FindSlot(slotId);
-        if (slot == null)
-        {
-            return false;
-        }
-
-        slot.OverrideMaterial = null;
-        return true;
-    }
-}
-
-/// <summary>
-/// <para>Runtime skeleton state built from a <see cref="SkeletonResource"/>.</para>
-/// <para>由 <see cref="SkeletonResource"/> 构建的运行时骨架状态。</para>
-/// </summary>
-public sealed class CreatureSkeleton
-{
-    public float OffsetX { get; init; }
-
-    public float OffsetY { get; init; }
-
-    public CreatureSkeletonSlotState[] Slots { get; init; } = [];
-
-    public static CreatureSkeleton From(SkeletonResource resource, EntityResource entity)
-    {
-        var defaultColor = entity.GetSpriteColor();
-        var defaultWidth = entity.SpriteSize.X > 0.0F ? entity.SpriteSize.X : entity.BodySize.X;
-        var defaultHeight = entity.SpriteSize.Y > 0.0F ? entity.SpriteSize.Y : entity.BodySize.Y;
-        var slots = new CreatureSkeletonSlotState[resource.Slots.Count];
-        for (var index = 0; index < resource.Slots.Count; index++)
-        {
-            var definition = resource.Slots[index];
-            var width = definition.SpriteWidth > 0.0F ? definition.SpriteWidth : defaultWidth;
-            var height = definition.SpriteHeight > 0.0F ? definition.SpriteHeight : defaultHeight;
-            var slot = new CreatureSkeletonSlotState
-            {
-                Id = definition.Id,
-                OffsetX = definition.OffsetX,
-                OffsetY = definition.OffsetY,
-                SpriteWidth = MathF.Max(1.0F, width),
-                SpriteHeight = MathF.Max(1.0F, height),
-                SpriteColor = string.IsNullOrWhiteSpace(definition.SpriteColor)
-                    ? defaultColor
-                    : ColorParser.Parse(definition.SpriteColor, defaultColor),
-                SpriteZOrder = definition.SpriteZOrder,
-                Material = definition.Material.Clone()
-            };
-            slot.Accepts.AddRange(definition.Accepts);
-            slots[index] = slot;
-        }
-
-        return new CreatureSkeleton
-        {
-            OffsetX = resource.OffsetX,
-            OffsetY = resource.OffsetY,
-            Slots = slots
-        };
-    }
-}
-
-/// <summary>
-/// <para>Runtime state for one skeleton draw slot.</para>
-/// <para>一个骨架绘制插槽的运行时状态。</para>
-/// </summary>
-public sealed class CreatureSkeletonSlotState
-{
-    public string Id { get; init; } = "slot";
-
-    public float OffsetX { get; init; }
-
-    public float OffsetY { get; init; }
-
-    public float SpriteWidth { get; init; }
-
-    public float SpriteHeight { get; init; }
-
-    public Color SpriteColor { get; init; }
-
-    public int SpriteZOrder { get; init; }
-
-    public ResourceRef Material { get; init; } = new();
-
-    public ResourceRef? OverrideMaterial { get; set; }
-
-    public List<string> Accepts { get; } = [];
-
-    public ResourceRef? GetMaterial()
-    {
-        if (OverrideMaterial != null)
-        {
-            return OverrideMaterial;
-        }
-
-        return Material;
-    }
-
-    public bool AcceptsMaterial(ResourceRef material)
-    {
-        if (Accepts.Count == 0)
-        {
-            return true;
-        }
-
-        foreach (var accepted in Accepts)
-        {
-            var expected = accepted?.Trim();
-            if (string.IsNullOrEmpty(expected))
-            {
-                continue;
-            }
-
-            if (expected == "*" ||
-                string.Equals(expected, material.ResourceId, StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

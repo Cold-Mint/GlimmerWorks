@@ -2,7 +2,6 @@ using GlimmerWorks.Engine.Items;
 using GlimmerWorks.Engine.Log;
 using GlimmerWorks.Engine.Mods.Resources;
 using GlimmerWorks.Engine.World.Ecs;
-using GlimmerWorks.Game.Items;
 
 namespace GlimmerWorks.Game.Ecs.Components;
 
@@ -16,14 +15,14 @@ namespace GlimmerWorks.Game.Ecs.Components;
 /// 枪械、近战武器、魔法物品和工具。
 /// </para>
 /// </summary>
-public struct CreatureHeldItemComponent : IComponent
+public struct MobHeldItemComponent : IComponent
 {
     public BaseItem? Item { get; set; }
 
 
     public ItemActions Action { get; set; }
 
-    public static CreatureHeldItemComponent? TryCreate(GameAppContext appContext,
+    public static MobHeldItemComponent? TryCreate(GameAppContext appContext,
         EntityResource resource)
     {
         var item = ItemFactory.Create(appContext, resource.HeldItem);
@@ -41,7 +40,7 @@ public struct CreatureHeldItemComponent : IComponent
             ? ItemActions.Secondary
             : ItemActions.Main;
 
-        return new CreatureHeldItemComponent
+        return new MobHeldItemComponent
         {
             Item = item,
             Action = action

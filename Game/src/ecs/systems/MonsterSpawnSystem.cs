@@ -78,7 +78,7 @@ public class MonsterSpawnSystem : GameSystem
         if (!GameWorld.PlayerEntity.HasValue ||
             !Entities.IsAlive(playerEntity) ||
             !Entities.TryGetComponent<Transform2D>(playerEntity, out var playerTransform) ||
-            !Entities.TryGetComponent<CreatureComponent>(playerEntity, out var playerCreature) ||
+            !Entities.TryGetComponent<MobComponent>(playerEntity, out var playerCreature) ||
             playerCreature.IsDead)
         {
             return;
@@ -143,12 +143,12 @@ public class MonsterSpawnSystem : GameSystem
     {
         _aliveCounts.Clear();
         _creatures.Clear();
-        Entities.Query<CreatureComponent>(_creatures);
+        Entities.Query<MobComponent>(_creatures);
         foreach (var entity in _creatures)
         {
             if (!Entities.IsAlive(entity) ||
                 Entities.TryGetComponent<PlayerComponent>(entity, out _) ||
-                !Entities.TryGetComponent<CreatureComponent>(entity, out var creature) ||
+                !Entities.TryGetComponent<MobComponent>(entity, out var creature) ||
                 creature.IsDead)
             {
                 continue;
@@ -317,9 +317,9 @@ public class MonsterSpawnSystem : GameSystem
 
     private void SpawnCreature(EntityResource definition, Vector2 position)
     {
-        var creature = CreatureComponent.From(definition, AppContext.DataRepository);
+        var creature = MobComponent.From(definition);
         var ai = CreatureAiComponent.From(definition);
-        var heldItem = CreatureHeldItemComponent.TryCreate(AppContext, definition);
+        var heldItem = MobHeldItemComponent.TryCreate(AppContext, definition);
 
         var spawned = Entities.CreateEntity(new Transform2D
         {
@@ -332,7 +332,10 @@ public class MonsterSpawnSystem : GameSystem
         {
             Size = creature.SpriteSize,
             Tint = creature.SpriteColor,
-            ZOrder = creature.SpriteZOrder
+            ZOrder = creature.SpriteZOrder,
+            Material = string.IsNullOrWhiteSpace(creature.Material.ResourceId)
+                ? null
+                : creature.Material
         });
 
         if (ai.Enabled)

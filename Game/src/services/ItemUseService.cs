@@ -36,7 +36,7 @@ public static class ItemUseService
         }
 
         if (user is not { } userEntity ||
-            !world.EntityManager.TryGetComponent<CreatureComponent>(userEntity, out var creature))
+            !world.EntityManager.TryGetComponent<MobComponent>(userEntity, out var creature))
         {
             return false;
         }
@@ -110,7 +110,7 @@ public static class ItemUseService
     private static float AdjustHunger(WorldContext world, Entity? user, float delta)
     {
         if (user is not { } userEntity ||
-            !world.EntityManager.TryGetComponent<CreatureComponent>(userEntity, out var creature))
+            !world.EntityManager.TryGetComponent<MobComponent>(userEntity, out var creature))
         {
             return 0.0F;
         }
@@ -129,7 +129,7 @@ public static class ItemUseService
     private static float AdjustMagic(WorldContext world, Entity? user, float delta)
     {
         if (user is not { } userEntity ||
-            !world.EntityManager.TryGetComponent<CreatureComponent>(userEntity, out var creature))
+            !world.EntityManager.TryGetComponent<MobComponent>(userEntity, out var creature))
         {
             return 0.0F;
         }

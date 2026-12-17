@@ -1,9 +1,7 @@
 using System.Numerics;
-using GlimmerWorks.Engine;
 using GlimmerWorks.Engine.Mods;
 using GlimmerWorks.Engine.Mods.Resources;
-using GlimmerWorks.Game.Mods;
-using GlimmerWorks.Game.World;
+using GlimmerWorks.Game.World.Data;
 
 namespace GlimmerWorks.Game.Particles;
 

@@ -16,7 +16,7 @@ public class ComposableItem(ComposableItemResource resource, ItemStatus itemStat
     /// </summary>
     public List<AbilityItem> Abilities { get; } = [];
 
-    private readonly List<DecorationAbilityItem> _decorationAbilityItems = [];
+    private readonly Stack<List<DecorationAbilityItem>> _decorationAbilityItemStack = [];
 
     public override bool HasChildItems => Abilities.Count > 0;
 
@@ -43,21 +43,20 @@ public class ComposableItem(ComposableItemResource resource, ItemStatus itemStat
     protected override bool DoUse(AppContext appContext, ItemUseContext context)
     {
         var composedContext = context.WithComposedAbilities(Abilities);
-        _decorationAbilityItems.Clear();
-        var findError = false;
-        var handledAny = false;
+        _decorationAbilityItemStack.Clear();
+        _decorationAbilityItemStack.Push([]);
+        composedContext.DecorationAbilityItem = _decorationAbilityItemStack;
+        var handNumber = 0;
+        var errorNumber = 0;
         for (var i = 0; i < composedContext.ComposedAbilities.Count; i++)
         {
             var abilityItem = composedContext.ComposedAbilities[i];
             if (abilityItem is DecorationAbilityItem decorationAbilityItem)
             {
-                _decorationAbilityItems.Add(decorationAbilityItem);
-                composedContext.DecorationAbilityItem = _decorationAbilityItems;
-                composedContext.AbilityItemIndex = i;
+                _decorationAbilityItemStack.Peek().Add(decorationAbilityItem);
                 continue;
             }
 
-            composedContext.DecorationAbilityItem = _decorationAbilityItems;
             composedContext.AbilityItemIndex = i;
             if (!abilityItem.SupportsItemAction(composedContext.ItemAction))
             {
@@ -68,16 +67,18 @@ public class ComposableItem(ComposableItemResource resource, ItemStatus itemStat
             {
                 //If you find that a module returns false, do not execute the subsequent modules.
                 //发现一个模块返回了false，就不要执行后面的模块了。
-                findError = true;
+                errorNumber++;
                 break;
             }
 
-            handledAny = true;
+            handNumber++;
         }
 
-        if (!handledAny)
+        if (handNumber == 0)
         {
-            findError = true;
+            //When no module is executed, errorNumber should be added.
+            //当没有模块被执行时，要加errorNumber。
+            errorNumber++;
         }
 
         // Broken modules are removed from the composable item.
@@ -90,12 +91,12 @@ public class ComposableItem(ComposableItemResource resource, ItemStatus itemStat
             }
         }
 
-        if (findError)
+        if (errorNumber > 0)
         {
             composedContext.PlaySound2D?.Invoke(ItemResource.ErrorSound);
         }
 
-        return !findError;
+        return errorNumber == 0;
     }
 
     /// <summary>

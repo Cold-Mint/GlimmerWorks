@@ -163,7 +163,7 @@ public class TileResource : Resource
     /// </summary>
     [UsedImplicitly]
     [TomlPropertyName("circuit_device")]
-    public ResourceRef CircuitDevice { get; set; } = new();
+    public ResourceRef? CircuitDevice { get; set; }
 
     /// <summary>
     /// <para>
@@ -360,16 +360,11 @@ public class TileResource : Resource
             Station.RequesterPackId = selfPackId;
         }
 
-        if (!string.IsNullOrEmpty(CircuitDevice.ResourceType) ||
-            !string.IsNullOrEmpty(CircuitDevice.ResourceId))
+        var circuitDeviceResourceRef = CircuitDevice;
+        if (circuitDeviceResourceRef != null)
         {
-            CircuitDevice.RequesterPackId = selfPackId;
-            if (string.IsNullOrEmpty(CircuitDevice.ResourceType))
-            {
-                CircuitDevice.ResourceType = "circuit_device";
-            }
+            circuitDeviceResourceRef.RequesterPackId = selfPackId;
         }
-
         if (!string.IsNullOrEmpty(LightRef.ResourceType) || !string.IsNullOrEmpty(LightRef.ResourceId))
         {
             LightRef.RequesterPackId = selfPackId;

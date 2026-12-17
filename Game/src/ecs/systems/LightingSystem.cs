@@ -214,7 +214,7 @@ public class LightingSystem : GameSystem
         if (hasPlayer)
         {
             AddSource(playerTransform, ResolveItemLight(GameWorld.Inventory.SelectedItem), playerEntity.Id);
-            if (Entities.TryGetComponent<CreatureComponent>(playerEntity, out var playerCreature))
+            if (Entities.TryGetComponent<MobComponent>(playerEntity, out var playerCreature))
             {
                 AddSource(playerTransform, ResolveEntityLight(playerCreature), playerEntity.Id + 17);
             }
@@ -234,12 +234,12 @@ public class LightingSystem : GameSystem
         }
 
         _creatureEntities.Clear();
-        Entities.Query<Transform2D, CreatureComponent>(_creatureEntities);
+        Entities.Query<Transform2D, MobComponent>(_creatureEntities);
         foreach (var entity in _creatureEntities)
         {
             if (entity == playerEntity ||
                 !Entities.TryGetComponent<Transform2D>(entity, out var transform) ||
-                !Entities.TryGetComponent<CreatureComponent>(entity, out var creature))
+                !Entities.TryGetComponent<MobComponent>(entity, out var creature))
             {
                 continue;
             }
@@ -315,7 +315,7 @@ public class LightingSystem : GameSystem
         return light;
     }
 
-    private ResolvedLightEmission ResolveEntityLight(CreatureComponent creature)
+    private ResolvedLightEmission ResolveEntityLight(MobComponent creature)
     {
         var resource = AppContext.DataRepository.Get<EntityResource>(creature.Definition);
         if (resource == null)

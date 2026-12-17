@@ -322,7 +322,7 @@ public class ItemUseSystem : GameSystem
     {
         if (GameWorld.PlayerEntity is not { } player ||
             !Entities.IsAlive(player) ||
-            !Entities.TryGetComponent<CreatureComponent>(player, out var creature))
+            !Entities.TryGetComponent<MobComponent>(player, out var creature))
         {
             return null;
         }

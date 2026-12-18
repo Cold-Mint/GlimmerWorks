@@ -8,4 +8,5 @@ clean_dir() {
 
 clean_dir ./Core
 clean_dir ./Visual
+clean_dir .Core.Tests
 echo Clear Success.

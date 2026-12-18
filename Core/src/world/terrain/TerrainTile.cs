@@ -1,4 +1,5 @@
 using GlimmerWorks.Core.Mods.Resources;
+using GlimmerWorks.Core.Mods.Resources.World;
 
 namespace GlimmerWorks.Core.World.Terrain;
 

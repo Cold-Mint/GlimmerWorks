@@ -1,3 +1,4 @@
+using GlimmerWorks.Core.World.Entities;
 namespace GlimmerWorks.Core.World.Ecs;
 
 /// <summary>

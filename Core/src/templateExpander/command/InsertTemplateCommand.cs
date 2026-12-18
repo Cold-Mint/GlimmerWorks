@@ -2,6 +2,7 @@ using System.Text;
 using GlimmerWorks.Core.Mods;
 using GlimmerWorks.Core.Mods.Resources;
 using JetBrains.Annotations;
+using GlimmerWorks.Core.Mods.Resources.String;
 
 namespace GlimmerWorks.Core.TemplateExpander.Command;
 

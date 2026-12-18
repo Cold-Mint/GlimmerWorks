@@ -2,6 +2,9 @@ using Arch.Core;
 using GlimmerWorks.Core.Math;
 using GlimmerWorks.Core.Mods;
 using GlimmerWorks.Core.World;
+using GlimmerWorks.Core.World.Tile;
+using GlimmerWorks.Core.World.Entities;
+using GlimmerWorks.Core.World.Runtime;
 
 namespace GlimmerWorks.Core.Items;
 

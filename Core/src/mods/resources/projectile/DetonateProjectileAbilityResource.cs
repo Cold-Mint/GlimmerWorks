@@ -1,5 +1,6 @@
 using GlimmerWorks.Core.Attributes;
 using GlimmerWorks.Core.Items;
+using GlimmerWorks.Core.Mods.Resources.Item;
 using JetBrains.Annotations;
 using Tomlyn.Serialization;
 

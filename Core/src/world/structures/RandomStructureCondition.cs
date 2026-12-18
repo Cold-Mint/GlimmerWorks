@@ -1,5 +1,6 @@
 using GlimmerWorks.Core.Mods.Resources;
 using GlimmerWorks.Core.World.Decorators;
+using GlimmerWorks.Core.Mods.Resources.World;
 
 namespace GlimmerWorks.Core.World.Structures;
 

@@ -1,6 +1,8 @@
 using GlimmerWorks.Core.Log;
 using GlimmerWorks.Core.Mods.Resources;
+using GlimmerWorks.Core.Mods.Resources.World;
 using GlimmerWorks.Core.World.Noise;
+using GlimmerWorks.Core.World.Tile;
 
 namespace GlimmerWorks.Core.World.Decorators;
 

@@ -1,6 +1,7 @@
 using System.Reflection;
 using GlimmerWorks.Core.Attributes;
 using GlimmerWorks.Core.Mods.Resources;
+using GlimmerWorks.Core.Mods.Resources.Item;
 
 namespace GlimmerWorks.Core.Items;
 
@@ -16,32 +17,51 @@ public class ItemFactory
     {
         foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
         {
-            foreach (var type in assembly.GetTypes())
+            RegisterAssembly(assembly);
+        }
+    }
+
+    private void RegisterAssembly(Assembly assembly)
+    {
+        foreach (var type in assembly.GetTypes())
+        {
+            if (IsItemType(type))
             {
-                if (!type.IsClass || type.IsAbstract || type.ContainsGenericParameters)
-                {
-                    continue;
-                }
-
-                if (!typeof(IItem).IsAssignableFrom(type))
-                {
-                    continue;
-                }
-
-                foreach (var attribute in type.GetCustomAttributes(inherit: false))
-                {
-                    var attributeType = attribute.GetType();
-                    if (!attributeType.IsGenericType ||
-                        attributeType.GetGenericTypeDefinition() != typeof(ItemAttribute<>))
-                    {
-                        continue;
-                    }
-
-                    var resourceType = attributeType.GetGenericArguments()[0];
-                    _itemTypes.TryAdd(resourceType, type);
-                }
+                RegisterItemType(type);
             }
         }
+    }
+
+    private static bool IsItemType(Type type)
+    {
+        return type.IsClass &&
+               !type.IsAbstract &&
+               !type.ContainsGenericParameters &&
+               typeof(IItem).IsAssignableFrom(type);
+    }
+
+    private void RegisterItemType(Type type)
+    {
+        foreach (var attribute in type.GetCustomAttributes(inherit: false))
+        {
+            var resourceType = GetItemResourceType(attribute);
+            if (resourceType is not null)
+            {
+                _itemTypes.TryAdd(resourceType, type);
+            }
+        }
+    }
+
+    private static Type? GetItemResourceType(object attribute)
+    {
+        var attributeType = attribute.GetType();
+        if (!attributeType.IsGenericType ||
+            attributeType.GetGenericTypeDefinition() != typeof(ItemAttribute<>))
+        {
+            return null;
+        }
+
+        return attributeType.GetGenericArguments()[0];
     }
 
     /// <summary>
@@ -58,11 +78,12 @@ public class ItemFactory
         {
             return null;
         }
+
         try
         {
             return Activator.CreateInstance(
                 type,
-                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
+                BindingFlags.Instance | BindingFlags.Public,
                 binder: null,
                 args: [resource, itemStatus],
                 culture: null) as IItem;

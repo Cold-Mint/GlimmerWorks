@@ -1,4 +1,5 @@
 using ArchEntity = Arch.Core.Entity;
+using GlimmerWorks.Core.World.Entities;
 
 namespace GlimmerWorks.Core.World.Ecs;
 

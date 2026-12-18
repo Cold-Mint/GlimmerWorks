@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Reflection;
-using GlimmerWorks.Core.Attributes;
 
 namespace GlimmerWorks.Core.Configuration;
 

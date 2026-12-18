@@ -1,10 +1,10 @@
 using GlimmerWorks.Core.Cache;
 using GlimmerWorks.Core.Configuration;
 using GlimmerWorks.Core.Items;
-using GlimmerWorks.Core.Items.Abilities;
+using GlimmerWorks.Core.Saves;
 using GlimmerWorks.Core.Vfs;
 using GlimmerWorks.Core.Vfs.Providers;
-using GlimmerWorks.Core.World;
+using GlimmerWorks.Core.World.Runtime;
 
 namespace GlimmerWorks.Core;
 
@@ -18,6 +18,8 @@ public class AppContext
 
 
     public CacheManager CacheManager { get; } = new();
+    
+    public SaveManager SaveManager { get; } = new();
 
     public GameTick TickTask { get; } = new();
 
@@ -54,7 +56,7 @@ public class AppContext
         return _readOnlyPackIds.Contains(packId);
     }
 
-    protected AppContext()
+    public AppContext()
     {
         VirtualFileSystem.AddFileSystemProvider(new LocalFileSystemProvider(System.AppContext.BaseDirectory));
     }

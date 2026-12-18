@@ -1,5 +1,6 @@
 using GlimmerWorks.Core.Mods;
 using GlimmerWorks.Core.Mods.Resources.Projectile;
+using GlimmerWorks.Core.World.Damage;
 
 namespace GlimmerWorks.Core.Items.Abilities;
 

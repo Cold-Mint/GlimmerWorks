@@ -6,6 +6,10 @@ using GlimmerWorks.Core.World.Decorators;
 using GlimmerWorks.Core.World.Generator;
 using GlimmerWorks.Core.World.Noise;
 using GlimmerWorks.Core.World.Terrain;
+using GlimmerWorks.Core.World.Tile;
+using GlimmerWorks.Core.World.Runtime;
+using GlimmerWorks.Core.Mods.Resources.Tile;
+using GlimmerWorks.Core.Mods.Resources.World;
 
 namespace GlimmerWorks.Core.World.Structures;
 

@@ -1,5 +1,6 @@
 using GlimmerWorks.Core.Mods;
 using GlimmerWorks.Core.Mods.Resources;
+using GlimmerWorks.Core.Mods.Resources.Item;
 
 namespace GlimmerWorks.Core.Items;
 

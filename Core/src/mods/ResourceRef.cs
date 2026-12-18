@@ -1,13 +1,15 @@
 using JetBrains.Annotations;
+using MemoryPack;
 using Tomlyn.Serialization;
 
 namespace GlimmerWorks.Core.Mods;
 
-public class ResourceRef
+[MemoryPackable]
+public partial class ResourceRef
 {
-    public static readonly string CoreDataPackId = "@core";
+    [MemoryPackIgnore] public static readonly string CoreDataPackId = "@core";
 
-    public string RequesterPackId { get; set; } = string.Empty;
+    [MemoryPackIgnore] public string RequesterPackId { get; set; } = string.Empty;
 
     [UsedImplicitly]
     [TomlPropertyName("target_pack_id")]

@@ -1,4 +1,6 @@
 using GlimmerWorks.Core.Mods.Resources;
+using GlimmerWorks.Core.Math;
+using GlimmerWorks.Core.Mods.Resources.World;
 
 namespace GlimmerWorks.Core.World.Noise;
 

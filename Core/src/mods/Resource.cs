@@ -1,7 +1,8 @@
-﻿using GlimmerWorks.Core.Mods.Resources;
+using GlimmerWorks.Core.Mods.Resources;
 using GlimmerWorks.Core.Vfs;
 using JetBrains.Annotations;
 using Tomlyn.Serialization;
+using GlimmerWorks.Core.Mods.Resources.String;
 
 namespace GlimmerWorks.Core.Mods;
 

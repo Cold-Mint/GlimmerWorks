@@ -1,4 +1,4 @@
-namespace GlimmerWorks.Core.Attributes;
+namespace GlimmerWorks.Core.Configuration;
 
 /// <summary>
 /// <para>PreferenceEditor</para>

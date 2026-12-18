@@ -4,6 +4,7 @@ using GlimmerWorks.Core.TemplateExpander;
 using GlimmerWorks.Core.Vfs.Providers;
 using MemoryPack;
 using Tomlyn;
+using GlimmerWorks.Core.Mods.Resources.String;
 
 namespace GlimmerWorks.Core.Vfs;
 

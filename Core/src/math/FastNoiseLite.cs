@@ -54,7 +54,7 @@ using FNLfloat = System.Single;
 
 //using FNLfloat = System.Double;
 
-namespace GlimmerWorks.Core;
+namespace GlimmerWorks.Core.Math;
 
 public class FastNoiseLite
 {

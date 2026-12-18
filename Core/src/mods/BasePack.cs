@@ -1,7 +1,7 @@
 using GlimmerWorks.Core.Extensions;
 using GlimmerWorks.Core.Log;
-using GlimmerWorks.Core.Mods.Resources;
 using GlimmerWorks.Core.Vfs;
+using GlimmerWorks.Core.Mods.Resources.String;
 
 namespace GlimmerWorks.Core.Mods;
 

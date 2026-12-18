@@ -1,6 +1,9 @@
 using GlimmerWorks.Core.Attributes;
 using JetBrains.Annotations;
 using Tomlyn.Serialization;
+using GlimmerWorks.Core.World.Damage;
+using GlimmerWorks.Core.World.Entities;
+using GlimmerWorks.Core.Mods.Resources.Tile;
 
 namespace GlimmerWorks.Core.Mods.Resources.Projectile;
 

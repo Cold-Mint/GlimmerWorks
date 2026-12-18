@@ -1,3 +1,4 @@
+using GlimmerWorks.Core.World.Runtime;
 namespace GlimmerWorks.Core.World.Ecs;
 
 public interface ISystem

@@ -1,4 +1,5 @@
 using GlimmerWorks.Core.Math;
+using GlimmerWorks.Core.World.Tile;
 
 namespace GlimmerWorks.Core.World.Generator;
 

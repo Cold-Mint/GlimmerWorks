@@ -1,4 +1,3 @@
-﻿using GlimmerWorks.Core.Attributes;
 using GlimmerWorks.Core.Log;
 using JetBrains.Annotations;
 using Tomlyn.Serialization;
@@ -15,6 +14,11 @@ public class Config
     [TomlPropertyName("data_pack_path")]
     [Preference(PreferenceEditor.InputText, Group = PreferenceGroup.Paths)]
     public string DataPackPath { get; set; } = "mods/data_packs";
+    
+    [UsedImplicitly]
+    [TomlPropertyName("save_path")]
+    [Preference(PreferenceEditor.InputText, Group = PreferenceGroup.Paths)]
+    public string SavePath { get; set; } = "runtime/saves";
 
     [UsedImplicitly]
     [TomlPropertyName("built_in_data_pack_path")]

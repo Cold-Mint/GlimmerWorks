@@ -1,5 +1,6 @@
 using System.Numerics;
 using GlimmerWorks.Core.Mods.Resources.Projectile;
+using GlimmerWorks.Core.World.Entities;
 
 namespace GlimmerWorks.Core.Items.Abilities;
 

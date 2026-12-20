@@ -1,5 +1,6 @@
 using GlimmerWorks.Core.archive;
 using GlimmerWorks.Core.Archive;
+using GlimmerWorks.Core.Extensions;
 using GlimmerWorks.Core.Vfs;
 using Xunit;
 using AppContext = GlimmerWorks.Core.Contexts.AppContext;
@@ -37,8 +38,9 @@ public class ArchiveTests
             Assert.True(appContext.ArchiveManager.Save(archive.ArchiveManifest.Uuid));
             //Check Manifest file
             //检查清单文件
-            Assert.True(appContext.VirtualFileSystem.FileExists(new VirtualPath(appContext.Config.ArchivePath,
-                archive.ArchiveManifest.Uuid, ArchiveManager.ArchiveManifestFileName)));
+            Assert.True(appContext.VirtualFileSystem.FileExists(
+                new VirtualPath(appContext.Config.ArchivePath.SplitPath()).Combine(archive.ArchiveManifest.Uuid,
+                    ArchiveManager.ArchiveManifestFileName)));
         }
         finally
         {

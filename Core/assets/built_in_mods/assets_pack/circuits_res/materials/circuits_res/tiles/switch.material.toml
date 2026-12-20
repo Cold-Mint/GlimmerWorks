@@ -1,9 +1,0 @@
-[texture]
-target_pack_id = "circuits_res"
-resource_id = "tiles/switch"
-resource_type = "texture"
-
-[pipeline]
-target_pack_id = "@core"
-resource_id = "default"
-resource_type = "pipeline"

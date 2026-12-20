@@ -3,7 +3,6 @@ using Tomlyn.Serialization;
 
 namespace GlimmerWorks.Core.Mods.Packs;
 
-
 /// <summary>
 /// Pack dependency entry, mirroring [[pack_dependencies]] in pack.toml.
 /// 资源包依赖项，对应 pack.toml 中的 [[pack_dependencies]]。

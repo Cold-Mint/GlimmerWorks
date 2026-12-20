@@ -24,12 +24,7 @@ public abstract class BasePack(
     public Action<PackMessage>? OnMessage { get; set; }
 
     public Dictionary<string, Type> ResourceTypeDictionary => _resourceTypeDictionary;
-
-    /// <summary>
-    /// <para>Whether the pack is read-only (a built-in pack).</para>
-    /// <para>该包是否为只读包（内置包）。</para>
-    /// </summary>
-    public bool IsReadOnly { get; internal set; }
+    
 
 
     /// <summary>

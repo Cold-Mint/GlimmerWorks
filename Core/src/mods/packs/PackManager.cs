@@ -36,7 +36,7 @@ public abstract class PackManager<TPack>(AppContext appContext) where TPack : Ba
         }
     }
 
-    protected IEnumerable<TPack> GetPacks(
+    public IEnumerable<TPack> GetPacks(
         Func<TPack, bool>? filter = null,
         IComparer<TPack>? comparer = null)
     {
@@ -186,7 +186,6 @@ public abstract class PackManager<TPack>(AppContext appContext) where TPack : Ba
 
         var pack = CreatePack(path, packManifest);
         pack.OnMessage = _onMessage;
-        pack.IsReadOnly = readOnly;
         if (readOnly)
         {
             _readOnlyPack.Add(packManifest.Id);

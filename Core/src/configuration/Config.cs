@@ -6,9 +6,6 @@ namespace GlimmerWorks.Core.Configuration;
 
 public class Config
 {
-    [UsedImplicitly]
-    [TomlPropertyName("engine_config_version")]
-    public long EngineConfigVersion { get; set; }
     
     [UsedImplicitly]
     [TomlPropertyName("data_pack_path")]

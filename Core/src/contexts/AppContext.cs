@@ -1,5 +1,6 @@
 using GlimmerWorks.Core.archive;
 using GlimmerWorks.Core.Configuration;
+using GlimmerWorks.Core.Mods.Packs;
 using GlimmerWorks.Core.Vfs;
 using GlimmerWorks.Core.Vfs.Providers;
 
@@ -19,9 +20,12 @@ public class AppContext
 
     public DataRepository DataRepository { get; } = new();
 
+    public DataPackManager DataPackManager { get; }
+
     public AppContext()
     {
         VirtualFileSystem.AddFileSystemProvider(new LocalFileSystemProvider(System.AppContext.BaseDirectory));
         ArchiveManager = new ArchiveManager(this);
+        DataPackManager = new DataPackManager(this);
     }
 }

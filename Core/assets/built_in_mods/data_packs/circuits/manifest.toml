@@ -1,8 +1,0 @@
-id = "circuits"
-min_game_version = 3
-
-[[pack_dependencies]]
-pack_id = "@core"
-
-[[pack_dependencies]]
-pack_id = "glimmerworks"

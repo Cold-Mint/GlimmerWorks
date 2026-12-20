@@ -29,7 +29,6 @@
     </Target>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="Core.Tests" />
         <PackageReference Include="Arch" Version="3.2.0" />
         <PackageReference Include="Blake3" Version="3.0.2" />
         <PackageReference Include="JetBrains.Annotations" Version="2026.2.0" />

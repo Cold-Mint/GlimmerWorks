@@ -1,4 +1,4 @@
-namespace GlimmerWorks.Core.Mods.Resources.Item;
+namespace GlimmerWorks.Core.Items;
 
 public enum ItemRarity
 {

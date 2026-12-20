@@ -1,4 +1,3 @@
-using GlimmerWorks.Core.Mods.Resources.Visual;
 using JetBrains.Annotations;
 using Tomlyn.Serialization;
 

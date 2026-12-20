@@ -99,7 +99,7 @@ public class VirtualFileSystem
 
         return false;
     }
-
+    
     /// <summary>
     /// <para>Write the memory package into the file.</para>
     /// <para>将内存包写入到文件内</para>

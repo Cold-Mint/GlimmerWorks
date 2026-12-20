@@ -2,7 +2,7 @@ using GlimmerWorks.Core.Attributes;
 using JetBrains.Annotations;
 using Tomlyn.Serialization;
 
-namespace GlimmerWorks.Core.Mods.Resources.World;
+namespace GlimmerWorks.Core.Mods.Resources;
 
 /// <summary>
 /// <para>BiomeResource</para>

@@ -1,4 +1,5 @@
 using GlimmerWorks.Core.Attributes;
+using JetBrains.Annotations;
 
 namespace GlimmerWorks.Core.Mods;
 
@@ -6,6 +7,7 @@ namespace GlimmerWorks.Core.Mods;
 /// <para>TemplateResource</para>
 /// <para>模板资源</para>
 /// </summary>
+[UsedImplicitly]
 [DataPackResource("template", autoDeserialization: false)]
 public class TemplateResource : Resource
 {

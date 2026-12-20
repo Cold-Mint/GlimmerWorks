@@ -1,4 +1,7 @@
+using GlimmerWorks.Core.archive;
+using GlimmerWorks.Core.Configuration;
 using GlimmerWorks.Core.Vfs;
+using GlimmerWorks.Core.Vfs.Providers;
 
 namespace GlimmerWorks.Core.Contexts;
 
@@ -10,5 +13,15 @@ public class AppContext
 {
     public VirtualFileSystem VirtualFileSystem { get; } = new();
 
+    public Config Config { get; } = new();
+
+    public ArchiveManager ArchiveManager { get; }
+
     public DataRepository DataRepository { get; } = new();
+
+    public AppContext()
+    {
+        VirtualFileSystem.AddFileSystemProvider(new LocalFileSystemProvider(System.AppContext.BaseDirectory));
+        ArchiveManager = new ArchiveManager(this);
+    }
 }

@@ -1,7 +1,7 @@
 using JetBrains.Annotations;
 using Tomlyn.Serialization;
 
-namespace GlimmerWorks.Core.Mods.Resources.Visual;
+namespace GlimmerWorks.Core.Mods.Resources;
 
 /// <summary>
 /// <para>A serializable 2D vector used by data-pack resources.</para>

@@ -1,10 +1,10 @@
 [submodule "Visual/assets/mods/data_packs/glimmerworks"]
-	path = Visual/assets/mods/data_packs/glimmerworks
+	path = Core/assets/mods/data_packs/glimmerworks
 	url = git@github.com:Cold-Mint/GlimmerworksData.git
 	branch = main
 	shallow = true
 [submodule "Visual/assets/mods/assets_pack/glimmerworks_res"]
-	path = Visual/assets/mods/assets_pack/glimmerworks_res
+	path = Core/assets/mods/assets_pack/glimmerworks_res
 	url = git@github.com:Cold-Mint/GlimmerworksAssets.git
 	branch = main
 	shallow = true

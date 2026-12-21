@@ -43,7 +43,7 @@ public class DataPackTest
     /// <para>至少从内置数据包加载一个不可破坏的瓦片</para>
     /// </summary>
     [Fact]
-    public async Task ContainsAtLeastOneDimensionResource()
+    public async Task ContainsAtLeastOneTileResource()
     {
         var appContext = new AppContext();
         await appContext.DataPackManager.ScanAndLoad(
@@ -51,5 +51,33 @@ public class DataPackTest
         Assert.NotNull(
             appContext.DataRepository.FirstOrDefaultResources<TileResource>(resource =>
                 resource.Hardness <= 0));
+    }
+
+    /// <summary>
+    /// <para>ContainsAtLeastOneDataPackage</para>
+    /// <para>至少包含一个数据包</para>
+    /// </summary>
+    [Fact]
+    public async Task ContainsAtLeastOneDataPackage()
+    {
+        var appContext = new AppContext();
+        var count = await appContext.DataPackManager.ScanAndLoad(
+            new VirtualPath(appContext.Config.DataPackPath.SplitPath()));
+        Assert.True(count > 0);
+    }
+
+    /// <summary>
+    /// <para>ContainsAtLeastOneDimensionResource</para>
+    /// <para>至少包含一个初始维度</para>
+    /// </summary>
+    [Fact]
+    public async Task ContainsAtLeastOneDimensionResource()
+    {
+        var appContext = new AppContext();
+        await appContext.DataPackManager.ScanAndLoad(
+            new VirtualPath(appContext.Config.DataPackPath.SplitPath()));
+        Assert.NotNull(
+            appContext.DataRepository.FirstOrDefaultResources<DimensionResource>(resource =>
+                resource.AllowAsStarting));
     }
 }

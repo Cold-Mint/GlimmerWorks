@@ -1,6 +1,7 @@
-using GlimmerWorks.Core.archive;
+using GlimmerWorks.Core.Archive;
 using GlimmerWorks.Core.Configuration;
 using GlimmerWorks.Core.Mods.Packs;
+using GlimmerWorks.Core.Tick;
 using GlimmerWorks.Core.Vfs;
 using GlimmerWorks.Core.Vfs.Providers;
 
@@ -21,6 +22,8 @@ public class AppContext
     public DataRepository DataRepository { get; } = new();
 
     public DataPackManager DataPackManager { get; }
+
+    public GameTick GameTick { get; set; } = new();
 
     public AppContext()
     {

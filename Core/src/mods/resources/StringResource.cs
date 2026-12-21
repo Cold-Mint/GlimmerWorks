@@ -1,9 +1,10 @@
 using GlimmerWorks.Core.Attributes;
+using GlimmerWorks.Core.Mods;
 using JetBrains.Annotations;
 using Tomlyn.Serialization;
 using AppContext = GlimmerWorks.Core.Contexts.AppContext;
 
-namespace GlimmerWorks.Core.Mods;
+namespace GlimmerWorks.Core.Mods.Resources;
 
 /// <summary>
 /// <para>StringResources</para>

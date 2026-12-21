@@ -1,11 +1,10 @@
-using GlimmerWorks.Core.archive;
 using GlimmerWorks.Core.Archive;
 using GlimmerWorks.Core.Extensions;
 using GlimmerWorks.Core.Vfs;
 using Xunit;
 using AppContext = GlimmerWorks.Core.Contexts.AppContext;
 
-namespace GlimmerWorks.CoreTests;
+namespace GlimmerWorks.CoreTests.Units;
 
 public class ArchiveTests
 {
@@ -29,7 +28,6 @@ public class ArchiveTests
         var appContext = new AppContext();
         var manifest = new ArchiveManifest
         {
-            Uuid = "test1",
             WorldName = "test"
         };
         var archive = appContext.ArchiveManager.CreateArchive(manifest);

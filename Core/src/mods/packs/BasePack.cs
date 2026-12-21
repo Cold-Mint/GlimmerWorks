@@ -1,6 +1,7 @@
 using GlimmerWorks.Core.Contexts;
 using GlimmerWorks.Core.Extensions;
 using GlimmerWorks.Core.Log;
+using GlimmerWorks.Core.Mods.Resources;
 using GlimmerWorks.Core.Vfs;
 using AppContext = GlimmerWorks.Core.Contexts.AppContext;
 

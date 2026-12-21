@@ -1,7 +1,8 @@
 using GlimmerWorks.Core.Attributes;
+using GlimmerWorks.Core.Mods;
 using JetBrains.Annotations;
 
-namespace GlimmerWorks.Core.Mods;
+namespace GlimmerWorks.Core.Mods.Resources;
 
 /// <summary>
 /// <para>TemplateResource</para>

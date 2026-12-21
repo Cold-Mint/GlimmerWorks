@@ -1,3 +1,4 @@
+using GlimmerWorks.Core.Mods.Resources;
 using GlimmerWorks.Core.Vfs;
 using JetBrains.Annotations;
 using Tomlyn.Serialization;

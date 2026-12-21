@@ -1,4 +1,5 @@
 using GlimmerWorks.Core.Contexts;
+using GlimmerWorks.Core.Mods;
 using GlimmerWorks.Core.TemplateExpander;
 using GlimmerWorks.Core.Vfs.Providers;
 using MemoryPack;
@@ -234,29 +235,17 @@ public class VirtualFileSystem
     /// <returns></returns>
     private static object? AfterDeserializeToml(VirtualPath path, string text, Type type)
     {
+        //If resource_id is not specified in TOML → the generated object will have C# default placeholders, which AfterDeserializeToml will fill in with the filename during deserialization.
+        //TOML 里没写 resource_id → 生成的对象带 C# 默认占位符，由 AfterDeserializeToml 在反序列化后用文件名补全。
         var obj = TomlSerializer.Deserialize(text, type);
-        // if (obj is Resource resources)
-        // {
-        //     resources.VirtualPath = path;
-        //     if (resources.ResourceId == Resource.ResourceIdPlaceholder)
-        //     {
-        //         resources.ResourceId = SystemEnvironmentVariable.GetResourceName(path);
-        //     }
-        // }
-        //
-        // if (obj is StringSetResource stringFileResources)
-        // {
-        //     foreach (var stringResources in stringFileResources.StringList)
-        //     {
-        //         stringResources.VirtualPath = path;
-        //     }
-        //
-        //     foreach (var tagStringResources in stringFileResources.StringTagList)
-        //     {
-        //         tagStringResources.VirtualPath = path;
-        //     }
-        // }
-
+        if (obj is Resource resources)
+        {
+            resources.VirtualPath = path;
+            if (resources.ResourceId == Resource.ResourceIdPlaceholder)
+            {
+                resources.ResourceId = SystemEnvironmentVariable.GetResourceName(path);
+            }
+        }
         return obj;
     }
 }

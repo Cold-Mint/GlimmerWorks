@@ -6,11 +6,18 @@ namespace GlimmerWorks.Core.Configuration;
 
 public class Config
 {
-    
+    /// <summary>
+    /// <para>How many Ticks are executed per second</para>
+    /// <para>每秒执行多少Tick</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("ticks_per_second")]
+    public int TicksPerSecond { get; set; } = 25;
+
     [UsedImplicitly]
     [TomlPropertyName("data_pack_path")]
     public string DataPackPath { get; set; } = "mods/data_packs";
-    
+
     [UsedImplicitly]
     [TomlPropertyName("archive_path")]
     public string ArchivePath { get; set; } = "runtime/archives";

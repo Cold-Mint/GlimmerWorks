@@ -1,9 +1,8 @@
-using GlimmerWorks.Core.Archive;
 using GlimmerWorks.Core.Extensions;
 using GlimmerWorks.Core.Log;
 using GlimmerWorks.Core.Vfs;
 
-namespace GlimmerWorks.Core.archive;
+namespace GlimmerWorks.Core.Archive;
 
 using AppContext = GlimmerWorks.Core.Contexts.AppContext;
 
@@ -13,7 +12,7 @@ using AppContext = GlimmerWorks.Core.Contexts.AppContext;
 /// </summary>
 public class ArchiveManager
 {
-    private readonly Dictionary<string, Archive.Archive> _archiveDictionary = new();
+    private readonly Dictionary<string, Archive> _archiveDictionary = new();
     public const string ArchiveManifestFileName = "manifest.bin";
     public int Count => _archiveDictionary.Count;
 
@@ -113,9 +112,9 @@ public class ArchiveManager
     /// </summary>
     /// <param name="archiveManifest"></param>
     /// <returns></returns>
-    public Archive.Archive CreateArchive(ArchiveManifest archiveManifest)
+    public Archive CreateArchive(ArchiveManifest archiveManifest)
     {
-        var archive = new Archive.Archive(GetArchivePath(archiveManifest.Uuid), archiveManifest);
+        var archive = new Archive(GetArchivePath(archiveManifest.Uuid), archiveManifest);
         _archiveDictionary[archiveManifest.Uuid] = archive;
         return archive;
     }

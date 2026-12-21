@@ -1,5 +1,6 @@
 using System.Text;
 using GlimmerWorks.Core.Mods;
+using GlimmerWorks.Core.Mods.Resources;
 using JetBrains.Annotations;
 using AppContext = GlimmerWorks.Core.Contexts.AppContext;
 

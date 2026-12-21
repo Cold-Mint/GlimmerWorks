@@ -4,7 +4,7 @@ using GlimmerWorks.Core.Vfs;
 using Xunit;
 using AppContext = GlimmerWorks.Core.Contexts.AppContext;
 
-namespace GlimmerWorks.CoreTests;
+namespace GlimmerWorks.CoreTests.Units;
 
 public class DataPackTest
 {
@@ -80,4 +80,6 @@ public class DataPackTest
             appContext.DataRepository.FirstOrDefaultResources<DimensionResource>(resource =>
                 resource.AllowAsStarting));
     }
+    
+    
 }

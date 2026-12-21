@@ -1,10 +1,9 @@
 using GlimmerWorks.Core.Extensions;
 using GlimmerWorks.Core.Log;
 using GlimmerWorks.Core.Vfs;
+using AppContext = GlimmerWorks.Core.Contexts.AppContext;
 
 namespace GlimmerWorks.Core.Archive;
-
-using AppContext = GlimmerWorks.Core.Contexts.AppContext;
 
 /// <summary>
 /// <para>存档管理器</para>

@@ -45,10 +45,18 @@ public class EcsTests
     }
 
     [Fact]
-    public Task SystemCanRun()
+    public async Task SystemCanRun()
     {
         var appContext = new AppContext();
+        var ticked = new TaskCompletionSource<long>(TaskCreationOptions.RunContinuationsAsynchronously);
         appContext.GameTick.SetTickScheduler(new StandardTickScheduler(appContext.Config.TicksPerSecond));
+        appContext.GameTick.OnTick += (_, currentTick) =>
+        {
+            if (currentTick >= 2)
+            {
+                ticked.TrySetResult(currentTick);
+            }
+        };
         appContext.GameTick.Start();
         var archiveManifest = new ArchiveManifest
         {
@@ -58,11 +66,18 @@ public class EcsTests
         var worldContext = new WorldContext(appContext, archive);
         worldContext.SystemScheduler.Attach(worldContext);
         var entity = worldContext.EntityManager.CreateEntity();
-        var ticked = new TaskCompletionSource<long>(TaskCreationOptions.RunContinuationsAsynchronously);
         ref var positionComponent = ref worldContext.EntityManager.AddComponent<PositionComponent>(entity);
         positionComponent.Position = positionComponent.Position with { X = 10 };
-        ticked.Task.WaitAsync(TimeSpan.FromSeconds(2));
-        Assert.True(positionComponent.Position.X > 10);
-        return ticked.Task;
+        try
+        {
+            await ticked.Task.WaitAsync(TimeSpan
+                .FromSeconds(2));
+            var positionComponent2 = worldContext.EntityManager.GetComponent<PositionComponent>(entity);
+            Assert.True(positionComponent2.Position.X > 10);
+        }
+        finally
+        {
+            appContext.GameTick.Stop();
+        }
     }
 }

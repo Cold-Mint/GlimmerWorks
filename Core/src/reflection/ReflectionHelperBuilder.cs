@@ -1,0 +1,59 @@
+namespace GlimmerWorks.Core.reflection;
+
+/// <summary>
+/// <para>Reflection Helper Builder</para>
+/// <para>反射助手构建器</para>
+/// </summary>
+public class ReflectionHelperBuilder
+{
+    //The type scanned must be a subclass of this TypeFilter.
+    //要求扫描到的类型必须是这个TypeFilter的子类。
+    private readonly List<Type> _typeFilter = new();
+
+    //The type being scanned must have this annotation.
+    //要求扫描到的类型必须带有这个注解。
+    private readonly List<Type> _attributeFilter = new();
+
+    public ClassFilter ClassFilter { get; set; } = ClassFilter.None;
+
+    public Type[] GetTypeFilter()
+    {
+        return _typeFilter.ToArray();
+    }
+
+    public Type[] GetAttributeFilter()
+    {
+        return _attributeFilter.ToArray();
+    }
+
+    public ReflectionHelperBuilder SetClassFilter(ClassFilter classFilter)
+    {
+        ClassFilter = classFilter;
+        return this;
+    }
+
+
+    /// <summary>
+    /// <para>Add type filter</para>
+    /// <para>添加类型过滤</para>
+    /// </summary>
+    /// <typeparam name="T"></typeparam>
+    /// <returns></returns>
+    public ReflectionHelperBuilder AddTypeFilter<T>()
+    {
+        _typeFilter.Add(typeof(T));
+        return this;
+    }
+
+    /// <summary>
+    /// <para>AddAttributeFilter</para>
+    /// <para>添加Attribute过滤</para>
+    /// </summary>
+    /// <typeparam name="T"></typeparam>
+    /// <returns></returns>
+    public ReflectionHelperBuilder AddAttributeFilter<T>() where T : Attribute
+    {
+        _attributeFilter.Add(typeof(T));
+        return this;
+    }
+}

@@ -2,7 +2,9 @@ using System.Reflection;
 using GlimmerWorks.Core.Attributes;
 using GlimmerWorks.Core.Log;
 using GlimmerWorks.Core.Mods;
+using GlimmerWorks.Core.reflection;
 using Tomlyn.Serialization;
+using AppContext = GlimmerWorks.Core.Contexts.AppContext;
 
 namespace GlimmerWorks.Core;
 
@@ -32,18 +34,14 @@ public class DataRepository
     /// </summary>
     private readonly Dictionary<string, HashSet<string>> _packDependencies = new();
 
-    public DataRepository()
+    public DataRepository(AppContext appContext)
     {
-        var resourceType = typeof(Resource);
-        foreach (var type in resourceType.Assembly.GetTypes())
+        var types = ReflectionHelper.Scan(appContext.Config.AssemblyWhiteList,
+            ReflectionHelper.Create().AddTypeFilter<Resource>().AddAttributeFilter<DataPackResourceAttribute>());
+        foreach (var type in types)
         {
-            if (type.IsAbstract || !resourceType.IsAssignableFrom(type))
-            {
-                continue;
-            }
-
             var attr = type.GetCustomAttribute<DataPackResourceAttribute>();
-            if (attr is null)
+            if (attr == null)
             {
                 continue;
             }
@@ -68,9 +66,10 @@ public class DataRepository
 
     public void ApplyPatch()
     {
-        foreach (var resourcePatch in _patchList.Select(resource => resource as IResourcePatch))
+        var resourcePatches = _patchList.OfType<IResourcePatch>().ToArray();
+        foreach (var resourcePatch in resourcePatches)
         {
-            resourcePatch?.ApplyPatch(this);
+            resourcePatch.ApplyPatch(this);
         }
 
         _patchList.Clear();

@@ -19,7 +19,7 @@ public class AppContext
 
     public ArchiveManager ArchiveManager { get; }
 
-    public DataRepository DataRepository { get; } = new();
+    public DataRepository DataRepository { get; }
 
     public DataPackManager DataPackManager { get; }
 
@@ -28,6 +28,7 @@ public class AppContext
     public AppContext()
     {
         VirtualFileSystem.AddFileSystemProvider(new LocalFileSystemProvider(System.AppContext.BaseDirectory));
+        DataRepository = new DataRepository(this);
         ArchiveManager = new ArchiveManager(this);
         DataPackManager = new DataPackManager(this);
     }

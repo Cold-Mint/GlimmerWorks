@@ -10,7 +10,7 @@ public class WorldContext
 
     public EntityManager EntityManager { get; } = new();
 
-    public SystemScheduler SystemScheduler { get; } = new();
+    public SystemScheduler SystemScheduler { get; }
 
     /// <summary>
     /// <para>WorldContext</para>
@@ -22,6 +22,7 @@ public class WorldContext
     {
         AppContext = appContext;
         Archive = archive;
+        SystemScheduler = new SystemScheduler(appContext);
         appContext.GameTick.OnTick += OnTick;
     }
 

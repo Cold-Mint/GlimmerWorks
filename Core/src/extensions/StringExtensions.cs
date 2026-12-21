@@ -11,6 +11,21 @@ public static partial class StringExtensions
 
     [GeneratedRegex("_+")] private static partial Regex RepeatedUnderscoreRegex { get; }
 
+
+    /// <summary>
+    /// <para>Whether the string satisfies the wildcard</para>
+    /// <para>字符串是否满足统配符</para>
+    /// </summary>
+    /// <param name="str"></param>
+    /// <param name="wildcard"></param>
+    /// <returns></returns>
+    public static bool WildcardMatch(this string str, string wildcard)
+    {
+        return Regex.IsMatch(str, "^" + Regex.Escape(wildcard)
+            .Replace(@"\*", ".*")
+            .Replace(@"\?", ".") + "$", RegexOptions.IgnoreCase);
+    }
+
     /// <summary>
     /// <para>IsSnakeCase</para>
     /// <para>判断字符串是否为蛇形命名法。允许一个可选的 "@" 前缀，例如 "@core"。</para>

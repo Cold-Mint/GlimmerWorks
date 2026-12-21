@@ -1,6 +1,9 @@
 using System.Reflection;
 using GlimmerWorks.Core.Contexts;
 using GlimmerWorks.Core.Log;
+using GlimmerWorks.Core.reflection;
+using AppContext = GlimmerWorks.Core.Contexts.AppContext;
+
 
 namespace GlimmerWorks.Core.World.Ecs;
 
@@ -42,36 +45,19 @@ public class SystemScheduler
     /// <para>Scan the given assemblies for systems.</para>
     /// <para>扫描指定程序集，创建其中所有系统。</para>
     /// </summary>
-    internal SystemScheduler()
+    internal SystemScheduler(AppContext appContext)
     {
-        var assemblies = GetDefaultAssemblies();
-        var systemInterface = typeof(System);
-
-        foreach (var assembly in assemblies.Distinct())
+        var systemTypes = ReflectionHelper
+            .Scan(appContext.Config.AssemblyWhiteList, ReflectionHelper.Create().AddTypeFilter<System>());
+        foreach (var type in systemTypes)
         {
-            var systemTypes = GetLoadableTypes(assembly)
-                .Where(static type => type is
-                {
-                    IsInterface: false,
-                    IsAbstract: false,
-                    IsGenericTypeDefinition: false
-                })
-                .Where(systemInterface.IsAssignableFrom)
-                // Reflection does not guarantee declaration order; sort for a stable registration order.
-                // 反射不保证声明顺序，排序以保证每次注册顺序一致。
-                .OrderBy(static type => type.FullName, StringComparer.Ordinal);
-
-            foreach (var type in systemTypes)
+            var system = CreateSystem(type);
+            if (system is null)
             {
-                var system = CreateSystem(type);
-                if (system is null)
-                {
-                    continue;
-                }
-
-                _disabledSystemList.Add(system);
-                LogCat.Info($"Register system: {type.FullName ?? type.Name}");
+                continue;
             }
+            _disabledSystemList.Add(system);
+            LogCat.Info($"Register system: {type.FullName ?? type.Name}");
         }
 
         SortSystems(_disabledSystemList);
@@ -168,39 +154,6 @@ public class SystemScheduler
         {
             LogCat.Error($"Failed to create system {typeName}: {exception.Message}");
             return null;
-        }
-    }
-
-    /// <summary>
-    /// <para>Get types from an assembly, keeping the loadable ones when some types fail to load.</para>
-    /// <para>读取程序集中的类型；部分类型加载失败时保留可加载的类型。</para>
-    /// </summary>
-    private static IEnumerable<Type> GetLoadableTypes(Assembly assembly)
-    {
-        try
-        {
-            return assembly.GetTypes();
-        }
-        catch (ReflectionTypeLoadException exception)
-        {
-            LogCat.Error($"Failed to load some types from {assembly.FullName}: {exception.Message}");
-            return exception.Types.OfType<Type>();
-        }
-    }
-
-    /// <summary>
-    /// <para>Default assemblies: the engine assembly plus the application entry assembly.</para>
-    /// <para>默认扫描范围：引擎程序集以及应用程序入口程序集。</para>
-    /// </summary>
-    private static IEnumerable<Assembly> GetDefaultAssemblies()
-    {
-        var engineAssembly = typeof(System).Assembly;
-        yield return engineAssembly;
-
-        var entryAssembly = Assembly.GetEntryAssembly();
-        if (entryAssembly is not null && entryAssembly != engineAssembly)
-        {
-            yield return entryAssembly;
         }
     }
 

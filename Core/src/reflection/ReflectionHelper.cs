@@ -23,7 +23,7 @@ public static class ReflectionHelper
         var attributeFilter = builder.GetAttributeFilter();
         var classFilter = builder.ClassFilter;
         List<Type> list = [];
-        outer: foreach (var assembly in assemblies)
+        foreach (var assembly in assemblies)
         {
             //For third parties, the assembly retrieves only public types (types with the public modifier).
             //对于第三方，程序集仅获取公共类型（带有public修饰符的类型）。
@@ -45,20 +45,14 @@ public static class ReflectionHelper
                     continue;
                 }
 
-                foreach (var filter1 in typeFilter)
+                if (!typeFilter.All(childType => childType.IsAssignableFrom(type)))
                 {
-                    if (!type.IsAssignableFrom(filter1))
-                    {
-                        continue outer;
-                    }
+                    continue;
                 }
 
-                foreach (var filter2 in attributeFilter)
+                if (attributeFilter.Any(attributeType => type.GetCustomAttribute(attributeType) == null))
                 {
-                    if (type.GetCustomAttribute(filter2) == null)
-                    {
-                        continue outer;
-                    }
+                    continue;
                 }
 
                 list.Add(type);

@@ -40,7 +40,7 @@ public class Config
     /// </summary>
     [UsedImplicitly]
     [TomlPropertyName("assembly_white_list")]
-    public List<string> AssemblyWhiteList { get; set; } = ["Core", "Core.Test", "Visual"];
+    public List<string> AssemblyWhiteList { get; set; } = ["Core", "Core.Tests", "Visual"];
 
     [UsedImplicitly]
     [TomlPropertyName("log_level_mask")]

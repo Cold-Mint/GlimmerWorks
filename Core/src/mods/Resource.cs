@@ -1,3 +1,4 @@
+using System.Text;
 using GlimmerWorks.Core.Mods.Resources;
 using GlimmerWorks.Core.Vfs;
 using JetBrains.Annotations;
@@ -38,6 +39,23 @@ public class Resource
         }
 
         return stringResources.Value;
+    }
+
+    /// <summary>
+    /// <para>GetUniqueId</para>
+    /// <para>获取唯一Id</para>
+    /// </summary>
+    /// <typeparam name="T"></typeparam>
+    /// <returns></returns>
+    public string GetUniqueId<T>() where T : Resource
+    {
+        var stringBuilder = new StringBuilder();
+        stringBuilder.Append(typeof(T).Name);
+        stringBuilder.Append(':');
+        stringBuilder.Append(PackId);
+        stringBuilder.Append(':');
+        stringBuilder.Append(ResourceId);
+        return stringBuilder.ToString();
     }
 
     public bool Filter(AppContext appContext, string keyString)

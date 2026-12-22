@@ -55,9 +55,9 @@
 
     <ItemGroup>
         <PackageReference Include="Arch" Version="3.2.0"/>
-        <PackageReference Include="Blake3" Version="3.0.2"/>
+        <PackageReference Include="Blake3" Version="3.1.0" />
         <PackageReference Include="JetBrains.Annotations" Version="2026.2.0"/>
         <PackageReference Include="MemoryPack" Version="1.22.0"/>
-        <PackageReference Include="Tomlyn" Version="2.11.2"/>
+        <PackageReference Include="Tomlyn" Version="2.11.6" />
     </ItemGroup>
 </Project>

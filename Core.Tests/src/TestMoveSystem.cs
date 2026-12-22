@@ -1,4 +1,5 @@
 using GlimmerWorks.Core.World.Ecs.components;
+using JetBrains.Annotations;
 
 namespace GlimmerWorks.CoreTests;
 
@@ -6,13 +7,12 @@ namespace GlimmerWorks.CoreTests;
 /// <para>TestMoveSystem</para>
 /// <para>测试修改位置组件的值</para>
 /// </summary>
+[UsedImplicitly]
 public class TestMoveSystem : Core.World.Ecs.System
 {
-    private readonly Type[] _types = [typeof(PositionComponent)];
-
-    public override IReadOnlyList<Type>? GetDependentComponents()
+    public TestMoveSystem()
     {
-        return _types;
+        DependentComponents.Add(typeof(PositionComponent));
     }
 
     public override void OnTick(long deltaMs, long globalTick)
@@ -21,11 +21,15 @@ public class TestMoveSystem : Core.World.Ecs.System
         {
             return;
         }
-        var entities = WorldContext.EntityManager.GetEntitiesWithComponent<PositionComponent>();
-        foreach (var entity in entities)
+
+        foreach (var loadedDimension in WorldContext.GetLoadedDimensions())
         {
-            var positionComponent = WorldContext.EntityManager.GetComponent<PositionComponent>(entity);
-            positionComponent.Position = positionComponent.Position with { X = positionComponent.Position.X + 1 };
+            var entities = loadedDimension.EntityManager.GetEntitiesWithComponent<PositionComponent>();
+            foreach (var entity in entities)
+            {
+                ref var positionComponent = ref loadedDimension.EntityManager.GetComponent<PositionComponent>(entity);
+                positionComponent.Position = positionComponent.Position with { X = positionComponent.Position.X + 1 };
+            }
         }
     }
 }

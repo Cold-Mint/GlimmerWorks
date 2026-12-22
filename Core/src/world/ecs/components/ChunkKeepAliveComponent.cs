@@ -1,3 +1,5 @@
+using GlimmerWorks.Core.Math;
+
 namespace GlimmerWorks.Core.World.Ecs.components;
 
 /// <summary>
@@ -6,4 +8,9 @@ namespace GlimmerWorks.Core.World.Ecs.components;
 /// </summary>
 public struct ChunkKeepAliveComponent : IComponent
 {
+    /// <summary>
+    /// <para>Rect</para>
+    /// <para>矩形</para>
+    /// </summary>
+    public Rect Rect { get; set; }
 }

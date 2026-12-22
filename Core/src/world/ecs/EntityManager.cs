@@ -17,8 +17,11 @@ public sealed class EntityManager
     /// </summary>
     private readonly Dictionary<Type, long> _components = new();
 
-    internal EntityManager()
+    private readonly LoadedDimension _loadedDimension;
+
+    internal EntityManager(LoadedDimension loadedDimension)
     {
+        _loadedDimension = loadedDimension;
     }
 
     /// <summary>
@@ -29,7 +32,7 @@ public sealed class EntityManager
     public Entity CreateEntity()
     {
         var archEntity = _world.Create();
-        var entity = new Entity(archEntity);
+        var entity = new Entity(archEntity, _loadedDimension);
         _entities.Add(entity);
         return entity;
     }
@@ -42,11 +45,7 @@ public sealed class EntityManager
     /// <typeparam name="T"></typeparam>
     public ref T AddComponent<T>(Entity entity) where T : struct, IComponent
     {
-        if (!_world.IsAlive(entity.Handle))
-        {
-            throw new InvalidOperationException("Entity is not alive.");
-        }
-
+        CheckEntity(entity);
         var has = _world.Has<T>(entity.Handle);
         if (has)
         {
@@ -89,11 +88,7 @@ public sealed class EntityManager
     /// <typeparam name="T"></typeparam>
     public void RemoveComponent<T>(Entity entity) where T : struct, IComponent
     {
-        if (!_world.IsAlive(entity.Handle))
-        {
-            throw new InvalidOperationException("Entity is not alive.");
-        }
-
+        CheckEntity(entity);
         _world.Remove<T>(entity.Handle);
         var type = typeof(T);
         if (_components.TryGetValue(type, out var count))
@@ -111,7 +106,8 @@ public sealed class EntityManager
     /// <returns></returns>
     public bool HasComponent<T>(Entity entity) where T : struct, IComponent
     {
-        return _world.IsAlive(entity.Handle) && _world.Has<T>(entity.Handle);
+        CheckEntity(entity);
+        return _world.Has<T>(entity.Handle);
     }
 
     /// <summary>
@@ -123,12 +119,28 @@ public sealed class EntityManager
     /// <returns></returns>
     public ref T GetComponent<T>(Entity entity) where T : struct, IComponent
     {
+        CheckEntity(entity);
+        return ref _world.Get<T>(entity.Handle);
+    }
+
+    /// <summary>
+    /// <para>Perform a pre-check on the entity</para>
+    /// <para>对实体进行前置检查</para>
+    /// </summary>
+    /// <param name="entity"></param>
+    /// <exception cref="InvalidOperationException"></exception>
+    private void CheckEntity(Entity entity)
+    {
+        if (entity.LoadedDimension != _loadedDimension)
+        {
+            //The given entity is not in the current dimension.
+            //给定的实体不在当前维度。
+            throw new InvalidOperationException("The given entity is not in the current dimension.");
+        }
         if (!_world.IsAlive(entity.Handle))
         {
             throw new InvalidOperationException("Entity is not alive.");
         }
-
-        return ref _world.Get<T>(entity.Handle);
     }
 
     /// <summary>
@@ -170,5 +182,4 @@ public sealed class EntityManager
                 HasComponent<T3>(entity))
             .ToList();
     }
-    
 }

@@ -42,6 +42,30 @@ public class SystemScheduler
     }
 
     /// <summary>
+    /// <para>Whether a certain system is activated</para>
+    /// <para>某个系统是否是激活的</para>
+    /// </summary>
+    /// <typeparam name="T"></typeparam>
+    /// <returns></returns>
+    public bool Activate<T>() where T : System
+    {
+        var type = typeof(T);
+        lock (_sync)
+        {
+            foreach (var system in _activatedSystemList)
+            {
+                var systemType = system.GetType();
+                if (systemType == type)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// <para>Scan the given assemblies for systems.</para>
     /// <para>扫描指定程序集，创建其中所有系统。</para>
     /// </summary>
@@ -56,6 +80,7 @@ public class SystemScheduler
             {
                 continue;
             }
+
             _disabledSystemList.Add(system);
             LogCat.Info($"Register system: {type.FullName ?? type.Name}");
         }
@@ -68,7 +93,7 @@ public class SystemScheduler
     /// <para>Attach</para>
     /// <para>把世界上下文注入所有已注册的系统。</para>
     /// </summary>
-    public void Attach(WorldContext worldContext)
+    internal void Attach(WorldContext worldContext)
     {
         bool hasOldContext;
         lock (_sync)
@@ -139,7 +164,6 @@ public class SystemScheduler
     private static System? CreateSystem(Type type)
     {
         var typeName = type.FullName ?? type.Name;
-
         if (type.IsClass && type.GetConstructor(Type.EmptyTypes) is null)
         {
             LogCat.Error($"System has no public parameterless constructor: {typeName}");
@@ -180,7 +204,6 @@ public class SystemScheduler
             Attach(worldContext);
         }
 
-        var entityManager = worldContext.EntityManager;
         var activated = new List<System>();
         var deactivated = new List<System>();
 
@@ -191,7 +214,7 @@ public class SystemScheduler
             for (var i = 0; i < _disabledSystemList.Count;)
             {
                 var system = _disabledSystemList[i];
-                if (!AreDependenciesSatisfied(system, entityManager))
+                if (!AreDependenciesSatisfied(system, worldContext))
                 {
                     i++;
                     continue;
@@ -205,7 +228,7 @@ public class SystemScheduler
             for (var i = 0; i < _activatedSystemList.Count;)
             {
                 var system = _activatedSystemList[i];
-                if (AreDependenciesSatisfied(system, entityManager))
+                if (AreDependenciesSatisfied(system, worldContext))
                 {
                     i++;
                     continue;
@@ -260,11 +283,17 @@ public class SystemScheduler
     /// <para>Whether every dependent component type of the system exists in the world.</para>
     /// <para>系统依赖的每种组件是否都存在于世界中。</para>
     /// </summary>
-    private static bool AreDependenciesSatisfied(System system, EntityManager entityManager)
+    private static bool AreDependenciesSatisfied(System system, WorldContext worldContext)
     {
         var dependentComponents = system.GetDependentComponents();
-        return dependentComponents == null ||
-               dependentComponents.All(componentType => entityManager.CountComponents(componentType) > 0);
+        if (dependentComponents.Count == 0)
+        {
+            return true;
+        }
+
+        return worldContext.GetLoadedDimensions().Any(loadedDimension =>
+            dependentComponents.All(dependentComponentType =>
+                loadedDimension.EntityManager.CountComponents(dependentComponentType) > 0));
     }
 
     private static string GetSystemName(System system)

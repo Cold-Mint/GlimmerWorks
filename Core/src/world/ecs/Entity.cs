@@ -14,8 +14,15 @@ public sealed class Entity
     /// </summary>
     internal ArchEntity Handle { get; }
 
-    internal Entity(ArchEntity handle)
+    /// <summary>
+    /// <para>LoadedDimension</para>
+    /// <para>获取实体所在的维度</para>
+    /// </summary>
+    public LoadedDimension LoadedDimension { get; }
+
+    internal Entity(ArchEntity handle, LoadedDimension loadedDimension)
     {
         Handle = handle;
+        LoadedDimension = loadedDimension;
     }
 }

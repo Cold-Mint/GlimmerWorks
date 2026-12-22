@@ -21,6 +21,10 @@ public static partial class StringExtensions
     /// <returns></returns>
     public static bool WildcardMatch(this string str, string wildcard)
     {
+        if (string.IsNullOrWhiteSpace(wildcard))
+        {
+            return false;
+        }
         return Regex.IsMatch(str, "^" + Regex.Escape(wildcard)
             .Replace(@"\*", ".*")
             .Replace(@"\?", ".") + "$", RegexOptions.IgnoreCase);

@@ -2,18 +2,24 @@ using GlimmerWorks.Core.Contexts;
 
 namespace GlimmerWorks.Core.World.Ecs;
 
+/// <summary>
+/// <para>For system classes that inherit from this class, if they are not under the Core assembly, then the class and the constructor must be declared as public.</para>
+/// <para>继承自此类的系统类，如果不再Core程序集下，那么必须设置public修饰的类，和构造函数。</para>
+/// </summary>
 public abstract class System
 {
     protected WorldContext? WorldContext { get; private set; }
+
+    protected readonly List<Type> DependentComponents = new();
 
     /// <summary>
     /// <para>DependentComponents</para>
     /// <para>依赖那些类型的组建</para>
     /// </summary>
     /// <returns></returns>
-    public virtual IReadOnlyList<Type>? GetDependentComponents()
+    public IReadOnlyList<Type> GetDependentComponents()
     {
-        return null;
+        return DependentComponents;
     }
 
     /// <summary>

@@ -1,9 +1,8 @@
-using System.Text;
-using GlimmerWorks.Core.Mods.Resources;
+using System.Reflection;
+using GlimmerWorks.Core.Attributes;
 using GlimmerWorks.Core.Vfs;
 using JetBrains.Annotations;
 using Tomlyn.Serialization;
-using AppContext = GlimmerWorks.Core.Contexts.AppContext;
 
 namespace GlimmerWorks.Core.Mods;
 
@@ -28,53 +27,28 @@ public class Resource
 
     [UsedImplicitly]
     [TomlPropertyName("display_name")]
-    public ResourceRef DisplayName { get; set; } = new();
-
-    public virtual string GetDisplayName(AppContext appContext)
-    {
-        var stringResources = appContext.DataRepository.Get<StringResource>(DisplayName);
-        if (stringResources == null)
-        {
-            return $"{PackId}:{ResourceId}";
-        }
-
-        return stringResources.Value;
-    }
+    public ResourceRef? DisplayName { get; set; }
 
     /// <summary>
-    /// <para>GetUniqueId</para>
-    /// <para>获取唯一Id</para>
+    /// <para>Convert to resource reference</para>
+    /// <para>转为资源引用</para>
     /// </summary>
-    /// <typeparam name="T"></typeparam>
     /// <returns></returns>
-    public string GetUniqueId<T>() where T : Resource
+    public ResourceRef? ToResourceRef()
     {
-        var stringBuilder = new StringBuilder();
-        stringBuilder.Append(typeof(T).Name);
-        stringBuilder.Append(':');
-        stringBuilder.Append(PackId);
-        stringBuilder.Append(':');
-        stringBuilder.Append(ResourceId);
-        return stringBuilder.ToString();
-    }
-
-    public bool Filter(AppContext appContext, string keyString)
-    {
-        if (ResourceId.Contains(keyString))
+        var actualType = GetType();
+        var dataPackResourceAttribute =
+            actualType.GetCustomAttribute<DataPackResourceAttribute>();
+        if (dataPackResourceAttribute is not { ExportResourceReferences: true })
         {
-            return true;
+            return null;
         }
 
-        if (PackId.Contains(keyString))
+        return new ResourceRef
         {
-            return true;
-        }
-
-        if (GetDisplayName(appContext).Contains(keyString))
-        {
-            return true;
-        }
-
-        return false;
+            ResourceId = ResourceId,
+            TargetPackId = PackId,
+            ResourceType = actualType.Name
+        };
     }
 }

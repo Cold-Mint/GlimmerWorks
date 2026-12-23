@@ -1,3 +1,4 @@
+using GlimmerWorks.Core.World;
 using GlimmerWorks.Core.World.Ecs.components;
 using JetBrains.Annotations;
 
@@ -10,6 +11,8 @@ namespace GlimmerWorks.CoreTests;
 [UsedImplicitly]
 public class TestMoveSystem : Core.World.Ecs.System
 {
+    private readonly List<LoadedDimension> _loadedDimensions = [];
+
     public TestMoveSystem()
     {
         DependentComponents.Add(typeof(PositionComponent));
@@ -22,7 +25,8 @@ public class TestMoveSystem : Core.World.Ecs.System
             return;
         }
 
-        foreach (var loadedDimension in WorldContext.GetLoadedDimensions())
+        WorldContext.Archive.ListLoadedDimensions(_loadedDimensions);
+        foreach (var loadedDimension in _loadedDimensions)
         {
             var entities = loadedDimension.EntityManager.GetEntitiesWithComponent<PositionComponent>();
             foreach (var entity in entities)

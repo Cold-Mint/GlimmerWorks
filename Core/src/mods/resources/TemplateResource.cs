@@ -1,5 +1,4 @@
 using GlimmerWorks.Core.Attributes;
-using GlimmerWorks.Core.Mods;
 using JetBrains.Annotations;
 
 namespace GlimmerWorks.Core.Mods.Resources;

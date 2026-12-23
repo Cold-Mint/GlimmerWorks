@@ -1,3 +1,4 @@
+using GlimmerWorks.Core;
 using GlimmerWorks.Core.Archive;
 using GlimmerWorks.Core.Extensions;
 using GlimmerWorks.Core.Vfs;
@@ -38,7 +39,7 @@ public class ArchiveTests
             //检查清单文件
             Assert.True(appContext.VirtualFileSystem.FileExists(
                 new VirtualPath(appContext.Config.ArchivePath.SplitPath()).Combine(archive.ArchiveManifest.Uuid,
-                    ArchiveManager.ArchiveManifestFileName)));
+                    Constant.ArchiveManifestFileName)));
         }
         finally
         {

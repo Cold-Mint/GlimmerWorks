@@ -16,12 +16,12 @@ public class CacheManager
     ///<para>修改版本号会让旧缓存失效。</para>
     /// </remarks>
     private const long CacheCode = 1;
-    
+
     private CacheManifest _manifest = new()
     {
         CacheCode = CacheCode
     };
-    
+
     /// <summary>
     /// <para>Read the list file stored in the cache</para>
     /// <para>读取缓存的清单文件</para>
@@ -167,7 +167,7 @@ public class CacheManager
             cacheType, .. typedCacheKey.SplitPath()
         ]);
     }
-    
+
     /// <summary>
     /// <para>WriteCacheManifest</para>
     /// <para>写入缓存清单文件</para>
@@ -188,7 +188,7 @@ public class CacheManager
     /// <returns></returns>
     private static VirtualPath GetCacheManifestPath(string cachePath)
     {
-        return new VirtualPath([.. cachePath.SplitPath(), "manifest.bin"]);
+        return new VirtualPath([.. cachePath.SplitPath(), Constant.CacheManifestFileName]);
     }
 
     /// <summary>

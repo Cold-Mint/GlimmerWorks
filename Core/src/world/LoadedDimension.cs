@@ -1,7 +1,5 @@
 using GlimmerWorks.Core.Math;
-using GlimmerWorks.Core.Mods.Resources;
 using GlimmerWorks.Core.World.Ecs;
-using GlimmerWorks.Core.World.Ecs.terrains;
 
 namespace GlimmerWorks.Core.World;
 
@@ -26,30 +24,14 @@ public class LoadedDimension
     public HashSet<TerrainVertexVector> TerrainVertexVectors { get; } = [];
 
     /// <summary>
-    /// <para>Holds a terrain list within the dimension</para>
-    /// <para>维度内持有地形列表</para>
+    /// <para>DimensionManifest</para>
+    /// <para>维度清单文件</para>
     /// </summary>
-    private List<Terrain> _terrains = [];
+    public DimensionManifest DimensionManifest { get; }
 
-    /// <summary>
-    /// <para>DimensionResource</para>
-    /// <para>维度资源</para>
-    /// </summary>
-    private DimensionResource DimensionResource { get; }
-
-    internal LoadedDimension(DimensionResource dimensionResource)
+    internal LoadedDimension(DimensionManifest dimensionManifest)
     {
-        DimensionResource = dimensionResource;
+        DimensionManifest = dimensionManifest;
         EntityManager = new EntityManager(this);
-    }
-
-    /// <summary>
-    /// <para>LoadChunk</para>
-    /// <para>加载区块</para>
-    /// </summary>
-    /// <param name="chunkVertexVector"></param>
-    public void LoadChunk(ChunkVertexVector chunkVertexVector)
-    {
-        chunkVertexVector.ToTerrainVertex();
     }
 }

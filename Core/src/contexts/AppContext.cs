@@ -4,6 +4,7 @@ using GlimmerWorks.Core.Mods.Packs;
 using GlimmerWorks.Core.Tick;
 using GlimmerWorks.Core.Vfs;
 using GlimmerWorks.Core.Vfs.Providers;
+using GlimmerWorks.Core.Workers;
 
 namespace GlimmerWorks.Core.Contexts;
 
@@ -22,6 +23,8 @@ public class AppContext
     public DataRepository DataRepository { get; }
 
     public DataPackManager DataPackManager { get; }
+
+    public BackgroundTaskWorker BackgroundTaskWorker { get; } = new();
 
     public GameTick GameTick { get; set; } = new();
 

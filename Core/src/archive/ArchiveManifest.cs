@@ -10,11 +10,10 @@ namespace GlimmerWorks.Core.Archive;
 public sealed partial class ArchiveManifest
 {
     public string Uuid { get; set; } = Guid.NewGuid().ToString();
-    public int GameCode { get; set; } = 1;
+    public int GameCode { get; set; } = Constant.GameCode;
     public string WorldName { get; set; } = string.Empty;
     public int Seed { get; set; }
-    public int Width { get; set; } = 120000;
-    public int Height { get; set; } = 512;
+  
     public long CreatedAtTicks { get; set; }
     public long UpdatedAtTicks { get; set; }
 }

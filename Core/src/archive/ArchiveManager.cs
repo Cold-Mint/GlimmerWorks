@@ -12,7 +12,6 @@ namespace GlimmerWorks.Core.Archive;
 public class ArchiveManager
 {
     private readonly Dictionary<string, Archive> _archiveDictionary = new();
-    public const string ArchiveManifestFileName = "manifest.bin";
     public int Count => _archiveDictionary.Count;
 
     private readonly AppContext _appContext;
@@ -57,7 +56,7 @@ public class ArchiveManager
                 continue;
             }
 
-            LoadArchivesFromPath(new VirtualPath(path.Path).Combine(ArchiveManifestFileName));
+            LoadArchivesFromPath(new VirtualPath(path.Path).Combine(Constant.ArchiveManifestFileName));
         }
     }
 
@@ -113,7 +112,7 @@ public class ArchiveManager
     /// <returns></returns>
     public Archive CreateArchive(ArchiveManifest archiveManifest)
     {
-        var archive = new Archive(GetArchivePath(archiveManifest.Uuid), archiveManifest);
+        var archive = new Archive(_appContext, GetArchivePath(archiveManifest.Uuid), archiveManifest);
         _archiveDictionary[archiveManifest.Uuid] = archive;
         return archive;
     }
@@ -133,7 +132,7 @@ public class ArchiveManager
                 return false;
             }
 
-            _appContext.VirtualFileSystem.WriteMemoryPack(virtualPath.Combine(ArchiveManifestFileName),
+            _appContext.VirtualFileSystem.WriteMemoryPack(virtualPath.Combine(Constant.ArchiveManifestFileName),
                 archive.ArchiveManifest);
             return true;
         }
@@ -164,6 +163,7 @@ public class ArchiveManager
         {
             return _appContext.VirtualFileSystem.Delete(GetArchivePath(uuid));
         }
+
         return false;
     }
 }

@@ -13,6 +13,8 @@ namespace GlimmerWorks.Core.World.Ecs;
 /// </summary>
 public class SystemScheduler
 {
+    private readonly List<LoadedDimension> _loadedDimensions = [];
+
     /// <summary>
     /// <para>System List</para>
     /// <para>系统列表</para>
@@ -283,15 +285,15 @@ public class SystemScheduler
     /// <para>Whether every dependent component type of the system exists in the world.</para>
     /// <para>系统依赖的每种组件是否都存在于世界中。</para>
     /// </summary>
-    private static bool AreDependenciesSatisfied(System system, WorldContext worldContext)
+    private bool AreDependenciesSatisfied(System system, WorldContext worldContext)
     {
         var dependentComponents = system.GetDependentComponents();
         if (dependentComponents.Count == 0)
         {
             return true;
         }
-
-        return worldContext.GetLoadedDimensions().Any(loadedDimension =>
+        worldContext.Archive.ListLoadedDimensions(_loadedDimensions);
+        return _loadedDimensions.Any(loadedDimension =>
             dependentComponents.All(dependentComponentType =>
                 loadedDimension.EntityManager.CountComponents(dependentComponentType) > 0));
     }

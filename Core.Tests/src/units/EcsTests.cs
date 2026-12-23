@@ -1,6 +1,7 @@
 using GlimmerWorks.Core.Archive;
 using GlimmerWorks.Core.Contexts;
 using GlimmerWorks.Core.Extensions;
+using GlimmerWorks.Core.Mods;
 using GlimmerWorks.Core.Mods.Resources;
 using GlimmerWorks.Core.Tick;
 using GlimmerWorks.Core.Vfs;
@@ -21,19 +22,23 @@ public class EcsTests
     /// <para>测试组件的增加和删除</para>
     /// </summary>
     [Fact]
-    public void AddAndRemoveComponents()
+    public async Task AddAndRemoveComponents()
     {
         var appContext = new AppContext();
-        var archiveManifest = new ArchiveManifest()
+        await appContext.DataPackManager.ScanAndLoad(
+            new VirtualPath(appContext.Config.DataPackPath.SplitPath()));
+        var archiveManifest = new ArchiveManifest
         {
             WorldName = "test"
         };
         var archive = appContext.ArchiveManager.CreateArchive(archiveManifest);
         var worldContext = new WorldContext(appContext, archive);
+
         var dimensionResource = appContext.DataRepository.FirstOrDefaultResources<DimensionResource>();
         Assert.NotNull(dimensionResource);
-        var uniqueId = worldContext.LoadDimension(dimensionResource);
-        var loadedDimension = worldContext.GetDimension(uniqueId);
+        var resourceRef = dimensionResource.ToResourceRef();
+        Assert.NotNull(resourceRef);
+        var loadedDimension = worldContext.Archive.CreateDimension(resourceRef);
         Assert.NotNull(loadedDimension);
         var entity = loadedDimension.EntityManager.CreateEntity();
         ref var positionComponent = ref loadedDimension.EntityManager.AddComponent<PositionComponent>(entity);
@@ -80,8 +85,9 @@ public class EcsTests
         var worldContext = new WorldContext(appContext, archive);
         var dimensionResource = appContext.DataRepository.FirstOrDefaultResources<DimensionResource>();
         Assert.NotNull(dimensionResource);
-        var uniqueId = worldContext.LoadDimension(dimensionResource);
-        var loadedDimension = worldContext.GetDimension(uniqueId);
+        var resourceRef = dimensionResource.ToResourceRef();
+        Assert.NotNull(resourceRef);
+        var loadedDimension = worldContext.Archive.CreateDimension(resourceRef);
         Assert.NotNull(loadedDimension);
         var entity = loadedDimension.EntityManager.CreateEntity();
         ref var positionComponent = ref loadedDimension.EntityManager.AddComponent<PositionComponent>(entity);
@@ -128,8 +134,9 @@ public class EcsTests
         var worldContext = new WorldContext(appContext, archive);
         var dimensionResource = appContext.DataRepository.FirstOrDefaultResources<DimensionResource>();
         Assert.NotNull(dimensionResource);
-        var uniqueId = worldContext.LoadDimension(dimensionResource);
-        var loadedDimension = worldContext.GetDimension(uniqueId);
+        var resourceRef = dimensionResource.ToResourceRef();
+        Assert.NotNull(resourceRef);
+        var loadedDimension = worldContext.Archive.CreateDimension(resourceRef);
         Assert.NotNull(loadedDimension);
         try
         {
@@ -171,8 +178,9 @@ public class EcsTests
         var worldContext = new WorldContext(appContext, archive);
         var dimensionResource = appContext.DataRepository.FirstOrDefaultResources<DimensionResource>();
         Assert.NotNull(dimensionResource);
-        var uniqueId = worldContext.LoadDimension(dimensionResource);
-        var loadedDimension = worldContext.GetDimension(uniqueId);
+        var resourceRef = dimensionResource.ToResourceRef();
+        Assert.NotNull(resourceRef);
+        var loadedDimension = worldContext.Archive.CreateDimension(resourceRef);
         Assert.NotNull(loadedDimension);
         var entity = loadedDimension.EntityManager.CreateEntity();
         ref var positionComponent = ref loadedDimension.EntityManager.AddComponent<PositionComponent>(entity);
@@ -218,25 +226,26 @@ public class EcsTests
         var worldContext = new WorldContext(appContext, archive);
         var primitiveDimensionResource = appContext.DataRepository.FirstOrDefaultResources<DimensionResource>();
         Assert.NotNull(primitiveDimensionResource);
-        var primitiveUniqueId = worldContext.LoadDimension(primitiveDimensionResource);
-        var primitiveDimension = worldContext.GetDimension(primitiveUniqueId);
+        var primitiveDimensionResourceRef = primitiveDimensionResource.ToResourceRef();
+        Assert.NotNull(primitiveDimensionResourceRef);
+        var primitiveDimension = worldContext.Archive.CreateDimension(primitiveDimensionResourceRef);
         Assert.NotNull(primitiveDimension);
         var entity = primitiveDimension.EntityManager.CreateEntity();
         primitiveDimension.EntityManager.AddComponent<ChunkKeepAliveComponent>(entity);
         //Create a new dimension for a test
         //创建一个测试的新维度
-        var testUniqueId = worldContext.LoadDimension(new DimensionResource()
+        var testDimension = worldContext.Archive.CreateDimension(new ResourceRef
         {
-            PackId = "test",
+            TargetPackId = "test",
+            ResourceType = "dimension",
             ResourceId = "test"
         });
-        var testDimension = worldContext.GetDimension(testUniqueId);
         Assert.NotNull(testDimension);
         var testEntity = testDimension.EntityManager.CreateEntity();
         testDimension.EntityManager.AddComponent<PositionComponent>(testEntity);
         testDimension.EntityManager.AddComponent<ChunkKeepAliveComponent>(testEntity);
-        Assert.Throws<InvalidOperationException>(
-            () => testDimension.EntityManager.GetComponent<ChunkKeepAliveComponent>(entity));
+        Assert.Throws<InvalidOperationException>(() =>
+            testDimension.EntityManager.GetComponent<ChunkKeepAliveComponent>(entity));
         try
         {
             await ticked.Task.WaitAsync(TimeSpan

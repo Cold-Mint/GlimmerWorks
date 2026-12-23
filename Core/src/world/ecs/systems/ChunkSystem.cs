@@ -1,3 +1,4 @@
+using GlimmerWorks.Core.Contexts;
 using GlimmerWorks.Core.Math;
 using GlimmerWorks.Core.World.Ecs.components;
 using JetBrains.Annotations;
@@ -11,48 +12,47 @@ namespace GlimmerWorks.Core.World.Ecs.Systems;
 [UsedImplicitly]
 internal class ChunkSystem : System
 {
+    private readonly List<LoadedDimension> _loadedDimensions = [];
+
     public ChunkSystem()
     {
         DependentComponents.Add(typeof(PositionComponent));
         DependentComponents.Add(typeof(ChunkKeepAliveComponent));
     }
 
-    /// <summary>
-    /// <para>UpdateVertexVectors</para>
-    /// <para>更新活跃的区块和地形的顶点坐标</para>
-    /// </summary>
-    private void UpdateVertexVectors()
+    public override void OnTick(long deltaMs, long globalTick)
     {
         if (WorldContext == null)
         {
             return;
         }
 
-        foreach (var loadedDimension in WorldContext.GetLoadedDimensions())
+        WorldContext.Archive.ListLoadedDimensions(_loadedDimensions);
+        foreach (var loadedDimension in _loadedDimensions)
         {
-            var entities = loadedDimension.EntityManager
-                .GetEntitiesWithComponents<PositionComponent, ChunkKeepAliveComponent>();
-            foreach (var entity in entities)
-            {
-                ref var chunkKeepAliveComponent =
-                    ref loadedDimension.EntityManager.GetComponent<ChunkKeepAliveComponent>(entity);
-                ref var positionComponent =
-                    ref loadedDimension.EntityManager.GetComponent<PositionComponent>(entity);
-                var baseRect = chunkKeepAliveComponent.Rect;
-                var position = positionComponent.Position;
-                var rect = baseRect with
-                {
-                    X = baseRect.X + position.X,
-                    Y = baseRect.Y + position.Y,
-                };
-                CoordinateConverter.CoveredChunks(rect, loadedDimension.ChunkVertexHashSet);
-                CoordinateConverter.CoveredTerrains(rect, loadedDimension.TerrainVertexVectors);
-            }
+            HandleDimension(WorldContext, loadedDimension);
         }
     }
 
-    public override void OnTick(long deltaMs, long globalTick)
+    private void HandleDimension(WorldContext worldContext, LoadedDimension loadedDimension)
     {
-        UpdateVertexVectors();
+        var entities = loadedDimension.EntityManager
+            .GetEntitiesWithComponents<PositionComponent, ChunkKeepAliveComponent>();
+        foreach (var entity in entities)
+        {
+            ref var chunkKeepAliveComponent =
+                ref loadedDimension.EntityManager.GetComponent<ChunkKeepAliveComponent>(entity);
+            ref var positionComponent =
+                ref loadedDimension.EntityManager.GetComponent<PositionComponent>(entity);
+            var baseRect = chunkKeepAliveComponent.Rect;
+            var position = positionComponent.Position;
+            var rect = baseRect with
+            {
+                X = baseRect.X + position.X,
+                Y = baseRect.Y + position.Y,
+            };
+            CoordinateConverter.CoveredChunks(rect, loadedDimension.ChunkVertexHashSet);
+            CoordinateConverter.CoveredTerrains(rect, loadedDimension.TerrainVertexVectors);
+        }
     }
 }

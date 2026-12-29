@@ -118,29 +118,6 @@ public class ArchiveManager
     }
 
     /// <summary>
-    /// <para>Save</para>
-    /// <para>保存存档</para>
-    /// </summary>
-    /// <param name="uuid"></param>
-    public bool Save(string uuid)
-    {
-        if (_archiveDictionary.TryGetValue(uuid, out var archive))
-        {
-            var virtualPath = GetArchivePath(uuid);
-            if (!_appContext.VirtualFileSystem.Mkdir(virtualPath))
-            {
-                return false;
-            }
-
-            _appContext.VirtualFileSystem.WriteMemoryPack(virtualPath.Combine(Constant.ArchiveManifestFileName),
-                archive.ArchiveManifest);
-            return true;
-        }
-
-        return false;
-    }
-
-    /// <summary>
     /// <para>GetArchivePath</para>
     /// <para>获取存档路径</para>
     /// </summary>

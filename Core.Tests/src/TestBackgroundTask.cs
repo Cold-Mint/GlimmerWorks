@@ -16,9 +16,10 @@ public class TestBackgroundTask : BackgroundTask
     {
         return _number;
     }
-    
-    public override void Execute()
+
+    public override bool Execute()
     {
         _number++;
+        return true;
     }
 }

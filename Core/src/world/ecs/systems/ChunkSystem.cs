@@ -1,4 +1,3 @@
-using GlimmerWorks.Core.Contexts;
 using GlimmerWorks.Core.Math;
 using GlimmerWorks.Core.World.Ecs.components;
 using JetBrains.Annotations;
@@ -30,14 +29,16 @@ internal class ChunkSystem : System
         WorldContext.Archive.ListLoadedDimensions(_loadedDimensions);
         foreach (var loadedDimension in _loadedDimensions)
         {
-            HandleDimension(WorldContext, loadedDimension);
+            HandleDimension(loadedDimension);
         }
     }
 
-    private void HandleDimension(WorldContext worldContext, LoadedDimension loadedDimension)
+    private void HandleDimension(LoadedDimension loadedDimension)
     {
+        loadedDimension.TerrainManager.BeginTick();
         var entities = loadedDimension.EntityManager
             .GetEntitiesWithComponents<PositionComponent, ChunkKeepAliveComponent>();
+        loadedDimension.ChunkVertexHashSet.Clear();
         foreach (var entity in entities)
         {
             ref var chunkKeepAliveComponent =
@@ -52,7 +53,13 @@ internal class ChunkSystem : System
                 Y = baseRect.Y + position.Y,
             };
             CoordinateConverter.CoveredChunks(rect, loadedDimension.ChunkVertexHashSet);
-            CoordinateConverter.CoveredTerrains(rect, loadedDimension.TerrainVertexVectors);
         }
+
+        foreach (var chunkVertexVector in loadedDimension.ChunkVertexHashSet)
+        {
+            loadedDimension.TerrainManager.LoadTerrainBlock(chunkVertexVector.ToTerrainVertex());
+        }
+
+        loadedDimension.TerrainManager.ClearInactiveTerrain();
     }
 }

@@ -2,6 +2,7 @@ using GlimmerWorks.Core;
 using GlimmerWorks.Core.Archive;
 using GlimmerWorks.Core.Extensions;
 using GlimmerWorks.Core.Vfs;
+using GlimmerWorks.Core.Workers;
 using Xunit;
 using AppContext = GlimmerWorks.Core.Contexts.AppContext;
 
@@ -24,17 +25,30 @@ public class ArchiveTests
     /// <para>创建存档后，保存存档应该正确的生成文件</para>
     /// </summary>
     [Fact]
-    public void LocalFileShouldAlsoBeCreated()
+    public async Task LocalFileShouldAlsoBeCreated()
     {
         var appContext = new AppContext();
         var manifest = new ArchiveManifest
         {
             WorldName = "test"
         };
+        appContext.BackgroundTaskWorker.SetScheduler(new StandardBackgroundTaskScheduler());
         var archive = appContext.ArchiveManager.CreateArchive(manifest);
         try
         {
-            Assert.True(appContext.ArchiveManager.Save(archive.ArchiveManifest.Uuid));
+            var backgroundTask = archive.PushSaveAllTask();
+            Assert.NotNull(backgroundTask);
+            var ticked = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            backgroundTask.OnTaskStatusChanged += (task, status) =>
+            {
+                if (status == BackgroundTaskStatus.Completed)
+                {
+                    ticked.TrySetResult(true);
+                }
+            };
+            var result = await ticked.Task.WaitAsync(TimeSpan
+                .FromSeconds(5));
+            Assert.True(result);
             //Check Manifest file
             //检查清单文件
             Assert.True(appContext.VirtualFileSystem.FileExists(
@@ -44,6 +58,7 @@ public class ArchiveTests
         finally
         {
             appContext.ArchiveManager.DeleteArchive(archive.ArchiveManifest.Uuid);
+            appContext.BackgroundTaskWorker.Stop();
         }
     }
 }

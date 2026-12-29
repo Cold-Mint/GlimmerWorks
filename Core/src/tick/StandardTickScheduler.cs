@@ -7,16 +7,9 @@ public class StandardTickScheduler : ITickScheduler
     private readonly double _targetFrameMs;
     private long _lastTickStartTimestamp;
 
-    public StandardTickScheduler(int ticksPerSecond)
+    public StandardTickScheduler()
     {
-        if (ticksPerSecond <= 0)
-        {
-            //If the user sets an invalid value, write it as 25Tick.
-            //如果用户设置了非法值，那么写为25Tick。
-            ticksPerSecond = 25;
-        }
-
-        _targetFrameMs = 1000.0 / ticksPerSecond;
+        _targetFrameMs = 1000.0 / Constant.TicksPerSecond;
     }
 
     public void DoLoop(Func<bool> getRunning, Action<long, long> onTick)

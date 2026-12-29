@@ -36,7 +36,7 @@ public class TickTests
     public async Task TickCanAdd()
     {
         var appContext = new AppContext();
-        var scheduler = new StandardTickScheduler(appContext.Config.TicksPerSecond);
+        var scheduler = new StandardTickScheduler();
         var ticked = new TaskCompletionSource<long>(TaskCreationOptions.RunContinuationsAsynchronously);
         appContext.GameTick.SetTickScheduler(scheduler);
         appContext.GameTick.OnTick += (_, currentTick) =>

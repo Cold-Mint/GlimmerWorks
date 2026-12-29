@@ -56,7 +56,7 @@ public static class Constant
     /// <para>维度文件夹名（存档内）</para>
     /// </summary>
     public const string DimensionFolderName = "dimensions";
-    
+
     /// <summary>
     /// <para>DimensionManifestFileName</para>
     /// <para>维度清单文件</para>
@@ -69,25 +69,33 @@ public static class Constant
     /// </summary>
     public const string CacheManifestFileName = "cacheManifest.bin";
 
-    
     /// <summary>
     /// <para>Critical</para>
     /// <para>紧急任务</para>
     /// </summary>
     public const int BackgroundTaskScoreCritical = 12288;
+
     /// <summary>
     /// <para>High</para>
     /// <para>高优先级任务</para>
     /// </summary>
     public const int BackgroundTaskScoreHigh = 8192;
+
     /// <summary>
     /// <para>Normal</para>
     /// <para>普通优先级任务</para>
     /// </summary>
     public const int BackgroundTaskScoreNormal = 4096;
+
     /// <summary>
     /// <para>Low</para>
     /// <para>低优先级任务</para>
     /// </summary>
     public const int BackgroundTaskScoreLow = 0;
+
+    /// <summary>
+    /// <para>TicksPerSecond</para>
+    /// <para>每秒Tick数</para>
+    /// </summary>
+    public const int TicksPerSecond = 25;
 }

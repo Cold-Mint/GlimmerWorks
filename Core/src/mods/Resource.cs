@@ -22,12 +22,18 @@ public class Resource
     [TomlPropertyName("resource_id")]
     public string ResourceId { get; set; } = ResourceIdPlaceholder;
 
-    public string PackId { get; set; } = string.Empty;
+    public string PackId { get; private set; } = string.Empty;
     public VirtualPath? VirtualPath { get; set; }
 
     [UsedImplicitly]
     [TomlPropertyName("display_name")]
     public ResourceRef? DisplayName { get; set; }
+
+    public virtual void AfterCreate(string packId)
+    {
+        PackId = packId;
+        DisplayName?.RequesterPackId = packId;
+    }
 
     /// <summary>
     /// <para>Convert to resource reference</para>
@@ -48,7 +54,7 @@ public class Resource
         {
             ResourceId = ResourceId,
             TargetPackId = PackId,
-            ResourceType = actualType.Name
+            ResourceType = dataPackResourceAttribute.ResourceType
         };
     }
 }

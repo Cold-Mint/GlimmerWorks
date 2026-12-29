@@ -184,7 +184,7 @@ public abstract class BasePack(
     /// <returns></returns>
     private bool RegisterResource(Resource resource)
     {
-        resource.PackId = manifest.Id;
+        resource.AfterCreate(manifest.Id);
         if (resource is not TemplateResource && !resource.ResourceId.IsSnakeCase())
         {
             OnMessage?.Invoke(new PackMessage(

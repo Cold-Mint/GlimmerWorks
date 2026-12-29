@@ -148,7 +148,7 @@ public class FastNoiseLite
     /// <summary>
     /// Create new FastNoise object with optional seed
     /// </summary>
-    public FastNoiseLite(int seed = 1337)
+    internal FastNoiseLite(int seed = 1337)
     {
         SetSeed(seed);
     }

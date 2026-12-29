@@ -18,26 +18,20 @@ public class BackgroundTaskWorkerTests
     [Fact]
     public async Task CanAddTask()
     {
-        var appContext = new AppContext();
-        try
+        var testBackgroundTask = new TestBackgroundTask();
+        await RunWorkerAsync(scheduler =>
         {
-            var standardBackgroundTaskScheduler = new StandardBackgroundTaskScheduler();
-            var testBackgroundTask = new TestBackgroundTask();
-            standardBackgroundTaskScheduler.AddTask(testBackgroundTask);
+            scheduler.AddTask(testBackgroundTask);
             //Repeated addition should throw an exception.
             //重复添加应该抛出异常。
             Assert.Throws<InvalidOperationException>(() =>
             {
-                standardBackgroundTaskScheduler.AddTask(testBackgroundTask);
+                scheduler.AddTask(testBackgroundTask);
             });
-            appContext.BackgroundTaskWorker.SetScheduler(standardBackgroundTaskScheduler);
-            await Task.Delay(3);
-            Assert.True(testBackgroundTask.GetNumber() > 0);
-        }
-        finally
+        }, () =>
         {
-            appContext.BackgroundTaskWorker.Stop();
-        }
+            Assert.True(testBackgroundTask.GetNumber() > 0);
+        });
     }
 
     /// <summary>
@@ -47,31 +41,22 @@ public class BackgroundTaskWorkerTests
     [Fact]
     public async Task QueueExecute()
     {
-        var appContext = new AppContext();
-        try
+        var result = new List<int>();
+        var size = 10;
+        await RunWorkerAsync(scheduler =>
         {
-            var standardBackgroundTaskScheduler = new StandardBackgroundTaskScheduler();
-            var result = new List<int>();
-            var size = 10;
             for (var i = 0; i < size; i++)
             {
-                var queueBackgroundTask = new QueueBackgroundTask(i);
-                queueBackgroundTask.OnExecute += result.Add;
-                standardBackgroundTaskScheduler.AddTask(queueBackgroundTask);
+                scheduler.AddTask(CreateQueueTask(i, result));
             }
-
-            appContext.BackgroundTaskWorker.SetScheduler(standardBackgroundTaskScheduler);
-            await Task.Delay(3);
+        }, () =>
+        {
             Assert.Equal(size, result.Count);
             for (var i = 0; i < size; i++)
             {
                 Assert.Equal(i, result[i]);
             }
-        }
-        finally
-        {
-            appContext.BackgroundTaskWorker.Stop();
-        }
+        });
     }
 
     /// <summary>
@@ -81,16 +66,13 @@ public class BackgroundTaskWorkerTests
     [Fact]
     public async Task QueueSingularExecute()
     {
-        var appContext = new AppContext();
-        try
+        var result = new List<int>();
+        var size = 10;
+        await RunWorkerAsync(scheduler =>
         {
-            var standardBackgroundTaskScheduler = new StandardBackgroundTaskScheduler();
-            var result = new List<int>();
-            var size = 10;
             for (var i = 0; i < size; i++)
             {
-                var queueBackgroundTask = new QueueBackgroundTask(i);
-                queueBackgroundTask.OnExecute += result.Add;
+                var queueBackgroundTask = CreateQueueTask(i, result);
                 if (i % 2 == 0)
                 {
                     //even numbers
@@ -98,17 +80,16 @@ public class BackgroundTaskWorkerTests
                     queueBackgroundTask.TaskStatus = BackgroundTaskStatus.Cancelled;
                     Assert.Throws<InvalidOperationException>(() =>
                     {
-                        standardBackgroundTaskScheduler.AddTask(queueBackgroundTask);
+                        scheduler.AddTask(queueBackgroundTask);
                     });
                 }
                 else
                 {
-                    standardBackgroundTaskScheduler.AddTask(queueBackgroundTask);
+                    scheduler.AddTask(queueBackgroundTask);
                 }
             }
-
-            appContext.BackgroundTaskWorker.SetScheduler(standardBackgroundTaskScheduler);
-            await Task.Delay(3);
+        }, () =>
+        {
             Assert.Equal(size / 2, result.Count);
             for (var i = 0; i < size; i++)
             {
@@ -117,11 +98,7 @@ public class BackgroundTaskWorkerTests
                     Assert.Equal(i, result[i / 2]);
                 }
             }
-        }
-        finally
-        {
-            appContext.BackgroundTaskWorker.Stop();
-        }
+        });
     }
 
     /// <summary>
@@ -131,16 +108,13 @@ public class BackgroundTaskWorkerTests
     [Fact]
     public async Task QueuePriorityExecute()
     {
-        var appContext = new AppContext();
-        try
+        var result = new List<int>();
+        var size = 10;
+        await RunWorkerAsync(scheduler =>
         {
-            var standardBackgroundTaskScheduler = new StandardBackgroundTaskScheduler();
-            var result = new List<int>();
-            var size = 10;
             for (var i = 0; i < size; i++)
             {
-                var queueBackgroundTask = new QueueBackgroundTask(i);
-                queueBackgroundTask.OnExecute += result.Add;
+                var queueBackgroundTask = CreateQueueTask(i, result);
                 if (i < 3)
                 {
                     //Low
@@ -160,17 +134,51 @@ public class BackgroundTaskWorkerTests
                     queueBackgroundTask.Score = 0;
                 }
 
-                standardBackgroundTaskScheduler.AddTask(queueBackgroundTask);
+                scheduler.AddTask(queueBackgroundTask);
             }
-
-            appContext.BackgroundTaskWorker.SetScheduler(standardBackgroundTaskScheduler);
-            await Task.Delay(3);
+        }, () =>
+        {
             Assert.Equal(size, result.Count);
             int[] expected = [3, 4, 5, 6, 7, 8, 9, 0, 1, 2];
             for (var i = 0; i < size; i++)
             {
                 Assert.Equal(expected[i], result[i]);
             }
+        });
+    }
+
+    /// <summary>
+    /// <para>Create a queue task that records its execution index</para>
+    /// <para>创建一个记录执行序号的队列任务</para>
+    /// </summary>
+    /// <param name="index"></param>
+    /// <param name="result"></param>
+    /// <returns></returns>
+    private static QueueBackgroundTask CreateQueueTask(int index, List<int> result)
+    {
+        var queueBackgroundTask = new QueueBackgroundTask(index);
+        queueBackgroundTask.OnExecute += result.Add;
+        return queueBackgroundTask;
+    }
+
+    /// <summary>
+    /// <para>Run the background task worker with a configured scheduler</para>
+    /// <para>使用配置好的调度器运行后台任务工作线程</para>
+    /// </summary>
+    /// <param name="configure"></param>
+    /// <param name="verify"></param>
+    private static async Task RunWorkerAsync(
+        Action<StandardBackgroundTaskScheduler> configure,
+        Action verify)
+    {
+        var appContext = new AppContext();
+        try
+        {
+            var standardBackgroundTaskScheduler = new StandardBackgroundTaskScheduler();
+            configure(standardBackgroundTaskScheduler);
+            appContext.BackgroundTaskWorker.SetScheduler(standardBackgroundTaskScheduler);
+            await Task.Delay(3);
+            verify();
         }
         finally
         {

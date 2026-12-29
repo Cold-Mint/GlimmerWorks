@@ -277,7 +277,6 @@ public static class CoordinateConverter
     /// <returns></returns>
     public static void CoveredChunks(Rect rect, HashSet<ChunkVertexVector> chunkVertexHashSet)
     {
-        chunkVertexHashSet.Clear();
         if (rect.W <= 0 || rect.H <= 0)
         {
             return;
@@ -305,7 +304,6 @@ public static class CoordinateConverter
     /// <returns></returns>
     public static void CoveredTerrains(Rect rect, HashSet<TerrainVertexVector> terrainVertexHashSet)
     {
-        terrainVertexHashSet.Clear();
         if (rect.W <= 0 || rect.H <= 0)
         {
             return;

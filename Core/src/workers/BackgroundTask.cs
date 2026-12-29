@@ -44,5 +44,13 @@ public abstract class BackgroundTask
     public Action<BackgroundTask, BackgroundTaskStatus>? OnTaskStatusChanged { get; set; }
 
 
-    public abstract void Execute();
+    /// <summary>
+    /// <para>Execute</para>
+    /// <para>执行任务</para>
+    /// </summary>
+    /// <returns>
+    ///<para>Whether execution was successful</para>
+    ///<para>是否执行成功</para>
+    /// </returns>
+    public abstract bool Execute();
 }

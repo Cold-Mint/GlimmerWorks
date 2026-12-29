@@ -18,8 +18,9 @@ public class QueueBackgroundTask(int index) : BackgroundTask
         return Score;
     }
 
-    public override void Execute()
+    public override bool Execute()
     {
         OnExecute?.Invoke(index);
+        return true;
     }
 }

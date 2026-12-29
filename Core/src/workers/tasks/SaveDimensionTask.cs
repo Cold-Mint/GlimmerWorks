@@ -1,6 +1,6 @@
 using AppContext = GlimmerWorks.Core.Contexts.AppContext;
 
-namespace GlimmerWorks.Core.Workers.tasks;
+namespace GlimmerWorks.Core.Workers.Tasks;
 
 /// <summary>
 /// <para>SaveDimensionTask</para>
@@ -14,16 +14,21 @@ public class SaveDimensionTask(AppContext appContext, Archive.Archive archive, s
         return Constant.BackgroundTaskScoreHigh;
     }
 
-    public override void Execute()
+    public override bool Execute()
     {
         var loadedDimension = archive.GetLoadedDimension(dimensionInstanceName);
         if (loadedDimension == null)
         {
-            return;
+            return false;
         }
 
         var dimensionFolder = archive.GetDimensionFolder(dimensionInstanceName);
         var dimensionManifestFile = dimensionFolder.Combine(Constant.DimensionManifestFileName);
-        appContext.VirtualFileSystem.WriteMemoryPack(dimensionManifestFile, loadedDimension.DimensionManifest);
+        if (!appContext.VirtualFileSystem.Mkdir(dimensionFolder))
+        {
+            return false;
+        }
+
+        return appContext.VirtualFileSystem.WriteMemoryPack(dimensionManifestFile, loadedDimension.DimensionManifest);
     }
 }

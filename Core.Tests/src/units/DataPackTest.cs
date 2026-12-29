@@ -15,9 +15,7 @@ public class DataPackTest
     [Fact]
     public async Task ContainsAtLeastOneCoreDataPackage()
     {
-        var appContext = new AppContext();
-        var count = await appContext.DataPackManager.ScanAndLoad(
-            new VirtualPath(appContext.Config.BuiltInDataPackPath.SplitPath()), readOnly: true);
+        var (_, count) = await CreateLoadedAppContextAsync(builtIn: true, readOnly: true);
         Assert.True(count > 0);
     }
 
@@ -28,9 +26,7 @@ public class DataPackTest
     [Fact]
     public async Task AllBuiltInDataPackagesMustBeReadOnly()
     {
-        var appContext = new AppContext();
-        await appContext.DataPackManager.ScanAndLoad(
-            new VirtualPath(appContext.Config.BuiltInDataPackPath.SplitPath()), readOnly: true);
+        var (appContext, _) = await CreateLoadedAppContextAsync(builtIn: true, readOnly: true);
         var dataPacks = appContext.DataPackManager.GetPacks();
         foreach (var dataPack in dataPacks)
         {
@@ -45,9 +41,7 @@ public class DataPackTest
     [Fact]
     public async Task ContainsAtLeastOneTileResource()
     {
-        var appContext = new AppContext();
-        await appContext.DataPackManager.ScanAndLoad(
-            new VirtualPath(appContext.Config.BuiltInDataPackPath.SplitPath()), readOnly: true);
+        var (appContext, _) = await CreateLoadedAppContextAsync(builtIn: true, readOnly: true);
         Assert.NotNull(
             appContext.DataRepository.FirstOrDefaultResources<TileResource>(resource =>
                 resource.Hardness <= 0));
@@ -60,9 +54,7 @@ public class DataPackTest
     [Fact]
     public async Task ContainsAtLeastOneDataPackage()
     {
-        var appContext = new AppContext();
-        var count = await appContext.DataPackManager.ScanAndLoad(
-            new VirtualPath(appContext.Config.DataPackPath.SplitPath()));
+        var (_, count) = await CreateLoadedAppContextAsync(builtIn: false);
         Assert.True(count > 0);
     }
 
@@ -73,13 +65,29 @@ public class DataPackTest
     [Fact]
     public async Task ContainsAtLeastOneDimensionResource()
     {
-        var appContext = new AppContext();
-        await appContext.DataPackManager.ScanAndLoad(
-            new VirtualPath(appContext.Config.DataPackPath.SplitPath()));
+        var (appContext, _) = await CreateLoadedAppContextAsync(builtIn: false);
         Assert.NotNull(
             appContext.DataRepository.FirstOrDefaultResources<DimensionResource>(resource =>
                 resource.AllowAsStarting));
     }
-    
-    
+
+    /// <summary>
+    /// <para>Create an application context and load the specified data packs</para>
+    /// <para>创建应用上下文并加载指定的数据包</para>
+    /// </summary>
+    /// <param name="builtIn"></param>
+    /// <param name="readOnly"></param>
+    /// <returns></returns>
+    private static async Task<(AppContext AppContext, int Count)> CreateLoadedAppContextAsync(
+        bool builtIn,
+        bool readOnly = false)
+    {
+        var appContext = new AppContext();
+        var dataPackPath = builtIn
+            ? appContext.Config.BuiltInDataPackPath
+            : appContext.Config.DataPackPath;
+        var count = await appContext.DataPackManager.ScanAndLoad(
+            new VirtualPath(dataPackPath.SplitPath()), readOnly: readOnly);
+        return (appContext, count);
+    }
 }

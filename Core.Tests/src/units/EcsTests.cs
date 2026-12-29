@@ -1,10 +1,10 @@
 using GlimmerWorks.Core.Archive;
 using GlimmerWorks.Core.Contexts;
 using GlimmerWorks.Core.Extensions;
-using GlimmerWorks.Core.Mods;
 using GlimmerWorks.Core.Mods.Resources;
 using GlimmerWorks.Core.Tick;
 using GlimmerWorks.Core.Vfs;
+using GlimmerWorks.Core.World;
 using GlimmerWorks.Core.World.Ecs.components;
 using Xunit;
 using AppContext = GlimmerWorks.Core.Contexts.AppContext;
@@ -24,22 +24,8 @@ public class EcsTests
     [Fact]
     public async Task AddAndRemoveComponents()
     {
-        var appContext = new AppContext();
-        await appContext.DataPackManager.ScanAndLoad(
-            new VirtualPath(appContext.Config.DataPackPath.SplitPath()));
-        var archiveManifest = new ArchiveManifest
-        {
-            WorldName = "test"
-        };
-        var archive = appContext.ArchiveManager.CreateArchive(archiveManifest);
-        var worldContext = new WorldContext(appContext, archive);
-
-        var dimensionResource = appContext.DataRepository.FirstOrDefaultResources<DimensionResource>();
-        Assert.NotNull(dimensionResource);
-        var resourceRef = dimensionResource.ToResourceRef();
-        Assert.NotNull(resourceRef);
-        var loadedDimension = worldContext.Archive.CreateDimension(resourceRef);
-        Assert.NotNull(loadedDimension);
+        var worldContext = await CreateWorldContextAsync();
+        var loadedDimension = CreateLoadedDimension(worldContext);
         var entity = loadedDimension.EntityManager.CreateEntity();
         ref var positionComponent = ref loadedDimension.EntityManager.AddComponent<PositionComponent>(entity);
         positionComponent = new PositionComponent { Position = new(1, 2) };
@@ -64,37 +50,15 @@ public class EcsTests
     [Fact]
     public async Task SystemCanRun()
     {
-        var appContext = new AppContext();
-        await appContext.DataPackManager.ScanAndLoad(
-            new VirtualPath(appContext.Config.DataPackPath.SplitPath()));
-        var ticked = new TaskCompletionSource<long>(TaskCreationOptions.RunContinuationsAsynchronously);
-        appContext.GameTick.SetTickScheduler(new StandardTickScheduler(appContext.Config.TicksPerSecond));
-        appContext.GameTick.OnTick += (_, currentTick) =>
-        {
-            if (currentTick > 3)
-            {
-                ticked.TrySetResult(currentTick);
-            }
-        };
-        appContext.GameTick.Start();
-        var archiveManifest = new ArchiveManifest
-        {
-            WorldName = "test"
-        };
-        var archive = appContext.ArchiveManager.CreateArchive(archiveManifest);
-        var worldContext = new WorldContext(appContext, archive);
-        var dimensionResource = appContext.DataRepository.FirstOrDefaultResources<DimensionResource>();
-        Assert.NotNull(dimensionResource);
-        var resourceRef = dimensionResource.ToResourceRef();
-        Assert.NotNull(resourceRef);
-        var loadedDimension = worldContext.Archive.CreateDimension(resourceRef);
-        Assert.NotNull(loadedDimension);
+        var worldContext = await CreateWorldContextAsync();
+        var ticked = StartGameTick(worldContext.AppContext);
+        var loadedDimension = CreateLoadedDimension(worldContext);
         var entity = loadedDimension.EntityManager.CreateEntity();
         ref var positionComponent = ref loadedDimension.EntityManager.AddComponent<PositionComponent>(entity);
         positionComponent.Position = positionComponent.Position with { X = 10 };
         try
         {
-            await ticked.Task.WaitAsync(TimeSpan
+            await ticked.WaitAsync(TimeSpan
                 .FromSeconds(5));
             var positionComponent2 = loadedDimension.EntityManager.GetComponent<PositionComponent>(entity);
             Assert.True(worldContext.SystemScheduler.Activate<TestMoveSystem>());
@@ -102,7 +66,7 @@ public class EcsTests
         }
         finally
         {
-            appContext.GameTick.Stop();
+            worldContext.AppContext.GameTick.Stop();
         }
     }
 
@@ -113,40 +77,18 @@ public class EcsTests
     [Fact]
     public async Task ComponentMissingSystemCannotRun()
     {
-        var appContext = new AppContext();
-        await appContext.DataPackManager.ScanAndLoad(
-            new VirtualPath(appContext.Config.DataPackPath.SplitPath()));
-        var ticked = new TaskCompletionSource<long>(TaskCreationOptions.RunContinuationsAsynchronously);
-        appContext.GameTick.SetTickScheduler(new StandardTickScheduler(appContext.Config.TicksPerSecond));
-        appContext.GameTick.OnTick += (_, currentTick) =>
-        {
-            if (currentTick > 3)
-            {
-                ticked.TrySetResult(currentTick);
-            }
-        };
-        appContext.GameTick.Start();
-        var archiveManifest = new ArchiveManifest
-        {
-            WorldName = "test"
-        };
-        var archive = appContext.ArchiveManager.CreateArchive(archiveManifest);
-        var worldContext = new WorldContext(appContext, archive);
-        var dimensionResource = appContext.DataRepository.FirstOrDefaultResources<DimensionResource>();
-        Assert.NotNull(dimensionResource);
-        var resourceRef = dimensionResource.ToResourceRef();
-        Assert.NotNull(resourceRef);
-        var loadedDimension = worldContext.Archive.CreateDimension(resourceRef);
-        Assert.NotNull(loadedDimension);
+        var worldContext = await CreateWorldContextAsync();
+        var ticked = StartGameTick(worldContext.AppContext);
+        CreateLoadedDimension(worldContext);
         try
         {
-            await ticked.Task.WaitAsync(TimeSpan
+            await ticked.WaitAsync(TimeSpan
                 .FromSeconds(5));
             Assert.False(worldContext.SystemScheduler.Activate<TestMoveSystem>());
         }
         finally
         {
-            appContext.GameTick.Stop();
+            worldContext.AppContext.GameTick.Stop();
         }
     }
 
@@ -157,44 +99,22 @@ public class EcsTests
     [Fact]
     public async Task ComponentMissingTwoSystemCannotRun()
     {
-        var appContext = new AppContext();
-        await appContext.DataPackManager.ScanAndLoad(
-            new VirtualPath(appContext.Config.DataPackPath.SplitPath()));
-        var ticked = new TaskCompletionSource<long>(TaskCreationOptions.RunContinuationsAsynchronously);
-        appContext.GameTick.SetTickScheduler(new StandardTickScheduler(appContext.Config.TicksPerSecond));
-        appContext.GameTick.OnTick += (_, currentTick) =>
-        {
-            if (currentTick > 3)
-            {
-                ticked.TrySetResult(currentTick);
-            }
-        };
-        appContext.GameTick.Start();
-        var archiveManifest = new ArchiveManifest
-        {
-            WorldName = "test"
-        };
-        var archive = appContext.ArchiveManager.CreateArchive(archiveManifest);
-        var worldContext = new WorldContext(appContext, archive);
-        var dimensionResource = appContext.DataRepository.FirstOrDefaultResources<DimensionResource>();
-        Assert.NotNull(dimensionResource);
-        var resourceRef = dimensionResource.ToResourceRef();
-        Assert.NotNull(resourceRef);
-        var loadedDimension = worldContext.Archive.CreateDimension(resourceRef);
-        Assert.NotNull(loadedDimension);
+        var worldContext = await CreateWorldContextAsync();
+        var ticked = StartGameTick(worldContext.AppContext);
+        var loadedDimension = CreateLoadedDimension(worldContext);
         var entity = loadedDimension.EntityManager.CreateEntity();
         ref var positionComponent = ref loadedDimension.EntityManager.AddComponent<PositionComponent>(entity);
         loadedDimension.EntityManager.AddComponent<ChunkKeepAliveComponent>(entity);
         positionComponent.Position = positionComponent.Position with { X = 10 };
         try
         {
-            await ticked.Task.WaitAsync(TimeSpan
+            await ticked.WaitAsync(TimeSpan
                 .FromSeconds(5));
             Assert.True(worldContext.SystemScheduler.Activate<TestTwoComponentSystem>());
         }
         finally
         {
-            appContext.GameTick.Stop();
+            worldContext.AppContext.GameTick.Stop();
         }
     }
 
@@ -205,11 +125,78 @@ public class EcsTests
     [Fact]
     public async Task ComponentMissingTwoSystemCannotRunDimension()
     {
+        var worldContext = await CreateWorldContextAsync();
+        var ticked = StartGameTick(worldContext.AppContext);
+        var primitiveDimension = CreateLoadedDimension(worldContext);
+        var entity = primitiveDimension.EntityManager.CreateEntity();
+        primitiveDimension.EntityManager.AddComponent<ChunkKeepAliveComponent>(entity);
+        //Create a new dimension for a test
+        //创建一个测试的新维度
+        var primitiveDimension2 = CreateLoadedDimension(worldContext);
+        var testEntity = primitiveDimension2.EntityManager.CreateEntity();
+        primitiveDimension2.EntityManager.AddComponent<PositionComponent>(testEntity);
+        primitiveDimension2.EntityManager.AddComponent<ChunkKeepAliveComponent>(testEntity);
+        Assert.Throws<InvalidOperationException>(() =>
+            primitiveDimension2.EntityManager.GetComponent<ChunkKeepAliveComponent>(entity));
+        try
+        {
+            await ticked.WaitAsync(TimeSpan
+                .FromSeconds(5));
+            //After verifying that the test dimensions meet the system operating conditions, check whether the system is activated correctly.
+            //检查测试维度满足系统运行条件后，系统是否正确激活。
+            Assert.True(worldContext.SystemScheduler.Activate<TestTwoComponentSystem>());
+            primitiveDimension2.EntityManager.RemoveComponent<PositionComponent>(testEntity);
+        }
+        finally
+        {
+            worldContext.AppContext.GameTick.Stop();
+        }
+    }
+
+    /// <summary>
+    /// <para>Create a world context with the data pack loaded</para>
+    /// <para>创建已加载数据包的世界上下文</para>
+    /// </summary>
+    /// <returns></returns>
+    private static async Task<WorldContext> CreateWorldContextAsync()
+    {
         var appContext = new AppContext();
         await appContext.DataPackManager.ScanAndLoad(
             new VirtualPath(appContext.Config.DataPackPath.SplitPath()));
+        var archiveManifest = new ArchiveManifest
+        {
+            WorldName = "test"
+        };
+        var archive = appContext.ArchiveManager.CreateArchive(archiveManifest);
+        return new WorldContext(appContext, archive);
+    }
+
+    /// <summary>
+    /// <para>Create a dimension from the first available dimension resource</para>
+    /// <para>使用第一个可用维度资源创建维度</para>
+    /// </summary>
+    /// <param name="worldContext"></param>
+    /// <returns></returns>
+    private static LoadedDimension CreateLoadedDimension(WorldContext worldContext)
+    {
+        var dimensionResource =
+            worldContext.AppContext.DataRepository.FirstOrDefaultResources<DimensionResource>();
+        Assert.NotNull(dimensionResource);
+        var loadedDimension = worldContext.Archive.CreateDimension(dimensionResource);
+        Assert.NotNull(loadedDimension);
+        return loadedDimension;
+    }
+
+    /// <summary>
+    /// <para>Start the game tick and return a task that completes after more than three ticks</para>
+    /// <para>启动游戏 Tick，并返回一个在超过三个 Tick 后完成的任务</para>
+    /// </summary>
+    /// <param name="appContext"></param>
+    /// <returns></returns>
+    private static Task<long> StartGameTick(AppContext appContext)
+    {
         var ticked = new TaskCompletionSource<long>(TaskCreationOptions.RunContinuationsAsynchronously);
-        appContext.GameTick.SetTickScheduler(new StandardTickScheduler(appContext.Config.TicksPerSecond));
+        appContext.GameTick.SetTickScheduler(new StandardTickScheduler());
         appContext.GameTick.OnTick += (_, currentTick) =>
         {
             if (currentTick > 3)
@@ -218,46 +205,6 @@ public class EcsTests
             }
         };
         appContext.GameTick.Start();
-        var archiveManifest = new ArchiveManifest
-        {
-            WorldName = "test"
-        };
-        var archive = appContext.ArchiveManager.CreateArchive(archiveManifest);
-        var worldContext = new WorldContext(appContext, archive);
-        var primitiveDimensionResource = appContext.DataRepository.FirstOrDefaultResources<DimensionResource>();
-        Assert.NotNull(primitiveDimensionResource);
-        var primitiveDimensionResourceRef = primitiveDimensionResource.ToResourceRef();
-        Assert.NotNull(primitiveDimensionResourceRef);
-        var primitiveDimension = worldContext.Archive.CreateDimension(primitiveDimensionResourceRef);
-        Assert.NotNull(primitiveDimension);
-        var entity = primitiveDimension.EntityManager.CreateEntity();
-        primitiveDimension.EntityManager.AddComponent<ChunkKeepAliveComponent>(entity);
-        //Create a new dimension for a test
-        //创建一个测试的新维度
-        var testDimension = worldContext.Archive.CreateDimension(new ResourceRef
-        {
-            TargetPackId = "test",
-            ResourceType = "dimension",
-            ResourceId = "test"
-        });
-        Assert.NotNull(testDimension);
-        var testEntity = testDimension.EntityManager.CreateEntity();
-        testDimension.EntityManager.AddComponent<PositionComponent>(testEntity);
-        testDimension.EntityManager.AddComponent<ChunkKeepAliveComponent>(testEntity);
-        Assert.Throws<InvalidOperationException>(() =>
-            testDimension.EntityManager.GetComponent<ChunkKeepAliveComponent>(entity));
-        try
-        {
-            await ticked.Task.WaitAsync(TimeSpan
-                .FromSeconds(5));
-            //After verifying that the test dimensions meet the system operating conditions, check whether the system is activated correctly.
-            //检查测试维度满足系统运行条件后，系统是否正确激活。
-            Assert.True(worldContext.SystemScheduler.Activate<TestTwoComponentSystem>());
-            testDimension.EntityManager.RemoveComponent<PositionComponent>(testEntity);
-        }
-        finally
-        {
-            appContext.GameTick.Stop();
-        }
+        return ticked.Task;
     }
 }

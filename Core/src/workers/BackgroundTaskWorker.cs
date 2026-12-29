@@ -68,8 +68,7 @@ public class BackgroundTaskWorker
                 if (backgroundTask.TaskStatus != BackgroundTaskStatus.Cancelled)
                 {
                     backgroundTask.TaskStatus = BackgroundTaskStatus.Running;
-                    backgroundTask.Execute();
-                    backgroundTask.TaskStatus = BackgroundTaskStatus.Completed;
+                    backgroundTask.TaskStatus = backgroundTask.Execute() ? BackgroundTaskStatus.Completed : BackgroundTaskStatus.Failed;
                 }
             }
             catch (Exception e)

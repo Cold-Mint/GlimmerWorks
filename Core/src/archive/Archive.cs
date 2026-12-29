@@ -1,7 +1,8 @@
 using GlimmerWorks.Core.Mods;
+using GlimmerWorks.Core.Mods.Resources;
 using GlimmerWorks.Core.Vfs;
 using GlimmerWorks.Core.Workers;
-using GlimmerWorks.Core.Workers.tasks;
+using GlimmerWorks.Core.Workers.Tasks;
 using GlimmerWorks.Core.World;
 using AppContext = GlimmerWorks.Core.Contexts.AppContext;
 
@@ -22,6 +23,7 @@ public class Archive
     private readonly AppContext _appContext;
 
     private readonly Dictionary<string, LoadedDimension> _dimensionDictionary = [];
+
 
     /// <summary>
     /// <para>Path</para>
@@ -95,7 +97,19 @@ public class Archive
             return null;
         }
 
-        var loadedDimension = new LoadedDimension(dimensionManifest);
+        var dimensionResourceRef = dimensionManifest.DimensionResourceRef;
+        if (dimensionResourceRef == null)
+        {
+            return null;
+        }
+
+        var dimensionResource = _appContext.DataRepository.Get<DimensionResource>(dimensionResourceRef);
+        if (dimensionResource == null)
+        {
+            return null;
+        }
+
+        var loadedDimension = new LoadedDimension(_appContext.DataRepository, dimensionManifest, dimensionResource);
         _dimensionDictionary[dimensionInstanceName] = loadedDimension;
         return loadedDimension;
     }
@@ -156,17 +170,42 @@ public class Archive
     /// <para>CreateDimension</para>
     /// <para>创建维度</para>
     /// </summary>
-    /// <param name="dimensionResourceRef"></param>
+    /// <param name="dimensionResource"></param>
     /// <returns></returns>
-    public LoadedDimension CreateDimension(ResourceRef dimensionResourceRef)
+    public LoadedDimension? CreateDimension(DimensionResource dimensionResource)
     {
+        var dimensionResourceRef = dimensionResource.ToResourceRef();
+        if (dimensionResourceRef == null)
+        {
+            return null;
+        }
+
         var dimensionManifest = new DimensionManifest
         {
             DimensionResourceRef = dimensionResourceRef
         };
-        var loadedDimension = new LoadedDimension(dimensionManifest);
+        var loadedDimension = new LoadedDimension(_appContext.DataRepository, dimensionManifest, dimensionResource);
         _dimensionDictionary[dimensionManifest.Uuid] = loadedDimension;
         return loadedDimension;
+    }
+
+    /// <summary>
+    /// <para>PushSaveAllTask</para>
+    /// <para>把存档所有的东西全保存</para>
+    /// </summary>
+    /// <returns></returns>
+    public BackgroundTask? PushSaveAllTask()
+    {
+        var scheduler =
+            _appContext.BackgroundTaskWorker.BackgroundTaskScheduler;
+        if (scheduler == null)
+        {
+            return null;
+        }
+
+        var saveDimensionTask = new SaveAllTask(_appContext, this);
+        scheduler.AddTask(saveDimensionTask);
+        return saveDimensionTask;
     }
 
     /// <summary>

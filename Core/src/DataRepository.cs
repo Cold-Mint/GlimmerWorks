@@ -148,9 +148,6 @@ public class DataRepository
         {
             return false;
         }
-
-        SetRequesterPackId(resource, resource.PackId);
-
         var resourceType = resource.GetType();
         if (_patchResourceSet.Contains(resourceType))
         {
@@ -169,66 +166,6 @@ public class DataRepository
         LogCat.Warn($"Duplicate resource id rejected: {resource.PackId}:{resource.ResourceId} " +
                     $"({resource.GetType().Name}).");
         return false;
-    }
-
-    private static void SetRequesterPackId(Resource resource, string selfPackId)
-    {
-        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public;
-        var resourceType = resource.GetType();
-
-        foreach (var property in resourceType.GetProperties(flags))
-        {
-            if (!property.CanRead || property.GetIndexParameters().Length > 0)
-            {
-                continue;
-            }
-
-            if (property.GetCustomAttribute<TomlPropertyNameAttribute>() is null)
-            {
-                continue;
-            }
-
-            if (!IsResourceRefMember(property.PropertyType))
-            {
-                continue;
-            }
-
-            AssignRequesterPackId(property.GetValue(resource), selfPackId);
-        }
-    }
-
-    private static bool IsResourceRefMember(Type type)
-    {
-        if (type == typeof(ResourceRef))
-        {
-            return true;
-        }
-
-        return type.IsGenericType &&
-               type.GetGenericTypeDefinition() == typeof(List<>) &&
-               type.GetGenericArguments()[0] == typeof(ResourceRef);
-    }
-
-    private static void AssignRequesterPackId(object? value, string selfPackId)
-    {
-        if (value is ResourceRef resourceRef)
-        {
-            resourceRef.RequesterPackId = selfPackId;
-            return;
-        }
-
-        if (value is List<ResourceRef?> resourceRefList)
-        {
-            foreach (var item in resourceRefList)
-            {
-                if (item == null)
-                {
-                    continue;
-                }
-
-                item.RequesterPackId = selfPackId;
-            }
-        }
     }
 
 

@@ -73,6 +73,31 @@ public class DimensionNoiseField
     }
 
     /// <summary>
+    /// <para>GetElevationNormalized</para>
+    /// <para>获取海拔的归一化值</para>
+    /// </summary>
+    /// <param name="sampleVector"></param>
+    /// <returns>
+    ///<para>Return [0-1], 0 indicates MinY, 1 indicates the world's maximum height</para>
+    ///<para>返回[0-1]，0表示MinY，1表示世界最高高度</para>
+    /// </returns>
+    public float GetElevationNormalized(TileVector sampleVector)
+    {
+        var elevationNormalized = (sampleVector.Y - _dimensionResource.MinY) / (float)_dimensionManifest.Height;
+        if (elevationNormalized < 0.0F)
+        {
+            elevationNormalized = 0.0F;
+        }
+
+        if (elevationNormalized > 1.0F)
+        {
+            elevationNormalized = 1.0F;
+        }
+
+        return elevationNormalized;
+    }
+
+    /// <summary>
     /// <para>GetHumidityNormalized</para>
     /// <para>获取湿度的归一化</para>
     /// </summary>
@@ -100,7 +125,7 @@ public class DimensionNoiseField
     /// </summary>
     /// <param name="sampleVector"></param>
     /// <returns></returns>
-    public float GetSurfaceHeightNormalized(TileVector sampleVector)
+    private float GetSurfaceHeightNormalized(TileVector sampleVector)
     {
         return _surfaceNoise.GetNoise(sampleVector);
     }
@@ -126,5 +151,32 @@ public class DimensionNoiseField
         return (int)MathF.Round(heightNormalized *
                                 _dimensionManifest.Height +
                                 _dimensionResource.MinY, MidpointRounding.AwayFromZero);
+    }
+
+    /// <summary>
+    /// <para>GetSurfaceProximity</para>
+    /// <para>获取地表贴近度</para>
+    /// </summary>
+    /// <param name="sampleVector"></param>
+    /// <returns></returns>
+    public float GetSurfaceProximity(TileVector sampleVector)
+    {
+        var surfaceHeight = GetSurfaceHeight(sampleVector.X);
+        var totalHeight = _dimensionManifest.Height;
+        var surfaceNormalized = (surfaceHeight - _dimensionResource.MinY) / (float)totalHeight;
+        var currentNormalized = (sampleVector.Y - _dimensionResource.MinY) / (float)totalHeight;
+        var offset = currentNormalized - surfaceNormalized;
+        var proximity = 0.5F + offset * 0.5F;
+        if (proximity < 0.0F)
+        {
+            proximity = 0.0F;
+        }
+
+        if (proximity > 1.0F)
+        {
+            proximity = 1.0F;
+        }
+
+        return proximity;
     }
 }

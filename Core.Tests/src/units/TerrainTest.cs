@@ -86,6 +86,31 @@ public class TerrainTest
         }
     }
 
+
+    /// <summary>
+    /// <para>Check whether inactive terrain blocks are cleared</para>
+    /// <para>检查是否清理了不再活跃的地形块</para>
+    /// </summary>
+    [Fact]
+    public async Task TestClearInactiveTerrain()
+    {
+        var loadedDimension = await CreateLoadedDimension();
+        var terrainVertexVector = new TerrainVertexVector();
+        var activeTerrainVertexVector = new TerrainVertexVector(Constant.TerrainSetEdgeTiles, 0);
+        loadedDimension.TerrainManager.LoadTerrainBlock(terrainVertexVector);
+        loadedDimension.TerrainManager.LoadTerrainBlock(activeTerrainVertexVector);
+        Assert.True(loadedDimension.TerrainManager.ContainsTerrainBlock(terrainVertexVector));
+        Assert.True(loadedDimension.TerrainManager.ContainsTerrainBlock(activeTerrainVertexVector));
+
+        loadedDimension.TerrainManager.BeginTick();
+        //Reload one terrain block to mark it as active in the new tick.
+        //重新加载一个地形块，将其标记为在新 tick 中活跃。
+        loadedDimension.TerrainManager.LoadTerrainBlock(activeTerrainVertexVector);
+        loadedDimension.TerrainManager.ClearInactiveTerrain();
+        Assert.False(loadedDimension.TerrainManager.ContainsTerrainBlock(terrainVertexVector));
+        Assert.True(loadedDimension.TerrainManager.ContainsTerrainBlock(activeTerrainVertexVector));
+    }
+
     /// <summary>
     /// <para>Create a loaded dimension for terrain tests</para>
     /// <para>创建用于地形测试的已加载维度</para>

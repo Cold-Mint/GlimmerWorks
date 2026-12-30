@@ -33,6 +33,17 @@ public class TerrainManager
     }
 
     /// <summary>
+    /// <para>ContainsTerrainBlock</para>
+    /// <para>是否包含某个地形块</para>
+    /// </summary>
+    /// <param name="terrainVertexVector"></param>
+    /// <returns></returns>
+    public bool ContainsTerrainBlock(TerrainVertexVector terrainVertexVector)
+    {
+        return _terrains.ContainsKey(terrainVertexVector);
+    }
+
+    /// <summary>
     /// <para>LoadTerrainBlock</para>
     /// <para>加载地形块</para>
     /// </summary>
@@ -41,7 +52,6 @@ public class TerrainManager
     public TerrainBlock LoadTerrainBlock(TerrainVertexVector terrainVertexVector)
     {
         _activeTerrain.Add(terrainVertexVector);
-
         if (_terrains.TryGetValue(terrainVertexVector, out var terrainBlock))
         {
             return terrainBlock;

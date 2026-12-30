@@ -19,7 +19,6 @@ public class LoadedDimension
     /// </summary>
     public HashSet<ChunkVertexVector> ChunkVertexHashSet { get; } = [];
 
-
     public DimensionNoiseField DimensionNoiseField { get; }
 
     /// <summary>
@@ -33,6 +32,12 @@ public class LoadedDimension
     /// <para>维度资源</para>
     /// </summary>
     public DimensionResource DimensionResource { get; }
+
+    /// <summary>
+    /// <para>BiomeResourceList</para>
+    /// <para>生物群系列表</para>
+    /// </summary>
+    public List<BiomeResource> BiomeResourceList { get; } = [];
 
     private Rect _dimensionBorder;
 
@@ -54,6 +59,12 @@ public class LoadedDimension
         DimensionManifest = dimensionManifest;
         _dimensionBorder = CalculationDimensionBorder();
         DimensionResource = dimensionResource;
+        var biomeResourceSet = new HashSet<BiomeResource>();
+        foreach (var biomeResource in dimensionResource.BiomeList.Select(dataRepository.Get<BiomeResource>).OfType<BiomeResource>().Where(biomeResource => !biomeResourceSet.Contains(biomeResource)))
+        {
+            BiomeResourceList.Add(biomeResource);
+            biomeResourceSet.Add(biomeResource);
+        }
         EntityManager = new EntityManager(this);
         TerrainManager = new TerrainManager(this);
         DimensionNoiseField = new DimensionNoiseField(dataRepository, this);

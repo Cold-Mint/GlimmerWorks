@@ -13,7 +13,7 @@ namespace GlimmerWorks.Core.Mods.Resources;
 [DataPackResource("dimension")]
 public class DimensionResource : Resource
 {
-    private readonly Dictionary<TerrainRuleKey, ResourceRef> _cachedTerrainToTile = [];
+    private readonly Dictionary<TerrainRuleKey, ResourceRef> _cachedOverrideTerrainToTile = [];
 
     /// <summary>
     /// <para>AllowAsStarting</para>
@@ -29,7 +29,7 @@ public class DimensionResource : Resource
     /// </summary>
     [UsedImplicitly]
     [TomlPropertyName("override_terrain_to_tile")]
-    public List<TerrainToTileResourceRef> OverrideTerrainToTile { get; set; } = [];
+    public List<TerrainToTileData> OverrideTerrainToTile { get; set; } = [];
 
     /// <summary>
     /// <para>minLandHeight</para>
@@ -106,7 +106,6 @@ public class DimensionResource : Resource
     [TomlPropertyName("min_land_height_normalized")]
     public float MinLandHeightNormalized { set; get; } = 0.3F;
 
-
     /// <summary>
     /// <para>OceanHeight</para>
     /// <para>海洋高度</para>
@@ -115,24 +114,34 @@ public class DimensionResource : Resource
     ///<para>A floating-point value between 0 and 1</para>
     ///<para>0-1之间的浮点值</para>
     /// </remarks>
+    [UsedImplicitly]
+    [TomlPropertyName("ocean_height_normalized")]
     public float OceanHeightNormalized { get; set; }
 
     /// <summary>
-    /// <para>Terrain Tile Reference</para>
-    /// <para>地形转瓦片引用</para>
+    /// <para>BiomeList</para>
+    /// <para>生物群系列表</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("biome_list")]
+    public List<ResourceRef> BiomeList { get; set; } = [];
+
+    /// <summary>
+    /// <para>Get Override Terrain To Tile</para>
+    /// <para>获取覆盖的地形转瓦片引用</para>
     /// </summary>
     /// <param name="terrainRuleKey"></param>
     /// <returns></returns>
-    public ResourceRef? GetTerrainToTile(TerrainRuleKey terrainRuleKey)
+    public ResourceRef? GetOverrideTerrainToTile(TerrainRuleKey terrainRuleKey)
     {
-        _cachedTerrainToTile.TryGetValue(terrainRuleKey, out var result);
+        _cachedOverrideTerrainToTile.TryGetValue(terrainRuleKey, out var result);
         return result;
     }
 
     public override void AfterCreate(string packId)
     {
         base.AfterCreate(packId);
-        _cachedTerrainToTile.Clear();
+        _cachedOverrideTerrainToTile.Clear();
         foreach (var terrainToTile in OverrideTerrainToTile)
         {
             var tileResourceRef = terrainToTile.TileResourceRef;
@@ -142,7 +151,7 @@ public class DimensionResource : Resource
             }
 
             tileResourceRef.RequesterPackId = packId;
-            _cachedTerrainToTile[new TerrainRuleKey
+            _cachedOverrideTerrainToTile[new TerrainRuleKey
             {
                 TileLayerType = terrainToTile.TileLayerType,
                 TerrainType = terrainToTile.TerrainType
@@ -153,5 +162,9 @@ public class DimensionResource : Resource
         TemperatureNoiseRef?.RequesterPackId = packId;
         WeirdnessNoiseRef?.RequesterPackId = packId;
         HumidityNoiseRef?.RequesterPackId = packId;
+        foreach (var biomeResourceRef in BiomeList)
+        {
+            biomeResourceRef.RequesterPackId = packId;
+        }
     }
 }

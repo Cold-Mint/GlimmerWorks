@@ -45,10 +45,21 @@ public static class ReflectionHelper
                     continue;
                 }
 
-                if (!typeFilter.All(childType => childType.IsAssignableFrom(type)))
+                if (builder.TypeFilterAnyMatch)
                 {
-                    continue;
+                    if (!typeFilter.Any(childType => childType.IsAssignableFrom(type)))
+                    {
+                        continue;
+                    }
                 }
+                else
+                {
+                    if (!typeFilter.All(childType => childType.IsAssignableFrom(type)))
+                    {
+                        continue;
+                    }
+                }
+
 
                 if (attributeFilter.Any(attributeType => type.GetCustomAttribute(attributeType) == null))
                 {

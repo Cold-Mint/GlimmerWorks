@@ -10,7 +10,7 @@ namespace GlimmerWorks.Core.Mods.Resources;
 /// <para>地形到瓦片资源引用</para>
 /// </summary>
 [UsedImplicitly]
-public class TerrainToTileResourceRef
+public class TerrainToTileData
 {
     [UsedImplicitly]
     [TomlPropertyName("tile_layer_type")]

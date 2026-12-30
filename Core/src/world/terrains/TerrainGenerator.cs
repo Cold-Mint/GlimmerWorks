@@ -1,4 +1,6 @@
 using GlimmerWorks.Core.Math;
+using GlimmerWorks.Core.Mods;
+using GlimmerWorks.Core.Mods.Resources;
 using GlimmerWorks.Core.World.Ecs;
 
 namespace GlimmerWorks.Core.World.Terrains;
@@ -9,6 +11,50 @@ namespace GlimmerWorks.Core.World.Terrains;
 /// </summary>
 public static class TerrainGenerator
 {
+    private static readonly Dictionary<TerrainRuleKey, ResourceRef> TerrainToTile = new()
+    {
+        // BackGround layer (背景层)
+        {
+            new TerrainRuleKey(TileLayerType.BackGround),
+            ResourceRef.Create("tile", ResourceRef.CoreDataPackId, "void_wall")
+        },
+        {
+            new TerrainRuleKey(TileLayerType.BackGround, TerrainType.Air),
+            ResourceRef.Create("tile", ResourceRef.CoreDataPackId, "air_wall")
+        },
+        {
+            new TerrainRuleKey(TileLayerType.BackGround, TerrainType.Bedrock),
+            ResourceRef.Create("tile", ResourceRef.CoreDataPackId, "air_wall")
+        },
+
+        // BackGroundDecorate layer (背景装饰层)
+        {
+            new TerrainRuleKey(TileLayerType.BackGroundDecorate),
+            ResourceRef.Create("tile", ResourceRef.CoreDataPackId, "void_decoration")
+        },
+        {
+            new TerrainRuleKey(TileLayerType.BackGroundDecorate, TerrainType.Air),
+            ResourceRef.Create("tile", ResourceRef.CoreDataPackId, "air_decoration")
+        },
+        {
+            new TerrainRuleKey(TileLayerType.BackGroundDecorate, TerrainType.Bedrock),
+            ResourceRef.Create("tile", ResourceRef.CoreDataPackId, "air_decoration")
+        },
+        // Ground layer (地面层)
+        {
+            new TerrainRuleKey(TileLayerType.Ground),
+            ResourceRef.Create("tile", ResourceRef.CoreDataPackId, "void")
+        },
+        {
+            new TerrainRuleKey(TileLayerType.Ground, TerrainType.Air),
+            ResourceRef.Create("tile", ResourceRef.CoreDataPackId, "air")
+        },
+        {
+            new TerrainRuleKey(TileLayerType.Ground, TerrainType.Bedrock),
+            ResourceRef.Create("tile", ResourceRef.CoreDataPackId, "bedrock")
+        }
+    };
+
     /// <summary>
     /// <para>TerrainGenerator</para>
     /// <para>生成地形</para>
@@ -54,7 +100,9 @@ public static class TerrainGenerator
                         dimensionResource.MinY, seaLevelHeight);
                     terrainRuleKey.TerrainType = terrainType;
                     terrainTile.TerrainType = terrainType;
-                    terrainTile.ResourceRef = dimensionResource.GetTerrainToTile(terrainRuleKey);
+                    terrainTile.ResourceRef = terrainRuleKey.TerrainType == TerrainType.Biome
+                        ? BiomeDistributor.Distributor(loadedDimension, tileVector)
+                        : GetTerrainToTile(terrainRuleKey, dimensionResource);
                     terrainBlock.SetTerrainTile(terrainKey, terrainTile);
                 }
             }
@@ -63,6 +111,24 @@ public static class TerrainGenerator
         return terrainBlock;
     }
 
+
+    /// <summary>
+    /// <para>GetTerrainToTile</para>
+    /// <para>地形到瓦片</para>
+    /// </summary>
+    /// <param name="terrainRuleKey"></param>
+    /// <param name="dimensionResource"></param>
+    /// <returns></returns>
+    private static ResourceRef? GetTerrainToTile(TerrainRuleKey terrainRuleKey, DimensionResource dimensionResource)
+    {
+        var resourceRef = dimensionResource.GetOverrideTerrainToTile(terrainRuleKey);
+        if (resourceRef == null)
+        {
+            return TerrainToTile.TryGetValue(terrainRuleKey, out resourceRef) ? resourceRef : null;
+        }
+
+        return resourceRef;
+    }
 
     /// <summary>
     /// <para>Get terrain type (excluding structures)</para>

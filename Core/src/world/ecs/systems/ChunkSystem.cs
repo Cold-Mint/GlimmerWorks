@@ -53,10 +53,11 @@ internal class ChunkSystem : System
                 Y = baseRect.Y + position.Y,
             };
             CoordinateConverter.CoveredChunks(rect, loadedDimension.ChunkVertexHashSet);
+            
         }
-
         foreach (var chunkVertexVector in loadedDimension.ChunkVertexHashSet)
         {
+            
             loadedDimension.TerrainManager.LoadTerrainBlock(chunkVertexVector.ToTerrainVertex());
         }
 

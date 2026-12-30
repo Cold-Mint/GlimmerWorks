@@ -10,6 +10,10 @@ public class ReflectionHelperBuilder
     //要求扫描到的类型必须是这个TypeFilter的子类。
     private readonly List<Type> _typeFilter = new();
 
+    //Require that the scanned type partially matches.
+    //要求扫描到的类型部分匹配。
+    public bool TypeFilterAnyMatch { get; private set; }
+
     //The type being scanned must have this annotation.
     //要求扫描到的类型必须带有这个注解。
     private readonly List<Type> _attributeFilter = new();
@@ -29,6 +33,12 @@ public class ReflectionHelperBuilder
     public ReflectionHelperBuilder SetClassFilter(ClassFilter classFilter)
     {
         ClassFilter = classFilter;
+        return this;
+    }
+
+    public ReflectionHelperBuilder SetTypeFilterAnyMatch(bool typeFilterAnyMatch)
+    {
+        TypeFilterAnyMatch = typeFilterAnyMatch;
         return this;
     }
 

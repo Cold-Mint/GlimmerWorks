@@ -3,7 +3,6 @@ using GlimmerWorks.Core.Attributes;
 using GlimmerWorks.Core.Log;
 using GlimmerWorks.Core.Mods;
 using GlimmerWorks.Core.reflection;
-using Tomlyn.Serialization;
 using AppContext = GlimmerWorks.Core.Contexts.AppContext;
 
 namespace GlimmerWorks.Core;
@@ -26,7 +25,7 @@ public class DataRepository
 
     private readonly HashSet<Type> _patchResourceSet = [];
 
-    private readonly List<Resource> _patchList = [];
+    private readonly List<object> _patchList = [];
 
     /// <summary>
     /// <para>packDependencies</para>
@@ -37,7 +36,9 @@ public class DataRepository
     public DataRepository(AppContext appContext)
     {
         var types = ReflectionHelper.Scan(appContext.Config.AssemblyWhiteList,
-            ReflectionHelper.Create().AddTypeFilter<Resource>().AddAttributeFilter<DataPackResourceAttribute>());
+            ReflectionHelper.Create().AddTypeFilter<Resource>().AddTypeFilter<ResourcePatch>()
+                .SetTypeFilterAnyMatch(true)
+                .AddAttributeFilter<DataPackResourceAttribute>());
         foreach (var type in types)
         {
             var attr = type.GetCustomAttribute<DataPackResourceAttribute>();
@@ -66,7 +67,7 @@ public class DataRepository
 
     public void ApplyPatch()
     {
-        var resourcePatches = _patchList.OfType<IResourcePatch>().ToArray();
+        var resourcePatches = _patchList.OfType<ResourcePatch>().ToArray();
         foreach (var resourcePatch in resourcePatches)
         {
             resourcePatch.ApplyPatch(this);
@@ -148,6 +149,7 @@ public class DataRepository
         {
             return false;
         }
+
         var resourceType = resource.GetType();
         if (_patchResourceSet.Contains(resourceType))
         {

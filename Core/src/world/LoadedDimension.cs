@@ -1,7 +1,9 @@
 using GlimmerWorks.Core.Math;
 using GlimmerWorks.Core.Mods.Resources;
+using GlimmerWorks.Core.World.Chunks;
 using GlimmerWorks.Core.World.Ecs;
 using GlimmerWorks.Core.World.Terrains;
+using AppContext = GlimmerWorks.Core.Contexts.AppContext;
 
 namespace GlimmerWorks.Core.World;
 
@@ -12,12 +14,6 @@ namespace GlimmerWorks.Core.World;
 public class LoadedDimension
 {
     public EntityManager EntityManager { get; }
-
-    /// <summary>
-    /// <para>Active chunk vertex coordinates</para>
-    /// <para>活跃的区块顶点坐标</para>
-    /// </summary>
-    public HashSet<ChunkVertexVector> ChunkVertexHashSet { get; } = [];
 
     public DimensionNoiseField DimensionNoiseField { get; }
 
@@ -53,20 +49,26 @@ public class LoadedDimension
     /// </summary>
     public TerrainManager TerrainManager { get; }
 
-    internal LoadedDimension(DataRepository dataRepository, DimensionManifest dimensionManifest,
+    public ChunkManager ChunkManager { get; }
+
+    internal LoadedDimension(AppContext appContext, DimensionManifest dimensionManifest,
         DimensionResource dimensionResource)
     {
         DimensionManifest = dimensionManifest;
         _dimensionBorder = CalculationDimensionBorder();
         DimensionResource = dimensionResource;
         var biomeResourceSet = new HashSet<BiomeResource>();
-        foreach (var biomeResource in dimensionResource.BiomeList.Select(dataRepository.Get<BiomeResource>).OfType<BiomeResource>().Where(biomeResource => !biomeResourceSet.Contains(biomeResource)))
+        var dataRepository = appContext.DataRepository;
+        foreach (var biomeResource in dimensionResource.BiomeList.Select(dataRepository.Get<BiomeResource>)
+                     .OfType<BiomeResource>().Where(biomeResource => !biomeResourceSet.Contains(biomeResource)))
         {
             BiomeResourceList.Add(biomeResource);
             biomeResourceSet.Add(biomeResource);
         }
+
         EntityManager = new EntityManager(this);
         TerrainManager = new TerrainManager(this);
+        ChunkManager = new ChunkManager(appContext, this);
         DimensionNoiseField = new DimensionNoiseField(dataRepository, this);
     }
 

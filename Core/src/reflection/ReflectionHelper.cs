@@ -1,7 +1,7 @@
 using System.Reflection;
 using GlimmerWorks.Core.Extensions;
 
-namespace GlimmerWorks.Core.reflection;
+namespace GlimmerWorks.Core.Reflection;
 
 /// <summary>
 /// <para>Reflection Helper</para>

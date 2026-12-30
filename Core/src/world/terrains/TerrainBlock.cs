@@ -33,6 +33,11 @@ public class TerrainBlock
     /// <returns></returns>
     public TerrainTile? GetTerrainTile(TerrainKey key)
     {
-        return _terrainTiles.GetValueOrDefault(key);
+        if (_terrainTiles.TryGetValue(key, out var terrainTile))
+        {
+            return terrainTile;
+        }
+
+        return null;
     }
 }

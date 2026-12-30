@@ -95,4 +95,12 @@ public class BiomeResource : Resource
     [UsedImplicitly]
     [TomlPropertyName("strictness_elevation")]
     public float StrictnessElevation { get; set; } = 1.0F;
+
+    /// <summary>
+    /// <para>DecoratorList</para>
+    /// <para>装饰器列表</para>
+    /// </summary>
+    [UsedImplicitly]
+    [TomlPropertyName("biome_decorator_list")]
+    public List<ResourceRef> BiomeDecoratorList { get; set; } = [];
 }

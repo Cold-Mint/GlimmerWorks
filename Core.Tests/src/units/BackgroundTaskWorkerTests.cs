@@ -1,4 +1,5 @@
 using GlimmerWorks.Core.Workers;
+using GlimmerWorks.CoreTests.TestDoubles;
 using Xunit;
 using AppContext = GlimmerWorks.Core.Contexts.AppContext;
 

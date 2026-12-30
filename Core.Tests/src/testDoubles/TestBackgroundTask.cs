@@ -1,6 +1,6 @@
 using GlimmerWorks.Core.Workers;
 
-namespace GlimmerWorks.CoreTests;
+namespace GlimmerWorks.CoreTests.TestDoubles;
 
 public class TestBackgroundTask : BackgroundTask
 {

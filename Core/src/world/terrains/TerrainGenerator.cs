@@ -9,7 +9,7 @@ namespace GlimmerWorks.Core.World.Terrains;
 /// <para>TerrainGenerator</para>
 /// <para>地形生成器</para>
 /// </summary>
-public static class TerrainGenerator
+internal static class TerrainGenerator
 {
     private static readonly Dictionary<TerrainRuleKey, ResourceRef> TerrainToTile = new()
     {
@@ -62,7 +62,7 @@ public static class TerrainGenerator
     /// <param name="loadedDimension"></param>
     /// <param name="terrainVertexVector"></param>
     /// <returns></returns>
-    public static TerrainBlock Generate(LoadedDimension loadedDimension,
+    internal static TerrainBlock Generate(LoadedDimension loadedDimension,
         TerrainVertexVector terrainVertexVector)
     {
         var surfaceHeightArray = new int[Constant.TerrainSetEdgeTiles];

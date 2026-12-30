@@ -1,4 +1,4 @@
-namespace GlimmerWorks.Core.reflection;
+namespace GlimmerWorks.Core.Reflection;
 
 [Flags]
 public enum ClassFilter

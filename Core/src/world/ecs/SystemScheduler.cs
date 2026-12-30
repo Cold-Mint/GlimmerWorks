@@ -1,9 +1,8 @@
 using System.Reflection;
 using GlimmerWorks.Core.Contexts;
 using GlimmerWorks.Core.Log;
-using GlimmerWorks.Core.reflection;
+using GlimmerWorks.Core.Reflection;
 using AppContext = GlimmerWorks.Core.Contexts.AppContext;
-
 
 namespace GlimmerWorks.Core.World.Ecs;
 
@@ -292,6 +291,7 @@ public class SystemScheduler
         {
             return true;
         }
+
         worldContext.Archive.ListLoadedDimensions(_loadedDimensions);
         return _loadedDimensions.Any(loadedDimension =>
             dependentComponents.All(dependentComponentType =>

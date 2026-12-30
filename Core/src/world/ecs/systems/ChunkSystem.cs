@@ -13,6 +13,12 @@ internal class ChunkSystem : System
 {
     private readonly List<LoadedDimension> _loadedDimensions = [];
 
+    /// <summary>
+    /// <para>Active chunk vertex coordinates</para>
+    /// <para>活跃的区块顶点坐标</para>
+    /// </summary>
+    private readonly HashSet<ChunkVertexVector> _chunkVertexHashSet = [];
+
     public ChunkSystem()
     {
         DependentComponents.Add(typeof(PositionComponent));
@@ -36,9 +42,10 @@ internal class ChunkSystem : System
     private void HandleDimension(LoadedDimension loadedDimension)
     {
         loadedDimension.TerrainManager.BeginTick();
+        loadedDimension.ChunkManager.BeginTick();
         var entities = loadedDimension.EntityManager
             .GetEntitiesWithComponents<PositionComponent, ChunkKeepAliveComponent>();
-        loadedDimension.ChunkVertexHashSet.Clear();
+        _chunkVertexHashSet.Clear();
         foreach (var entity in entities)
         {
             ref var chunkKeepAliveComponent =
@@ -52,15 +59,15 @@ internal class ChunkSystem : System
                 X = baseRect.X + position.X,
                 Y = baseRect.Y + position.Y,
             };
-            CoordinateConverter.CoveredChunks(rect, loadedDimension.ChunkVertexHashSet);
-            
+            CoordinateConverter.CoveredChunks(rect, _chunkVertexHashSet);
         }
-        foreach (var chunkVertexVector in loadedDimension.ChunkVertexHashSet)
+
+        foreach (var chunkVertexVector in _chunkVertexHashSet)
         {
-            
-            loadedDimension.TerrainManager.LoadTerrainBlock(chunkVertexVector.ToTerrainVertex());
+            loadedDimension.ChunkManager.LoadChunk(chunkVertexVector);
         }
 
         loadedDimension.TerrainManager.ClearInactiveTerrain();
+        loadedDimension.ChunkManager.ClearInactiveChunk();
     }
 }

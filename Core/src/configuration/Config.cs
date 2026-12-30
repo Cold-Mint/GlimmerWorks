@@ -32,9 +32,17 @@ public class Config
     /// </summary>
     [UsedImplicitly]
     [TomlPropertyName("assembly_white_list")]
+#if DEBUG
     public List<string> AssemblyWhiteList { get; set; } = ["Core", "Core.Tests", "Visual"];
+#else
+    public List<string> AssemblyWhiteList { get; set; } = ["Core", "Visual"];
+#endif
 
     [UsedImplicitly]
     [TomlPropertyName("log_level_mask")]
+#if DEBUG
     public LogLevels LogLevelMask { set; get; } = LogLevels.Debug | LogLevels.Info | LogLevels.Warn | LogLevels.Error;
+#else
+    public LogLevels LogLevelMask { set; get; } = LogLevels.Warn | LogLevels.Error;
+#endif
 }

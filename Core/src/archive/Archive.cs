@@ -1,4 +1,3 @@
-using GlimmerWorks.Core.Mods;
 using GlimmerWorks.Core.Mods.Resources;
 using GlimmerWorks.Core.Vfs;
 using GlimmerWorks.Core.Workers;
@@ -109,7 +108,7 @@ public class Archive
             return null;
         }
 
-        var loadedDimension = new LoadedDimension(_appContext.DataRepository, dimensionManifest, dimensionResource);
+        var loadedDimension = new LoadedDimension(_appContext, dimensionManifest, dimensionResource);
         _dimensionDictionary[dimensionInstanceName] = loadedDimension;
         return loadedDimension;
     }
@@ -184,7 +183,7 @@ public class Archive
         {
             DimensionResourceRef = dimensionResourceRef
         };
-        var loadedDimension = new LoadedDimension(_appContext.DataRepository, dimensionManifest, dimensionResource);
+        var loadedDimension = new LoadedDimension(_appContext, dimensionManifest, dimensionResource);
         _dimensionDictionary[dimensionManifest.Uuid] = loadedDimension;
         return loadedDimension;
     }

@@ -6,6 +6,7 @@ using GlimmerWorks.Core.Tick;
 using GlimmerWorks.Core.Vfs;
 using GlimmerWorks.Core.World;
 using GlimmerWorks.Core.World.Ecs.components;
+using GlimmerWorks.CoreTests.TestDoubles;
 using Xunit;
 using AppContext = GlimmerWorks.Core.Contexts.AppContext;
 

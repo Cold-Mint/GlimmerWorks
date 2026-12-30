@@ -1,5 +1,9 @@
 namespace GlimmerWorks.Core.Tick;
 
+/// <summary>
+/// <para>ITickScheduler</para>
+/// <para>Tick调度器</para>
+/// </summary>
 public interface ITickScheduler
 {
     void DoLoop(Func<bool> getRunning, Action<long, long> onTick);

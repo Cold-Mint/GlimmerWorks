@@ -4,7 +4,7 @@ namespace GlimmerWorks.Core.World.Terrains;
 
 /// <summary>
 /// <para>Terrain manager</para>
-/// <para>地形生成器</para>
+/// <para>地形管理器</para>
 /// </summary>
 public class TerrainManager
 {

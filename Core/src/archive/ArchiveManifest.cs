@@ -13,7 +13,7 @@ public sealed partial class ArchiveManifest
     public int GameCode { get; set; } = Constant.GameCode;
     public string WorldName { get; set; } = string.Empty;
     public int Seed { get; set; }
-  
+
     public long CreatedAtTicks { get; set; }
     public long UpdatedAtTicks { get; set; }
 }

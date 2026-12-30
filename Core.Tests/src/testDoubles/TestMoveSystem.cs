@@ -2,21 +2,20 @@ using GlimmerWorks.Core.World;
 using GlimmerWorks.Core.World.Ecs.components;
 using JetBrains.Annotations;
 
-namespace GlimmerWorks.CoreTests;
+namespace GlimmerWorks.CoreTests.TestDoubles;
 
 /// <summary>
-/// <para>Test the system of the two components</para>
-/// <para>测试两个组件的系统</para>
+/// <para>TestMoveSystem</para>
+/// <para>测试修改位置组件的值</para>
 /// </summary>
 [UsedImplicitly]
-public class TestTwoComponentSystem : Core.World.Ecs.System
+public class TestMoveSystem : Core.World.Ecs.System
 {
     private readonly List<LoadedDimension> _loadedDimensions = [];
 
-    public TestTwoComponentSystem()
+    public TestMoveSystem()
     {
         DependentComponents.Add(typeof(PositionComponent));
-        DependentComponents.Add(typeof(ChunkKeepAliveComponent));
     }
 
     public override void OnTick(long deltaMs, long globalTick)

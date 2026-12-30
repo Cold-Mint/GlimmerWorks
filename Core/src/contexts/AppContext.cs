@@ -5,6 +5,7 @@ using GlimmerWorks.Core.Tick;
 using GlimmerWorks.Core.Vfs;
 using GlimmerWorks.Core.Vfs.Providers;
 using GlimmerWorks.Core.Workers;
+using GlimmerWorks.Core.World.Biomes;
 
 namespace GlimmerWorks.Core.Contexts;
 
@@ -28,11 +29,14 @@ public class AppContext
 
     public GameTick GameTick { get; set; } = new();
 
+    public BiomeDecoratorManager BiomeDecoratorManager { get; }
+
     public AppContext()
     {
         VirtualFileSystem.AddFileSystemProvider(new LocalFileSystemProvider(System.AppContext.BaseDirectory));
         DataRepository = new DataRepository(this);
         ArchiveManager = new ArchiveManager(this);
         DataPackManager = new DataPackManager(this);
+        BiomeDecoratorManager = new BiomeDecoratorManager(this);
     }
 }

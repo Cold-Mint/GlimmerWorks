@@ -4,13 +4,8 @@ namespace GlimmerWorks.Core.Tick;
 
 public class StandardTickScheduler : ITickScheduler
 {
-    private readonly double _targetFrameMs;
+    private readonly double _targetFrameMs = 1000.0 / Constant.TicksPerSecond;
     private long _lastTickStartTimestamp;
-
-    public StandardTickScheduler()
-    {
-        _targetFrameMs = 1000.0 / Constant.TicksPerSecond;
-    }
 
     public void DoLoop(Func<bool> getRunning, Action<long, long> onTick)
     {

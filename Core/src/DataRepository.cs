@@ -2,7 +2,7 @@ using System.Reflection;
 using GlimmerWorks.Core.Attributes;
 using GlimmerWorks.Core.Log;
 using GlimmerWorks.Core.Mods;
-using GlimmerWorks.Core.reflection;
+using GlimmerWorks.Core.Reflection;
 using AppContext = GlimmerWorks.Core.Contexts.AppContext;
 
 namespace GlimmerWorks.Core;
@@ -172,14 +172,40 @@ public class DataRepository
 
 
     /// <summary>
-    /// <para></para>
-    /// <para>Get</para>
-    /// <para>获取某个资源</para>
+    /// <para>ToResourceType</para>
+    /// <para>字符串的资源到对应类型</para>
+    /// </summary>
+    /// <param name="resourceType"></param>
+    /// <returns></returns>
+    public Type? ToResourceType(string resourceType)
+    {
+        return _resourceTypeDictionary.GetValueOrDefault(resourceType);
+    }
+
+    /// <summary>
+    /// <para>Get a resource by reference</para>
+    /// <para>根据引用获取某个资源</para>
+    /// </summary>
+    /// <param name="resourceRef"></param>
+    /// <returns></returns>
+    public Resource? Get(ResourceRef resourceRef)
+    {
+        return GetResource(resourceRef, null);
+    }
+
+    /// <summary>
+    /// <para>Get a resource by reference and expected type</para>
+    /// <para>根据引用和期望类型获取某个资源</para>
     /// </summary>
     /// <param name="resourceRef"></param>
     /// <typeparam name="T"></typeparam>
     /// <returns></returns>
     public T? Get<T>(ResourceRef resourceRef) where T : Resource
+    {
+        return GetResource(resourceRef, typeof(T)) as T;
+    }
+
+    private Resource? GetResource(ResourceRef resourceRef, Type? expectType)
     {
         if (string.IsNullOrEmpty(resourceRef.RequesterPackId) ||
             string.IsNullOrEmpty(resourceRef.ResourceId) ||
@@ -195,8 +221,7 @@ public class DataRepository
             return null;
         }
 
-        var expectType = typeof(T);
-        if (!expectType.IsAssignableFrom(actualType))
+        if (expectType != null && !expectType.IsAssignableFrom(actualType))
         {
             LogCat.Warn(
                 $"Resource type mismatch (actual: {actualType.FullName ?? actualType.Name}, expected: {expectType.FullName ?? expectType.Name}).");
@@ -227,11 +252,12 @@ public class DataRepository
         if (_resources.TryGetValue((resourceRef.TargetPackId, actualType, resourceRef.ResourceId),
                 out var resource))
         {
-            return resource as T;
+            return resource;
         }
 
+        var reportedType = expectType ?? actualType;
         LogCat.Warn(
-            $"Resource not found (Package: {resourceRef.TargetPackId}, Resource Type: {expectType.FullName ?? expectType.Name}, Resource ID: {resourceRef.ResourceId}).");
+            $"Resource not found (Package: {resourceRef.TargetPackId}, Resource Type: {reportedType.FullName ?? reportedType.Name}, Resource ID: {resourceRef.ResourceId}).");
         return null;
     }
 }

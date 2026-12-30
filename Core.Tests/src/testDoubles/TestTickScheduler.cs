@@ -1,6 +1,6 @@
 using GlimmerWorks.Core.Tick;
 
-namespace GlimmerWorks.CoreTests;
+namespace GlimmerWorks.CoreTests.TestDoubles;
 
 /// <summary>
 /// <para>模拟Tick</para>
@@ -9,13 +9,7 @@ public class TestTickScheduler : ITickScheduler
 {
     private long _simulateTick;
 
-
     public long SimulateTick => Interlocked.Read(ref _simulateTick);
-    
-
-    public void DoLoop(Func<bool> getRunning)
-    {
-    }
 
     public void DoLoop(Func<bool> getRunning, Action<long, long> onTick)
     {

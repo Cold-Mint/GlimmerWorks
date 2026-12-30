@@ -1,4 +1,4 @@
-namespace GlimmerWorks.Core.reflection;
+namespace GlimmerWorks.Core.Reflection;
 
 /// <summary>
 /// <para>Reflection Helper Builder</para>
@@ -55,6 +55,12 @@ public class ReflectionHelperBuilder
         return this;
     }
 
+    public ReflectionHelperBuilder AddTypeFilter(Type type)
+    {
+        _typeFilter.Add(type);
+        return this;
+    }
+
     /// <summary>
     /// <para>AddAttributeFilter</para>
     /// <para>添加Attribute过滤</para>
@@ -64,6 +70,12 @@ public class ReflectionHelperBuilder
     public ReflectionHelperBuilder AddAttributeFilter<T>() where T : Attribute
     {
         _attributeFilter.Add(typeof(T));
+        return this;
+    }
+
+    public ReflectionHelperBuilder AddAttributeFilter(Type type)
+    {
+        _attributeFilter.Add(type);
         return this;
     }
 }

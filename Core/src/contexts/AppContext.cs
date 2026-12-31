@@ -1,6 +1,9 @@
 using GlimmerWorks.Core.Archive;
 using GlimmerWorks.Core.Configuration;
 using GlimmerWorks.Core.Mods.Packs;
+using GlimmerWorks.Core.Sessions;
+using GlimmerWorks.Core.Sessions.Certification;
+using GlimmerWorks.Core.Sessions.ServerSessionChannel;
 using GlimmerWorks.Core.Tick;
 using GlimmerWorks.Core.Vfs;
 using GlimmerWorks.Core.Vfs.Providers;
@@ -19,7 +22,15 @@ public class AppContext
 
     public Config Config { get; } = new();
 
-    public ArchiveManager ArchiveManager { get; }
+    internal ArchiveManager ArchiveManager { get; }
+
+    internal CertificationHandlerManager CertificationHandlerManager { get; }
+
+    internal ServerSessionManager ServerSessionManager { get; }
+
+    internal SessionMessageHandlerManager SessionMessageHandlerManager { get; }
+    
+    public IServerSessionChannel? ServerSessionChannel { get; set; }
 
     public DataRepository DataRepository { get; }
 
@@ -27,13 +38,17 @@ public class AppContext
 
     public BackgroundTaskWorker BackgroundTaskWorker { get; } = new();
 
-    public GameTick GameTick { get; set; } = new();
+    public GameTick GameTick { get; set; }
 
     public BiomeDecoratorManager BiomeDecoratorManager { get; }
 
     public AppContext()
     {
         VirtualFileSystem.AddFileSystemProvider(new LocalFileSystemProvider(System.AppContext.BaseDirectory));
+        GameTick = new GameTick(this);
+        CertificationHandlerManager = new CertificationHandlerManager(this);
+        ServerSessionManager = new ServerSessionManager(this);
+        SessionMessageHandlerManager = new SessionMessageHandlerManager(this);
         DataRepository = new DataRepository(this);
         ArchiveManager = new ArchiveManager(this);
         DataPackManager = new DataPackManager(this);

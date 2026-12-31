@@ -1,4 +1,9 @@
-﻿namespace GlimmerWorks.Core.Tick;
+﻿using GlimmerWorks.Core.Sessions.Messages;
+using GlimmerWorks.Core.Sessions.Messages.Client.Archive;
+using GlimmerWorks.Core.Sessions.ServerSessionChannel;
+using AppContext = GlimmerWorks.Core.Contexts.AppContext;
+
+namespace GlimmerWorks.Core.Tick;
 
 /// <summary>
 /// <para>GameTick</para>
@@ -10,6 +15,13 @@ public class GameTick
     private volatile bool _running;
 
     public Action<long, long>? OnTick { get; set; }
+
+    private readonly AppContext _appContext;
+
+    internal GameTick(AppContext appContext)
+    {
+        _appContext = appContext;
+    }
 
     public void SetTickScheduler(ITickScheduler tickScheduler)
     {
@@ -28,6 +40,54 @@ public class GameTick
     private void OnTickFunc(long deltaMs, long globalTick)
     {
         OnTick?.Invoke(deltaMs, globalTick);
+        //Process messages after each tick.
+        //每tick结束后处理消息。
+        var serverSessionChannel = _appContext.ServerSessionChannel;
+        if (serverSessionChannel == null)
+        {
+            return;
+        }
+        ProcessMessages(serverSessionChannel);
+    }
+
+    /// <summary>
+    /// <para>ProcessMessages</para>
+    /// <para>处理多条消息</para>
+    /// </summary>
+    /// <param name="serverSessionChannel"></param>
+    private void ProcessMessages(IServerSessionChannel serverSessionChannel)
+    {
+        while (serverSessionChannel.Transport.TryReceive(out var message))
+        {
+            if (message == null)
+            {
+                continue;
+            }
+
+            ProcessMessage(message);
+        }
+    }
+
+    /// <summary>
+    /// <para>ProcessMessage</para>
+    /// <para>处理单条消息</para>
+    /// </summary>
+    /// <param name="message"></param>
+    private void ProcessMessage(ISessionMessage message)
+    {
+        switch (message)
+        {
+            case CreateArchiveMessage createArchiveMessage:
+                var archiveManifest = createArchiveMessage.ArchiveManifest;
+                if (archiveManifest != null)
+                {
+                    _appContext.ArchiveManager.CreateArchive(archiveManifest);
+                }
+
+                break;
+            case ListArchiveMessage:
+                break;
+        }
     }
 
     private bool GetRunning()

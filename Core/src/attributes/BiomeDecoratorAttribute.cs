@@ -28,5 +28,5 @@ public abstract class BiomeDecoratorAttribute : Attribute
 public class BiomeDecoratorAttribute<T> : BiomeDecoratorAttribute
     where T : BaseBiomeDecoratorResource
 {
-    public override Type BiomeDecoratorResourceType => typeof(T);
+    public override Type BiomeDecoratorResourceType { get; } = typeof(T);
 }

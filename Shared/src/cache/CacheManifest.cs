@@ -1,7 +1,11 @@
 ﻿using MemoryPack;
 
-namespace GlimmerWorks.Core.Cache;
+namespace GlimmerWorks.Shared.Cache;
 
+/// <summary>
+/// <para>CacheManifest</para>
+/// <para>缓存清单</para>
+/// </summary>
 [MemoryPackable]
 internal sealed partial class CacheManifest
 {

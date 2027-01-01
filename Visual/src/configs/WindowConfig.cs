@@ -1,4 +1,5 @@
 using JetBrains.Annotations;
+using SDL3;
 using Tomlyn.Serialization;
 
 namespace GlimmerWorks.Visual.Configs;
@@ -12,7 +13,7 @@ public class WindowConfig
     [UsedImplicitly]
     [TomlPropertyName("width")]
     public int Width { get; set; } = 800;
-    
+
     /// <summary>
     /// <para>Height</para>
     /// <para>高度</para>

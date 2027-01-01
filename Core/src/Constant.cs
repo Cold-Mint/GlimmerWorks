@@ -2,11 +2,6 @@ namespace GlimmerWorks.Core;
 
 public static class Constant
 {
-    /// <summary>
-    /// <para>GameCode</para>
-    /// <para>游戏版本代号</para>
-    /// </summary>
-    public const int GameCode = 4;
 
     /// <summary>
     /// <para>Pixel size of one tile in world space.</para>
@@ -64,12 +59,6 @@ public static class Constant
     public const string DimensionManifestFileName = "dimensionManifest.bin";
 
     /// <summary>
-    /// <para>CacheManifestFileName</para>
-    /// <para>缓存的清单文件名</para>
-    /// </summary>
-    public const string CacheManifestFileName = "cacheManifest.bin";
-
-    /// <summary>
     /// <para>Critical</para>
     /// <para>紧急任务</para>
     /// </summary>
@@ -98,10 +87,4 @@ public static class Constant
     /// <para>每秒Tick数</para>
     /// </summary>
     public const int TicksPerSecond = 25;
-
-    /// <summary>
-    /// <para>ConfigFileName</para>
-    /// <para>配置文件名</para>
-    /// </summary>
-    public const string ConfigFileName = "config.toml";
 }

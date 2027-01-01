@@ -1,6 +1,4 @@
 using GlimmerWorks.Core.Archive;
-using GlimmerWorks.Core.Cache;
-using GlimmerWorks.Core.Configuration;
 using GlimmerWorks.Core.Mods.Packs;
 using GlimmerWorks.Core.Sessions;
 using GlimmerWorks.Core.Sessions.Certification;
@@ -22,13 +20,9 @@ public class AppContext
 {
     public VirtualFileSystem VirtualFileSystem { get; } = new();
 
-    private Config _config = new();
+    private SharedConfig _config = new();
 
-    public CacheManager CacheManager { get; } = new();
-
-    internal Config Config => _config;
-
-    protected readonly VirtualPath ConfigPath = new(Constant.ConfigFileName);
+    internal SharedConfig Config => _config;
 
     internal ArchiveManager ArchiveManager { get; }
 
@@ -59,7 +53,7 @@ public class AppContext
         CertificationHandlerManager = new CertificationHandlerManager(this);
         ServerSessionManager = new ServerSessionManager(this);
         SessionMessageHandlerManager = new SessionMessageHandlerManager(this);
-        DataRepository = new DataRepository(_config.AssemblyWhiteList);
+        DataRepository = new DataRepository();
         ArchiveManager = new ArchiveManager(this);
         DataPackManager = new DataPackManager(this);
         BiomeDecoratorManager = new BiomeDecoratorManager(this);
@@ -71,10 +65,13 @@ public class AppContext
     /// </summary>
     public void ReloadConfig()
     {
-        var loadedConfig = VirtualFileSystem.ReadToml<Config>(ConfigPath);
-        if (loadedConfig != null)
+        var loadedConfig = VirtualFileSystem.ReadToml<SharedConfig>(new VirtualPath(SharedConstant.ConfigFileName));
+        if (loadedConfig == null)
         {
-            _config = loadedConfig;
+            return;
         }
+
+        _config = loadedConfig;
+        DataRepository.ScanResourceType(_config.AssemblyWhiteList);
     }
 }

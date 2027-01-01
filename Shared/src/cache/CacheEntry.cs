@@ -1,6 +1,6 @@
 ﻿using MemoryPack;
 
-namespace GlimmerWorks.Core.Cache;
+namespace GlimmerWorks.Shared.Cache;
 
 [MemoryPackable]
 public sealed partial class CacheEntry

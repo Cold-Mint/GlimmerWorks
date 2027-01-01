@@ -1,4 +1,4 @@
-
+using GlimmerWorks.Shared;
 using GlimmerWorks.Shared.Extensions;
 using GlimmerWorks.Shared.Log;
 using GlimmerWorks.Shared.Vfs;
@@ -233,7 +233,7 @@ public abstract class PackManager<TPack>(AppContext appContext) where TPack : Ba
             return null;
         }
 
-        if (packManifest.MinGameCode > Constant.GameCode)
+        if (packManifest.MinGameCode > SharedConstant.GameCode)
         {
             OnMessage?.Invoke(new PackMessage(
                 "The minimum game version is higher than the current game version.")

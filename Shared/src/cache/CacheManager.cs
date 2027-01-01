@@ -1,12 +1,18 @@
 ﻿using Blake3;
 using GlimmerWorks.Shared.Extensions;
 using GlimmerWorks.Shared.Vfs;
-using AppContext = GlimmerWorks.Core.Contexts.AppContext;
 
-namespace GlimmerWorks.Core.Cache;
+namespace GlimmerWorks.Shared.Cache;
 
+/// <summary>
+/// <para>CacheManager</para>
+/// <para>缓存管理器</para>
+/// </summary>
 public class CacheManager
 {
+    public string? CachePath { get; set; }
+    public VirtualFileSystem? VirtualFileSystem { get; set; }
+
     /// <summary>
     /// <para>CacheCode</para>
     /// <para>缓存系统的版本</para>
@@ -26,17 +32,21 @@ public class CacheManager
     /// <para>Read the list file stored in the cache</para>
     /// <para>读取缓存的清单文件</para>
     /// </summary>
-    /// <param name="appContext"></param>
-    public bool ReadCacheManifest(AppContext appContext)
+    public bool ReadCacheManifest()
     {
-        var virtualPath = GetCacheManifestPath(appContext.Config.CachePath);
-        var fileEntry = appContext.VirtualFileSystem.GetFileEntry(virtualPath);
+        var virtualPath = GetCacheManifestPath();
+        if (virtualPath == null || VirtualFileSystem == null)
+        {
+            return false;
+        }
+
+        var fileEntry = VirtualFileSystem.GetFileEntry(virtualPath);
         if (fileEntry == null || fileEntry.IsDirectory || !fileEntry.Exists)
         {
             return false;
         }
 
-        var cacheManifest = appContext.VirtualFileSystem.ReadMemoryPack<CacheManifest>(virtualPath);
+        var cacheManifest = VirtualFileSystem.ReadMemoryPack<CacheManifest>(virtualPath);
         if (cacheManifest is not { CacheCode: CacheCode })
         {
             return false;
@@ -50,23 +60,27 @@ public class CacheManager
     /// <para>GetCacheIfAvailable</para>
     /// <para>获取缓存</para>
     /// </summary>
-    /// <param name="appContext"></param>
     /// <param name="cacheType"></param>
     /// <param name="path"></param>
     /// <returns>
     ///<para>If the cache is unavailable, return null.</para>
     ///<para>如果缓存不可用返回null。</para>
     /// </returns>
-    public CacheEntry? GetCacheIfAvailable(AppContext appContext, string cacheType, VirtualPath path)
+    public CacheEntry? GetCacheIfAvailable(string cacheType,
+        VirtualPath path)
     {
-        var cacheEntry = ReadCacheEntry(appContext, cacheType, path);
+        if (VirtualFileSystem == null)
+        {
+            return null;
+        }
+
+        var cacheEntry = ReadCacheEntry(cacheType, path);
         if (cacheEntry == null)
         {
             return null;
         }
 
-        var virtualFileSystem = appContext.VirtualFileSystem;
-        var fileEntry = virtualFileSystem.GetFileEntry(path);
+        var fileEntry = VirtualFileSystem.GetFileEntry(path);
         if (fileEntry == null || fileEntry.IsDirectory || !fileEntry.Exists)
         {
             return null;
@@ -83,7 +97,7 @@ public class CacheManager
 
         // Slow path: metadata changed, compare the content hash to avoid invalidating on touch/copy.
         // 慢速路径：元数据变了，再比对内容哈希，避免仅仅 touch 或复制文件就失效。
-        var bytes = virtualFileSystem.ReadAllBytes(path);
+        var bytes = VirtualFileSystem.ReadAllBytes(path);
         if (bytes == null)
         {
             return null;
@@ -102,27 +116,26 @@ public class CacheManager
     /// <para>MakeCache</para>
     /// <para>为某个文件建立缓存</para>
     /// </summary>
-    /// <param name="appContext"></param>
     /// <param name="cacheType"></param>
     /// <param name="path"></param>
     /// <param name="data"></param>
     /// <param name="assetsPackId"></param>
     /// <returns></returns>
-    public void MakeCache(AppContext appContext, string cacheType,
+    public void MakeCache(string cacheType,
         VirtualPath path, byte[] data, string assetsPackId)
     {
-        if (_manifest.PathToId.ContainsKey(path.Path))
+        if (VirtualFileSystem == null || _manifest.PathToId.ContainsKey(path.Path))
         {
             return;
         }
 
-        var fileEntry = appContext.VirtualFileSystem.GetFileEntry(path);
+        var fileEntry = VirtualFileSystem.GetFileEntry(path);
         if (fileEntry == null || fileEntry.IsDirectory || !fileEntry.Exists)
         {
             return;
         }
 
-        var bytes = appContext.VirtualFileSystem.ReadAllBytes(path);
+        var bytes = VirtualFileSystem.ReadAllBytes(path);
         if (bytes == null)
         {
             return;
@@ -139,31 +152,41 @@ public class CacheManager
             AssetsPackId = assetsPackId,
             Data = data
         };
-        _manifest.PathToId.Add(path.Path, uuid);
-        var virtualPath = GetCachePath(appContext, cacheType, uuid);
+        var virtualPath = GetCachePath(cacheType, uuid);
+        if (virtualPath == null)
+        {
+            return;
+        }
+
         var directoryName = virtualPath.GetDirectoryName();
         if (directoryName != null)
         {
-            appContext.VirtualFileSystem.Mkdir(new VirtualPath(directoryName));
+            VirtualFileSystem.Mkdir(new VirtualPath(directoryName));
         }
 
-        appContext.VirtualFileSystem.WriteMemoryPack(virtualPath, cacheEntry);
-        WriteCacheManifest(appContext);
+        if (VirtualFileSystem.WriteMemoryPack(virtualPath, cacheEntry) && WriteCacheManifest())
+        {
+            _manifest.PathToId.Add(path.Path, uuid);
+        }
     }
 
     /// <summary>
     /// <para>GetCachePath</para>
     /// <para>获取缓存路径</para>
     /// </summary>
-    /// <param name="appContext"></param>
     /// <param name="cacheType"></param>
     /// <param name="cacheKey"></param>
     /// <returns></returns>
-    private static VirtualPath GetCachePath(AppContext appContext, string cacheType, string cacheKey)
+    private VirtualPath? GetCachePath(string cacheType, string cacheKey)
     {
+        if (string.IsNullOrEmpty(CachePath))
+        {
+            return null;
+        }
+
         var typedCacheKey = $"{cacheKey}.cache";
         return new VirtualPath([
-            .. appContext.Config.CachePath.SplitPath(),
+            .. CachePath.SplitPath(),
             cacheType, .. typedCacheKey.SplitPath()
         ]);
     }
@@ -172,41 +195,55 @@ public class CacheManager
     /// <para>WriteCacheManifest</para>
     /// <para>写入缓存清单文件</para>
     /// </summary>
-    /// <param name="appContext"></param>
     /// <returns></returns>
-    private void WriteCacheManifest(AppContext appContext)
+    private bool WriteCacheManifest()
     {
-        var virtualPath = GetCacheManifestPath(appContext.Config.CachePath);
-        appContext.VirtualFileSystem.WriteMemoryPack(virtualPath, _manifest);
+        var virtualPath = GetCacheManifestPath();
+        if (virtualPath == null || VirtualFileSystem == null)
+        {
+            return false;
+        }
+
+        return VirtualFileSystem.WriteMemoryPack(virtualPath, _manifest);
     }
 
     /// <summary>
     /// <para>GetCacheManifestPath</para>
     /// <para>获取缓存的清单路径</para>
     /// </summary>
-    /// <param name="cachePath"></param>
     /// <returns></returns>
-    private static VirtualPath GetCacheManifestPath(string cachePath)
+    private VirtualPath? GetCacheManifestPath()
     {
-        return new VirtualPath([.. cachePath.SplitPath(), Constant.CacheManifestFileName]);
+        if (string.IsNullOrEmpty(CachePath))
+        {
+            return null;
+        }
+
+        return new VirtualPath([.. CachePath.SplitPath(), SharedConstant.CacheManifestFileName]);
     }
 
     /// <summary>
     /// <para>GetCacheEntry</para>
     /// <para>获取缓存实体</para>
     /// </summary>
-    /// <param name="appContext"></param>
     /// <param name="cacheType"></param>
     /// <param name="path"></param>
     /// <returns></returns>
-    private CacheEntry? ReadCacheEntry(AppContext appContext, string cacheType,
+    private CacheEntry? ReadCacheEntry(string cacheType,
         VirtualPath path)
     {
+        if (VirtualFileSystem == null)
+        {
+            return null;
+        }
+
         if (!_manifest.PathToId.TryGetValue(path.Path, out var uuid))
         {
             return null;
         }
 
-        return appContext.VirtualFileSystem.ReadMemoryPack<CacheEntry>(GetCachePath(appContext, cacheType, uuid));
+        var virtualPath = GetCachePath(cacheType,
+            uuid);
+        return virtualPath == null ? null : VirtualFileSystem.ReadMemoryPack<CacheEntry>(virtualPath);
     }
 }

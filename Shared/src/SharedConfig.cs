@@ -2,9 +2,17 @@ using GlimmerWorks.Shared.Log;
 using JetBrains.Annotations;
 using Tomlyn.Serialization;
 
-namespace GlimmerWorks.Core.Configuration;
+namespace GlimmerWorks.Shared;
 
-public class Config
+/// <summary>
+/// <para>Shared configuration information, the part shared between client and server</para>
+/// <para>共享的配置信息，客户端和服务端共用的部分</para>
+/// </summary>
+/// <remarks>
+///<para>You can inherit this class to add custom configuration fields.</para>
+///<para>可以继承这个类来附加专属的配置字段。</para>
+/// </remarks>
+public class SharedConfig
 {
     [UsedImplicitly]
     [TomlPropertyName("data_pack_path")]

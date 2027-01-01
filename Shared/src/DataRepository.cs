@@ -22,6 +22,8 @@ public class DataRepository
 
     private readonly Dictionary<string, Type> _resourceTypeDictionary = new();
 
+    private int _scanResourceTypeCount;
+
     private readonly HashSet<Type> _patchResourceSet = [];
 
     private readonly List<object> _patchList = [];
@@ -32,8 +34,14 @@ public class DataRepository
     /// </summary>
     private readonly Dictionary<string, HashSet<string>> _packDependencies = new();
 
-    public DataRepository(List<string> assemblyWhiteList)
+    /// <summary>
+    /// <para>ScanResourceType</para>
+    /// <para>扫描资源类型</para>
+    /// </summary>
+    /// <param name="assemblyWhiteList"></param>
+    public void ScanResourceType(List<string> assemblyWhiteList)
     {
+        _resourceTypeDictionary.Clear();
         var types = ReflectionHelper.Scan(assemblyWhiteList,
             ReflectionHelper.Create().AddTypeFilter<Resource>().AddTypeFilter<ResourcePatch>()
                 .SetTypeFilterAnyMatch(true)
@@ -62,6 +70,8 @@ public class DataRepository
             LogCat.Info($"Register resource type: {attr.ResourceType}");
             _resourceTypeDictionary.Add(attr.ResourceType, type);
         }
+
+        _scanResourceTypeCount++;
     }
 
     public void ApplyPatch()
@@ -178,6 +188,11 @@ public class DataRepository
     /// <returns></returns>
     public Type? ToResourceType(string resourceType)
     {
+        if (_scanResourceTypeCount == 0)
+        {
+            throw new InvalidOperationException("At least one resource type needs to be scanned.");
+        }
+
         return _resourceTypeDictionary.GetValueOrDefault(resourceType);
     }
 
@@ -212,6 +227,11 @@ public class DataRepository
         {
             LogCat.Warn("Illegal resourceRef.");
             return null;
+        }
+
+        if (_scanResourceTypeCount == 0)
+        {
+            throw new InvalidOperationException("At least one resource type needs to be scanned.");
         }
 
         if (!_resourceTypeDictionary.TryGetValue(resourceRef.ResourceType, out var actualType))

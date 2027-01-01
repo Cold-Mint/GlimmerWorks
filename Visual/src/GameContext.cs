@@ -1,9 +1,11 @@
 using GlimmerWorks.Shared;
 using GlimmerWorks.Shared.Cache;
+using GlimmerWorks.Shared.Extensions;
 using GlimmerWorks.Shared.Log;
 using GlimmerWorks.Shared.Vfs;
 using GlimmerWorks.Shared.Vfs.Providers;
 using GlimmerWorks.Visual.Configs;
+using GlimmerWorks.Visual.Mods;
 
 namespace GlimmerWorks.Visual;
 
@@ -19,10 +21,14 @@ public class GameContext
 
     public LocalizationManager LocalizationManager { get; } = new();
 
+    public AssetsPackManager AssetsPackManager { get; }
+
     public GameContext()
     {
         VirtualFileSystem.AddFileSystemProvider(new LocalFileSystemProvider(AppContext.BaseDirectory));
         CacheManager.VirtualFileSystem = VirtualFileSystem;
+        AssetsPackManager = new AssetsPackManager(VirtualFileSystem, DataRepository);
+        AssetsPackManager.ScanAssetsPaster();
         //Load configuration.
         //加载配置。
         var gameConfig = VirtualFileSystem.ReadToml<GameConfig>(new VirtualPath(SharedConstant.ConfigFileName));
@@ -31,11 +37,9 @@ public class GameContext
             GameConfig = gameConfig;
         }
 
-        ApplyConfig();
-    }
+        AssetsPackManager.ScanAndLoad(new VirtualPath(GameConfig.BuiltInAssetsPackPath.SplitPath()));
 
-    public void LoadAssets()
-    {
+        ApplyConfig();
     }
 
     /// <summary>

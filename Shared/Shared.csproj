@@ -7,6 +7,50 @@
         <Nullable>enable</Nullable>
     </PropertyGroup>
 
+    <PropertyGroup>
+        <AssetsDirectory>assets</AssetsDirectory>
+        <RepositoryRoot>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/..'))</RepositoryRoot>
+    </PropertyGroup>
+
+    <Target Name="PrepareAssets" BeforeTargets="PrepareForBuild;AssignTargetPaths">
+        <!-- Use the commit pinned by the superproject. Do not fetch from the remote on every build. -->
+        <!-- 使用主仓库固定的子模块提交，避免每次构建都联网拉取远端。 -->
+        <Exec Command="git submodule update --init &quot;Shared/$(AssetsDirectory)/built_in_mods/data_packs/glimmerworks&quot; &quot;Shared/$(AssetsDirectory)/built_in_mods/assets_pack/glimmerworks_res&quot;" WorkingDirectory="$(RepositoryRoot)"/>
+        <ItemGroup>
+            <AssetFile Include="$(AssetsDirectory)/**/*" Exclude="$(AssetsDirectory)/**/.git/**/*;$(AssetsDirectory)/**/.git"/>
+            <AssetFile>
+                <Link>assets/%(RecursiveDir)%(Filename)%(Extension)</Link>
+                <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+                <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+            </AssetFile>
+            <None Include="@(AssetFile)"/>
+        </ItemGroup>
+    </Target>
+
+    <PropertyGroup>
+        <ModsDirectory>assets/mods</ModsDirectory>
+        <RepositoryRoot>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/..'))</RepositoryRoot>
+    </PropertyGroup>
+
+    <Target Name="PrepareModRepositories" BeforeTargets="PrepareForBuild;AssignTargetPaths">
+        <!-- Use the commit pinned by the superproject. Do not fetch from the remote on every build. -->
+        <!-- 使用主仓库固定的子模块提交，避免每次构建都联网拉取远端。 -->
+        <Exec Command="git submodule update --init &quot;Shared/$(ModsDirectory)/data_packs/glimmerworks&quot; &quot;Shared/$(ModsDirectory)/assets_pack/glimmerworks_res&quot;" WorkingDirectory="$(RepositoryRoot)"/>
+        <ItemGroup>
+            <ModFile Include="$(ModsDirectory)/**/*" Exclude="$(ModsDirectory)/**/.git/**/*;$(ModsDirectory)/**/.git"/>
+            <ModFile>
+                <Link>mods/%(RecursiveDir)%(Filename)%(Extension)</Link>
+                <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+                <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+            </ModFile>
+            <None Include="@(ModFile)"/>
+        </ItemGroup>
+    </Target>
+
+
+    <ItemGroup>
+        <None Update="assets/config.toml" CopyToOutputDirectory="PreserveNewest"/>
+    </ItemGroup>
 
     <ItemGroup>
         <PackageReference Include="JetBrains.Annotations" Version="2026.2.0"/>

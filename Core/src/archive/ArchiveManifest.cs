@@ -1,3 +1,4 @@
+using GlimmerWorks.Shared;
 using MemoryPack;
 
 namespace GlimmerWorks.Core.Archive;
@@ -10,7 +11,7 @@ namespace GlimmerWorks.Core.Archive;
 public sealed partial class ArchiveManifest
 {
     public string Uuid { get; set; } = Guid.NewGuid().ToString();
-    public int GameCode { get; set; } = Constant.GameCode;
+    public int GameCode { get; set; } = SharedConstant.GameCode;
     public string WorldName { get; set; } = string.Empty;
     public int Seed { get; set; }
 

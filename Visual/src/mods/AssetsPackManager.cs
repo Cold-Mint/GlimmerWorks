@@ -1,9 +1,12 @@
 using System.Reflection;
 using GlimmerWorks.Shared;
+using GlimmerWorks.Shared.Extensions;
 using GlimmerWorks.Shared.Log;
 using GlimmerWorks.Shared.Mods.Packs;
+using GlimmerWorks.Shared.Resources;
 using GlimmerWorks.Shared.Vfs;
 using GlimmerWorks.Visual.Attributes;
+using MemoryPack;
 
 namespace GlimmerWorks.Visual.Mods;
 
@@ -39,7 +42,7 @@ public class AssetsPackManager(VirtualFileSystem virtualFileSystem, DataReposito
     /// <para>ScanAssetsPaster</para>
     /// <para>扫描资源解析器</para>
     /// </summary>
-    public void ScanAssetsPaster()
+    internal void ScanAssetsPaster()
     {
         var assetsParsers = new Dictionary<string, object>();
         var assembly = Assembly.GetExecutingAssembly();
@@ -99,101 +102,101 @@ public class AssetsPackManager(VirtualFileSystem virtualFileSystem, DataReposito
     //     return false;
     // }
 
-    // private static T? TryLoadAssets<T>(GameAppContext appContext, string resourceType,
-    //     VirtualPath assetsPath, string assetsPackId,
-    //     BaseAssetsParser<T> parser)
-    // {
-    //     if (!appContext.VirtualFileSystem.FileExists(assetsPath))
-    //     {
-    //         return default;
-    //     }
-    //
-    //     if (parser.EnableFileCache())
-    //     {
-    //         var cacheEntry =
-    //             appContext.CacheManager.GetCacheIfAvailable(appContext, resourceType,
-    //                 assetsPath);
-    //         var cacheData = cacheEntry?.Data;
-    //         if (cacheData != null)
-    //         {
-    //             var assetObj = MemoryPackSerializer.Deserialize<T>(cacheData);
-    //             if (!Equals(assetObj, default(T)))
-    //             {
-    //                 //Success: Data has been recovered from the cache.
-    //                 //成功从缓存中恢复。
-    //                 return assetObj;
-    //             }
-    //         }
-    //     }
-    //
-    //     var fileEntry = appContext.VirtualFileSystem.GetFileEntry(assetsPath);
-    //     if (fileEntry == null)
-    //     {
-    //         return default;
-    //     }
-    //
-    //     var asset = parser.Parser(appContext, fileEntry, assetsPackId);
-    //     if (Equals(asset, default(T)))
-    //     {
-    //         return default;
-    //     }
-    //
-    //     if (parser.EnableFileCache())
-    //     {
-    //         appContext.CacheManager.MakeCache(appContext, resourceType, assetsPath,
-    //             MemoryPackSerializer.Serialize(asset), assetsPackId);
-    //     }
-    //
-    //     return asset;
-    // }
-    //
-    // public AssetResult<T> FindAsset<T>(GameAppContext appContext, ResourceRef resourceRef)
-    // {
-    //     // Materials are loaded by the render thread (tile drawing) and by the tick
-    //     // thread (tile light resolution). The asset cache manifest is a shared file,
-    //     // so asset loading must be serialized across threads.
-    //     // 材质会被渲染线程（瓦片绘制）与 Tick 线程（瓦片光照解析）同时加载；资产缓存
-    //     // 清单是共享文件，因此资产加载需要跨线程串行化。
-    //     lock (_assetLock)
-    //     {
-    //         var result = new AssetResult<T>();
-    //         if (string.IsNullOrEmpty(resourceRef.RequesterPackId) || string.IsNullOrEmpty(resourceRef.ResourceId) ||
-    //             string.IsNullOrEmpty(resourceRef.ResourceType))
-    //         {
-    //             return result;
-    //         }
-    //
-    //         var filePath = resourceRef.ResourceId.SplitPath();
-    //         if (_assetsParserDictionary.TryGetValue(resourceRef.ResourceType, out var parser))
-    //         {
-    //             var typedAssetsParser = parser as BaseAssetsParser<T>;
-    //             if (typedAssetsParser == null)
-    //             {
-    //                 return result;
-    //             }
-    //
-    //             filePath[^1] += "." + typedAssetsParser.GetFileTypeName();
-    //             foreach (var assetsPack in GetPacks(comparer: this))
-    //             {
-    //                 var assetsPath =
-    //                     assetsPack.GetAssetsPath([
-    //                         typedAssetsParser.GetFolderName(), resourceRef.TargetPackId, .. filePath
-    //                     ]);
-    //                 var assets = TryLoadAssets(appContext, resourceRef.ResourceType, assetsPath, assetsPack.Manifest.Id,
-    //                     typedAssetsParser);
-    //                 if (Equals(assets, default(T)))
-    //                 {
-    //                     continue;
-    //                 }
-    //
-    //                 result.Result = assets;
-    //                 return result;
-    //             }
-    //         }
-    //
-    //         return result;
-    //     }
-    // }
+    private static T? TryLoadAssets<T>(GameContext appContext, string resourceType,
+        VirtualPath assetsPath, string assetsPackId,
+        BaseAssetsParser<T> parser)
+    {
+        if (!appContext.VirtualFileSystem.FileExists(assetsPath))
+        {
+            return default;
+        }
+
+        if (parser.EnableFileCache())
+        {
+            var cacheEntry =
+                appContext.CacheManager.GetCacheIfAvailable(resourceType,
+                    assetsPath);
+            var cacheData = cacheEntry?.Data;
+            if (cacheData != null)
+            {
+                var assetObj = MemoryPackSerializer.Deserialize<T>(cacheData);
+                if (!Equals(assetObj, default(T)))
+                {
+                    //Success: Data has been recovered from the cache.
+                    //成功从缓存中恢复。
+                    return assetObj;
+                }
+            }
+        }
+
+        var fileEntry = appContext.VirtualFileSystem.GetFileEntry(assetsPath);
+        if (fileEntry == null)
+        {
+            return default;
+        }
+
+        var asset = parser.Parser(appContext, fileEntry, assetsPackId);
+        if (Equals(asset, default(T)))
+        {
+            return default;
+        }
+
+        if (parser.EnableFileCache())
+        {
+            appContext.CacheManager.MakeCache(resourceType, assetsPath,
+                MemoryPackSerializer.Serialize(asset), assetsPackId);
+        }
+
+        return asset;
+    }
+
+    public AssetResult<T> FindAsset<T>(GameContext appContext, ResourceRef resourceRef)
+    {
+        // Materials are loaded by the render thread (tile drawing) and by the tick
+        // thread (tile light resolution). The asset cache manifest is a shared file,
+        // so asset loading must be serialized across threads.
+        // 材质会被渲染线程（瓦片绘制）与 Tick 线程（瓦片光照解析）同时加载；资产缓存
+        // 清单是共享文件，因此资产加载需要跨线程串行化。
+        lock (_assetLock)
+        {
+            var result = new AssetResult<T>();
+            if (string.IsNullOrEmpty(resourceRef.RequesterPackId) || string.IsNullOrEmpty(resourceRef.ResourceId) ||
+                string.IsNullOrEmpty(resourceRef.ResourceType))
+            {
+                return result;
+            }
+
+            var filePath = resourceRef.ResourceId.SplitPath();
+            if (_assetsParserDictionary.TryGetValue(resourceRef.ResourceType, out var parser))
+            {
+                var typedAssetsParser = parser as BaseAssetsParser<T>;
+                if (typedAssetsParser == null)
+                {
+                    return result;
+                }
+
+                filePath[^1] += "." + typedAssetsParser.GetFileTypeName();
+                foreach (var assetsPack in GetPacks(comparer: this))
+                {
+                    var assetsPath =
+                        assetsPack.GetAssetsPath([
+                            typedAssetsParser.GetFolderName(), resourceRef.TargetPackId, .. filePath
+                        ]);
+                    var assets = TryLoadAssets(appContext, resourceRef.ResourceType, assetsPath, assetsPack.Manifest.Id,
+                        typedAssetsParser);
+                    if (Equals(assets, default(T)))
+                    {
+                        continue;
+                    }
+
+                    result.Result = assets;
+                    return result;
+                }
+            }
+
+            return result;
+        }
+    }
 
 
     public int Compare(AssetsPack? x, AssetsPack? y)

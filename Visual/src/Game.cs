@@ -15,7 +15,6 @@ public class Game : IDisposable
         _window.Init(context.GameConfig.Window);
     }
 
-
     /// <summary>
     /// <para>Run the main loop.</para>
     /// <para>运行主循环。</para>

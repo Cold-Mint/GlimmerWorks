@@ -139,7 +139,6 @@ public class GameWindow : IDisposable
             return;
         }
 
-        // 这里的原生句柄需要显式释放，不依赖终结器，避免在非主线程调用 SDL。
         if (_gpuDevice != IntPtr.Zero)
         {
             SDL.WaitForGPUIdle(_gpuDevice);

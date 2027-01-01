@@ -1,4 +1,4 @@
-using GlimmerWorks.Core.Extensions;
+using GlimmerWorks.Shared.Extensions;
 using Xunit;
 
 namespace GlimmerWorks.CoreTests.Units;

@@ -1,5 +1,5 @@
-using GlimmerWorks.Core.Log;
-using GlimmerWorks.Core.Vfs;
+using GlimmerWorks.Shared.Log;
+using GlimmerWorks.Shared.Vfs;
 
 namespace GlimmerWorks.Core.Mods.Packs;
 

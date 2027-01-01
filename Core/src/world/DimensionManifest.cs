@@ -1,4 +1,4 @@
-using GlimmerWorks.Core.Mods;
+using GlimmerWorks.Shared.Resources;
 using MemoryPack;
 
 namespace GlimmerWorks.Core.World;
@@ -8,7 +8,7 @@ public sealed partial class DimensionManifest
 {
     public string Uuid { get; set; } = Guid.NewGuid().ToString();
     public int GameCode { get; set; } = Constant.GameCode;
-    
+
     public int Width { get; set; } = 120000;
     public int Height { get; set; } = 512;
 

@@ -1,4 +1,4 @@
-using GlimmerWorks.Core.Vfs;
+using GlimmerWorks.Shared.Vfs;
 using AppContext = GlimmerWorks.Core.Contexts.AppContext;
 
 namespace GlimmerWorks.Core.Mods.Packs;

@@ -47,6 +47,7 @@ public class GameTick
         {
             return;
         }
+
         ProcessMessages(serverSessionChannel);
     }
 
@@ -75,19 +76,7 @@ public class GameTick
     /// <param name="message"></param>
     private void ProcessMessage(ISessionMessage message)
     {
-        switch (message)
-        {
-            case CreateArchiveMessage createArchiveMessage:
-                var archiveManifest = createArchiveMessage.ArchiveManifest;
-                if (archiveManifest != null)
-                {
-                    _appContext.ArchiveManager.CreateArchive(archiveManifest);
-                }
-
-                break;
-            case ListArchiveMessage:
-                break;
-        }
+        _appContext.SessionMessageHandlerManager.Dispatch(message);
     }
 
     private bool GetRunning()

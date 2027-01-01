@@ -1,6 +1,6 @@
 using System.Reflection;
 using GlimmerWorks.Core.Attributes;
-using GlimmerWorks.Core.Reflection;
+using GlimmerWorks.Shared.Reflection;
 using AppContext = GlimmerWorks.Core.Contexts.AppContext;
 
 namespace GlimmerWorks.Core.World.Biomes;

@@ -98,4 +98,10 @@ public static class Constant
     /// <para>每秒Tick数</para>
     /// </summary>
     public const int TicksPerSecond = 25;
+
+    /// <summary>
+    /// <para>ConfigFileName</para>
+    /// <para>配置文件名</para>
+    /// </summary>
+    public const string ConfigFileName = "config.toml";
 }

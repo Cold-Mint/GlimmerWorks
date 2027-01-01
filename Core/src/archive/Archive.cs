@@ -1,8 +1,8 @@
 using GlimmerWorks.Core.Mods.Resources;
-using GlimmerWorks.Core.Vfs;
 using GlimmerWorks.Core.Workers;
 using GlimmerWorks.Core.Workers.Tasks;
 using GlimmerWorks.Core.World;
+using GlimmerWorks.Shared.Vfs;
 using AppContext = GlimmerWorks.Core.Contexts.AppContext;
 
 namespace GlimmerWorks.Core.Archive;

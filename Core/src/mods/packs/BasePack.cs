@@ -1,8 +1,8 @@
-using GlimmerWorks.Core.Contexts;
-using GlimmerWorks.Core.Extensions;
-using GlimmerWorks.Core.Log;
-using GlimmerWorks.Core.Mods.Resources;
-using GlimmerWorks.Core.Vfs;
+using GlimmerWorks.Shared;
+using GlimmerWorks.Shared.Extensions;
+using GlimmerWorks.Shared.Log;
+using GlimmerWorks.Shared.Resources;
+using GlimmerWorks.Shared.Vfs;
 using AppContext = GlimmerWorks.Core.Contexts.AppContext;
 
 namespace GlimmerWorks.Core.Mods.Packs;
@@ -25,7 +25,6 @@ public abstract class BasePack(
     public Action<PackMessage>? OnMessage { get; set; }
 
     public Dictionary<string, Type> ResourceTypeDictionary => _resourceTypeDictionary;
-    
 
 
     /// <summary>
@@ -139,7 +138,8 @@ public abstract class BasePack(
 
             var typeObj = appContext.VirtualFileSystem.ReadToml(path, type, new TomlContext
             {
-                AppContext = appContext,
+                VirtualFileSystem = appContext.VirtualFileSystem,
+                DataRepository = appContext.DataRepository,
                 RequesterPackId = manifest.Id
             });
             if (typeObj is not Resource resource)

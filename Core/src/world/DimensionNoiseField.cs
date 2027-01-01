@@ -1,5 +1,6 @@
 using GlimmerWorks.Core.Math;
 using GlimmerWorks.Core.Mods.Resources;
+using GlimmerWorks.Shared;
 
 namespace GlimmerWorks.Core.World;
 

@@ -9,7 +9,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <ProjectReference Include="../Core/Core.csproj"/>
+        <ProjectReference Include="..\Shared\Shared.csproj" />
         <PackageReference Include="SDL3-CS.Linux.Mixer" Version="3.2.4.15"/>
         <PackageReference Include="SDL3-CS.Windows.Mixer" Version="3.2.4.15"/>
         <PackageReference Include="Microsoft.Extensions.Localization.Abstractions" Version="11.0.1"/>

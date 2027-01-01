@@ -1,7 +1,7 @@
 using System.Reflection;
 using GlimmerWorks.Core.Contexts;
-using GlimmerWorks.Core.Log;
-using GlimmerWorks.Core.Reflection;
+using GlimmerWorks.Shared.Log;
+using GlimmerWorks.Shared.Reflection;
 using AppContext = GlimmerWorks.Core.Contexts.AppContext;
 
 namespace GlimmerWorks.Core.World.Ecs;

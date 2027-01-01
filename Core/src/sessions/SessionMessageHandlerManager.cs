@@ -1,8 +1,9 @@
 using System.Reflection;
 using GlimmerWorks.Core.Attributes;
-using GlimmerWorks.Core.Reflection;
+using GlimmerWorks.Shared.Extensions;
 using GlimmerWorks.Core.Sessions.messageHandlers;
 using GlimmerWorks.Core.Sessions.Messages;
+using GlimmerWorks.Shared.Reflection;
 using AppContext = GlimmerWorks.Core.Contexts.AppContext;
 
 namespace GlimmerWorks.Core.Sessions;
@@ -15,9 +16,11 @@ public class SessionMessageHandlerManager
 {
     private readonly Dictionary<Type, ISessionMessageHandler> _clientToServerHandlers = [];
     private readonly Dictionary<Type, ISessionMessageHandler> _serverToClientHandlers = [];
+    private readonly AppContext _appContext;
 
     internal SessionMessageHandlerManager(AppContext appContext)
     {
+        _appContext = appContext;
         var types = ReflectionHelper.Scan(appContext.Config.AssemblyWhiteList,
             ReflectionHelper.Create().AddTypeFilter<ISessionMessageHandler>()
                 .AddAttributeFilter<SessionMessageHandlerAttribute>());
@@ -48,7 +51,7 @@ public class SessionMessageHandlerManager
     /// <param name="messageType"></param>
     /// <param name="clientToServer"></param>
     /// <returns></returns>
-    public ISessionMessageHandler? GetHandler(Type messageType, bool clientToServer = true)
+    private ISessionMessageHandler? GetHandler(Type messageType, bool clientToServer = true)
     {
         var handlers = clientToServer
             ? _clientToServerHandlers
@@ -60,34 +63,42 @@ public class SessionMessageHandlerManager
     /// <para>Dispatch</para>
     /// <para>分发消息到对应的处理器</para>
     /// </summary>
-    /// <param name="appContext"></param>
-    /// <param name="session"></param>
     /// <param name="message"></param>
     /// <param name="clientToServer"></param>
     /// <returns>Whether a permitted handler handled the message.</returns>
     public bool Dispatch(
-        AppContext appContext,
-        ServerSession session,
         ISessionMessage message,
         bool clientToServer = true)
     {
+        var sessionId = message.SessionId;
+        if (string.IsNullOrEmpty(sessionId))
+        {
+            return false;
+        }
+        var serverSession = _appContext.ServerSessionManager.GetSession(sessionId);
+        if (serverSession == null)
+        {
+            return false;
+        }
+
         var handler = GetHandler(message.GetType(), clientToServer);
         if (handler == null)
         {
             return false;
         }
 
-        if (!HasPermissions(session, handler.Permissions))
+        if (!HasPermissions(serverSession.Permissions, handler.Permissions))
         {
             return false;
         }
 
-        handler.Handle(appContext, session, message);
+        handler.Handle(_appContext, serverSession, message);
         return true;
     }
 
-    private static bool HasPermissions(ServerSession session, string[] requiredPermissions)
+    private static bool HasPermissions(string[] sessionPermissions, string[] requiredPermissions)
     {
-        return requiredPermissions.All(permission => session.Permissions.Contains(permission));
+        return requiredPermissions.All(requiredPermission =>
+            sessionPermissions.Any(requiredPermission.WildcardMatch));
     }
 }

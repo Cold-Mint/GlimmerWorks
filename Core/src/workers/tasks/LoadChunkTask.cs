@@ -1,4 +1,3 @@
-using GlimmerWorks.Core.Log;
 using GlimmerWorks.Core.Math;
 using GlimmerWorks.Core.World;
 

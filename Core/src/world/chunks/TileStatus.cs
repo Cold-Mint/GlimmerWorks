@@ -1,4 +1,4 @@
-using GlimmerWorks.Core.Mods;
+using GlimmerWorks.Shared.Resources;
 using MemoryPack;
 
 namespace GlimmerWorks.Core.World.Chunks;
@@ -9,5 +9,4 @@ public partial record TileStatus
     //Tile resource reference
     //瓦片的资源引用
     public ResourceRef? ResourceRef { get; set; }
-    
 }

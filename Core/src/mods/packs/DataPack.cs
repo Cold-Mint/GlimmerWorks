@@ -1,9 +1,9 @@
 using System.Reflection;
-using GlimmerWorks.Core.Attributes;
-using GlimmerWorks.Core.Extensions;
-using GlimmerWorks.Core.Log;
-using GlimmerWorks.Core.Mods.Resources;
-using GlimmerWorks.Core.Vfs;
+using GlimmerWorks.Shared.Attributes;
+using GlimmerWorks.Shared.Extensions;
+using GlimmerWorks.Shared.Log;
+using GlimmerWorks.Shared.Resources;
+using GlimmerWorks.Shared.Vfs;
 using AppContext = GlimmerWorks.Core.Contexts.AppContext;
 
 namespace GlimmerWorks.Core.Mods.Packs;

@@ -1,6 +1,6 @@
-using GlimmerWorks.Core.Mods;
 using GlimmerWorks.Core.Mods.patch;
 using GlimmerWorks.Core.Mods.Resources;
+using GlimmerWorks.Shared.Resources;
 using Tomlyn;
 using Xunit;
 using AppContext = GlimmerWorks.Core.Contexts.AppContext;

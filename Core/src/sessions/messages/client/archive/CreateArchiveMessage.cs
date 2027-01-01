@@ -10,5 +10,6 @@ namespace GlimmerWorks.Core.Sessions.Messages.Client.Archive;
 [MemoryPackable]
 public partial record struct CreateArchiveMessage : ISessionMessage
 {
+    public string? SessionId { get; set; }
     public ArchiveManifest? ArchiveManifest { get; set; }
 }

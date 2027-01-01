@@ -1,9 +1,9 @@
 using GlimmerWorks.Core.Math;
-using GlimmerWorks.Core.Mods;
 using GlimmerWorks.Core.Mods.Resources;
 using GlimmerWorks.Core.Mods.Resources.BiomeDecorators;
 using GlimmerWorks.Core.World.Ecs;
 using GlimmerWorks.Core.World.Terrains;
+using GlimmerWorks.Shared.Resources;
 using AppContext = GlimmerWorks.Core.Contexts.AppContext;
 
 namespace GlimmerWorks.Core.World.Chunks;
@@ -35,7 +35,6 @@ internal static class ChunkGenerator
     /// </summary>
     /// <param name="appContext"></param>
     /// <param name="biomeSectionBlocks"></param>
-    
     private static void ApplyBiomeDecorators(AppContext appContext,
         Dictionary<ResourceRef, BiomeBlock> biomeSectionBlocks)
     {

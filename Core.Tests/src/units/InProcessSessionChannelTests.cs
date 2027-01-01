@@ -18,10 +18,7 @@ public class InProcessSessionChannelTests
     {
         var transportPair = SessionTransportPair.CreateInProcessSessionPair();
         var clientChannel = new InProcessClientSessionChannel(transportPair.Client);
-        var appContext = new AppContext
-        {
-            ServerSessionChannel = new InProcessServerSessionChannel(transportPair.Server)
-        };
+        var appContext = new AppContext(new InProcessServerSessionChannel(transportPair.Server));
         var serverChannel = appContext.ServerSessionChannel;
         Assert.NotNull(serverChannel);
         await clientChannel.SendToServer(new ListArchiveMessage());

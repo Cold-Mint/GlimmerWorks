@@ -1,4 +1,5 @@
 using GlimmerWorks.Core.World.Ecs;
+using GlimmerWorks.Shared.Resources;
 using JetBrains.Annotations;
 using Tomlyn.Serialization;
 

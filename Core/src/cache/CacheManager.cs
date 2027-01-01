@@ -1,6 +1,6 @@
 ﻿using Blake3;
-using GlimmerWorks.Core.Extensions;
-using GlimmerWorks.Core.Vfs;
+using GlimmerWorks.Shared.Extensions;
+using GlimmerWorks.Shared.Vfs;
 using AppContext = GlimmerWorks.Core.Contexts.AppContext;
 
 namespace GlimmerWorks.Core.Cache;

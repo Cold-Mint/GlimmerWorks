@@ -7,4 +7,7 @@ namespace GlimmerWorks.Core.Sessions.Messages.Client.Archive;
 /// <para>列出存档</para>
 /// </summary>
 [MemoryPackable]
-public partial record struct ListArchiveMessage : ISessionMessage;
+public partial record struct ListArchiveMessage : ISessionMessage
+{
+    public string? SessionId { get; set; }
+}

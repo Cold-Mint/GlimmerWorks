@@ -1,4 +1,4 @@
-using GlimmerWorks.Core.Log;
+using GlimmerWorks.Shared.Log;
 using JetBrains.Annotations;
 using Tomlyn.Serialization;
 

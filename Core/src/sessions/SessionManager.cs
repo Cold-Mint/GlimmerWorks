@@ -25,6 +25,18 @@ public class ServerSessionManager
     /// </summary>
     public IReadOnlyList<ServerSession> Sessions => _sessionList;
 
+
+    /// <summary>
+    /// <para>GetSession</para>
+    /// <para>获取会话</para>
+    /// </summary>
+    /// <param name="sessionId"></param>
+    /// <returns></returns>
+    public ServerSession? GetSession(string sessionId)
+    {
+        return _sessions.GetValueOrDefault(sessionId);
+    }
+    
     /// <summary>
     /// <para>AddSession</para>
     /// <para>添加会话</para>

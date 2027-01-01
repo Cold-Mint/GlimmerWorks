@@ -1,5 +1,5 @@
 using System.Threading.Channels;
-using GlimmerWorks.Core.Log;
+using GlimmerWorks.Shared.Log;
 
 namespace GlimmerWorks.Core.Workers;
 

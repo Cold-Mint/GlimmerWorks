@@ -1,13 +1,13 @@
 using GlimmerWorks.Core;
 using GlimmerWorks.Core.Archive;
 using GlimmerWorks.Core.Contexts;
-using GlimmerWorks.Core.Extensions;
 using GlimmerWorks.Core.Math;
 using GlimmerWorks.Core.Mods.Resources;
-using GlimmerWorks.Core.Vfs;
 using GlimmerWorks.Core.World;
 using GlimmerWorks.Core.World.Ecs.components;
 using GlimmerWorks.CoreTests.TestDoubles;
+using GlimmerWorks.Shared.Extensions;
+using GlimmerWorks.Shared.Vfs;
 using Xunit;
 using AppContext = GlimmerWorks.Core.Contexts.AppContext;
 

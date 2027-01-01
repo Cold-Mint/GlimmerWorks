@@ -1,7 +1,7 @@
 using GlimmerWorks.Core.Math;
-using GlimmerWorks.Core.Mods;
 using GlimmerWorks.Core.Mods.Resources;
 using GlimmerWorks.Core.World.Ecs;
+using GlimmerWorks.Shared.Resources;
 
 namespace GlimmerWorks.Core.World.Terrains;
 

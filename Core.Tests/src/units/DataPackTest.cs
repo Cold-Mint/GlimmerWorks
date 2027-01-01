@@ -1,6 +1,6 @@
-using GlimmerWorks.Core.Extensions;
 using GlimmerWorks.Core.Mods.Resources;
-using GlimmerWorks.Core.Vfs;
+using GlimmerWorks.Shared.Extensions;
+using GlimmerWorks.Shared.Vfs;
 using Xunit;
 using AppContext = GlimmerWorks.Core.Contexts.AppContext;
 

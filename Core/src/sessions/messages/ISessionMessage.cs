@@ -4,4 +4,7 @@ namespace GlimmerWorks.Core.Sessions.Messages;
 /// <para>ISessionMessage</para>
 /// <para>会话消息</para>
 /// </summary>
-public interface ISessionMessage;
+public interface ISessionMessage
+{
+    string? SessionId { get; set; }
+}

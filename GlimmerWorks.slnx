@@ -1,5 +1,6 @@
 <Solution>
-  <Project Path="Core.Tests\Core.Tests.csproj" />
-  <Project Path="Core/Core.csproj" />
-  <Project Path="Visual/Visual.csproj" />
+    <Project Path="Core.Tests/Core.Tests.csproj"/>
+    <Project Path="Core/Core.csproj"/>
+    <Project Path="Shared/Shared.csproj"/>
+    <Project Path="Visual/Visual.csproj"/>
 </Solution>

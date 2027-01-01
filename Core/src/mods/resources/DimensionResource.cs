@@ -1,5 +1,6 @@
-using GlimmerWorks.Core.Attributes;
 using GlimmerWorks.Core.World.Terrains;
+using GlimmerWorks.Shared.Attributes;
+using GlimmerWorks.Shared.Resources;
 using JetBrains.Annotations;
 using Tomlyn.Serialization;
 

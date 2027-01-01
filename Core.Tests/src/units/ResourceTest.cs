@@ -1,5 +1,5 @@
-using GlimmerWorks.Core.Mods;
 using GlimmerWorks.Core.Mods.Resources;
+using GlimmerWorks.Shared.Resources;
 using Xunit;
 
 namespace GlimmerWorks.CoreTests.Units;
